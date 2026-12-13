@@ -1,14 +1,14 @@
 /**
- * BIM Scope Service Worker
+ * WWBIM Scope Service Worker
  * Provides offline caching & instant launch capabilities for PWA.
  * Fully decoupled: works silently on HTTPS/localhost, completely ignored on file://
  */
-const CACHE_NAME = 'bimscope-cache-v2';
+const CACHE_NAME = 'wwbimscope-cache-v2';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './BIMScope.html',
+  './WWBIMScope.html',
   './manifest.json',
   './favicon.ico',
   './favicon.png',

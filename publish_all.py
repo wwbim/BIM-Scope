@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-publish_all.py: One-Click 3-Way Synchronized Publishing Pipeline for BIM Scope & SWBIM Scope
+publish_all.py: One-Click 3-Way Synchronized Publishing Pipeline for WWBIM Scope & SWBIM Scope
 Strictly complies with the Multi-Repo Publishing Protocol in GEMINI.md:
   1. Main Repo (Variant A): BIM Scope / Project -> https://github.com/wwbim/BIM-Scope.git (Account: wwbim)
   2. Deliverables Repo (Variant B): SWBIM Scope / Deliverables -> https://github.com/samwoh/SWBIM-Scope.git (Account: Samwoh-WW)
@@ -28,19 +28,22 @@ def publish_all(commit_msg=None):
     py_exe = sys.executable
 
     print("=" * 70)
-    print("  BIM Scope & SWBIM Scope: 3-Way Synchronized Publishing Pipeline")
+    print("  WWBIM Scope & SWBIM Scope: 3-Way Synchronized Publishing Pipeline")
     print("=" * 70)
 
     # ---------------------------------------------------------
-    # STEP 1: Compile Edition A (BIM Scope)
+    # STEP 1: Compile Edition A (WWBIM Scope)
     # ---------------------------------------------------------
-    print("\n[Step 1/3] Building Edition A (BIM Scope standalone html)...")
+    print("\n[Step 1/3] Building Edition A (WWBIM Scope standalone html)...")
     build_res = subprocess.run([py_exe, "build_viewer.py"], cwd=BASE_DIR)
     if build_res.returncode != 0:
         print("  - [ERROR] Edition A build failed! Aborting publish.")
         return False
 
     # Check git status in Repo 1 (Variant A)
+    import calc_time
+    _, public_version = calc_time.extract_latest_versions(os.path.join(BASE_DIR, "CHANGELOG.md"))
+
     status_res = run_command(["git", "status", "-s"], cwd=BASE_DIR)
     changes = status_res.stdout.strip()
     if changes:
@@ -49,9 +52,10 @@ def publish_all(commit_msg=None):
         if not commit_msg:
             try:
                 log_res = run_command(["git", "log", "-1", "--pretty=%B"], cwd=BASE_DIR)
-                commit_msg = log_res.stdout.strip() or "release: update BIM Scope distribution"
+                commit_msg = log_res.stdout.strip() or f"release: {public_version} - update WWBIM Scope distribution"
             except Exception:
-                commit_msg = "release: update BIM Scope distribution"
+                commit_msg = f"release: {public_version} - update WWBIM Scope distribution"
+        commit_msg = calc_time.to_public_version(commit_msg)
         commit_res = run_command(["git", "commit", "-m", commit_msg], cwd=BASE_DIR)
         print(f"  - Created local commit: {commit_msg}")
     else:
@@ -64,7 +68,16 @@ def publish_all(commit_msg=None):
         print(f"  - [WARNING] Git pull rebase warning: {pull_res.stderr.strip() or pull_res.stdout.strip()}")
     push_res = run_command(["git", "push", "origin", "main"], cwd=BASE_DIR)
     if push_res.returncode == 0:
-        print("  - [OK] Successfully pushed Variant A (BIM Scope) to origin/main!")
+        print("  - [OK] Successfully pushed Variant A (WWBIM Scope) to origin/main!")
+        tag_res = run_command(["git", "tag", "-f", public_version], cwd=BASE_DIR)
+        if tag_res.returncode == 0:
+            push_tag_res = run_command(["git", "push", "-f", "origin", f"refs/tags/{public_version}"], cwd=BASE_DIR)
+            if push_tag_res.returncode == 0:
+                print(f"  - [OK] Pushed Variant A release tag: {public_version}")
+            else:
+                print(f"  - [WARNING] Tag push warning for Variant A: {push_tag_res.stderr.strip()}")
+        else:
+            print(f"  - [WARNING] Tag create warning for Variant A: {tag_res.stderr.strip()}")
     else:
         print(f"  - [ERROR] Push failed for Variant A: {push_res.stderr.strip()}")
         return False
@@ -99,6 +112,7 @@ def publish_all(commit_msg=None):
             print(f"      Remote URL : {url}")
             print(f"      Auth User  : {acct}")
             print(f"      Commit SHA : {head_sha} (main)")
+            print(f"      Release Tag: {public_version}")
             print(f"      Status     : Synced & Up to Date")
         else:
             print(f"  * {name}: [NOT A GIT REPO]")

@@ -3,7 +3,7 @@ r"""
 Build script to compile everything into a single-file, 100% offline HTML viewer.
 Author: WWBIM
 Supports editions:
-  --variant=A: BIM Scope (Owner: WWBIM, Logo: WW logo, Folder: BIM Scope)
+  --variant=A: WWBIM Scope (Owner: WWBIM, Logo: WW logo, Folder: BIM Scope)
   --variant=B: SWBIM Scope (Owner: Samwoh Corporation, Wang Wei, Logo: Samwoh logo, Folder: SWBIM Scope)
   --variant=all: Builds both variants
 """
@@ -22,12 +22,12 @@ DEFAULT_CONFIG = {
     "variants": {
         "A": {
             "key": "A",
-            "appName": "BIM Scope",
-            "htmlTitle": "BIM Scope - 3D BIM Viewer",
+            "appName": "WWBIM Scope",
+            "htmlTitle": "WWBIM Scope - 3D BIM Viewer",
             "owner": "WWBIM",
-            "authorComment": "Author: WWBIM | BIM Scope 3D Viewer",
+            "authorComment": "Author: WWBIM | WWBIM Scope 3D Viewer",
             "topLogo": "logo_ww_b64.txt",
-            "outputHtml": "BIMScope.html",
+            "outputHtml": "WWBIMScope.html",
             "projectDir": r"H:\我的云端硬盘\Software Develop\BIM Scope\Project",
             "deliverablesDir": r"H:\我的云端硬盘\Software Develop\BIM Scope\Deliverables"
         },
@@ -75,12 +75,25 @@ def load_sources(base_dir=BASE_DIR):
     lib_dir = os.path.join(base_dir, "libs")
     src_dir = os.path.join(base_dir, "src")
 
+    import base64
     with open(os.path.join(lib_dir, "three.min.js"), "r", encoding="utf-8") as f:
         three_js = f.read()
     with open(os.path.join(lib_dir, "OrbitControls.js"), "r", encoding="utf-8") as f:
         orbit_controls_js = f.read()
     with open(os.path.join(lib_dir, "GLTFLoader.js"), "r", encoding="utf-8") as f:
         gltf_loader_js = f.read()
+    with open(os.path.join(lib_dir, "DRACOLoader.js"), "r", encoding="utf-8") as f:
+        draco_loader_js = f.read()
+    with open(os.path.join(lib_dir, "OpenCTMDecoder.js"), "r", encoding="utf-8") as f:
+        openctm_decoder_js = f.read()
+    with open(os.path.join(lib_dir, "draco", "draco_wasm_wrapper.js"), "r", encoding="utf-8") as f:
+        draco_wasm_wrapper_js = f.read()
+    with open(os.path.join(lib_dir, "draco", "draco_decoder.wasm"), "rb") as f:
+        draco_wasm_b64 = base64.b64encode(f.read()).decode("ascii")
+    offline_draco_json = json.dumps({
+        "wrapperJs": draco_wasm_wrapper_js,
+        "wasmB64": draco_wasm_b64,
+    }).replace("</", "<\\/")
     with open(os.path.join(lib_dir, "fflate.min.js"), "r", encoding="utf-8") as f:
         fflate_js = f.read()
     with open(os.path.join(lib_dir, "TGALoader.js"), "r", encoding="utf-8") as f:
@@ -95,8 +108,12 @@ def load_sources(base_dir=BASE_DIR):
         obj_loader_js = f.read()
     with open(os.path.join(lib_dir, "potree-core.min.js"), "r", encoding="utf-8") as f:
         potree_core_js = f.read()
+    with open(os.path.join(src_dir, "geo_transform.js"), "r", encoding="utf-8") as f:
+        geo_transform_js = f.read()
     with open(os.path.join(src_dir, "point_cloud_manager.js"), "r", encoding="utf-8") as f:
         point_cloud_manager_js = f.read()
+    with open(os.path.join(src_dir, "tiles3d_manager.js"), "r", encoding="utf-8") as f:
+        tiles3d_manager_js = f.read()
 
     with open(os.path.join(src_dir, "styles.css"), "r", encoding="utf-8") as f:
         styles_css = f.read()
@@ -126,6 +143,9 @@ def load_sources(base_dir=BASE_DIR):
         "three_js": three_js,
         "orbit_controls_js": orbit_controls_js,
         "gltf_loader_js": gltf_loader_js,
+        "draco_loader_js": draco_loader_js,
+        "openctm_decoder_js": openctm_decoder_js,
+        "offline_draco_json": offline_draco_json,
         "fflate_js": fflate_js,
         "tga_loader_js": tga_loader_js,
         "fbx_loader_js": fbx_loader_js,
@@ -133,7 +153,9 @@ def load_sources(base_dir=BASE_DIR):
         "mtl_loader_js": mtl_loader_js,
         "obj_loader_js": obj_loader_js,
         "potree_core_js": potree_core_js,
+        "geo_transform_js": geo_transform_js,
         "point_cloud_manager_js": point_cloud_manager_js,
+        "tiles3d_manager_js": tiles3d_manager_js,
         "styles_css": styles_css,
         "i18n_js": i18n_js,
         "solar_js": solar_js,
@@ -147,11 +169,14 @@ def load_sources(base_dir=BASE_DIR):
         "logo_ww_b64": logo_ww_b64,
     }
 
-def generate_html(variant_cfg, sources):
+def generate_html(variant_cfg, sources, app_version=""):
     owner = variant_cfg["owner"]
     author_comment = variant_cfg["authorComment"]
     html_title = variant_cfg["htmlTitle"]
     app_name = variant_cfg["appName"]
+    app_name_json = json.dumps(app_name)
+    app_version_json = json.dumps(app_version)
+    version_suffix = f" | {app_version}" if app_version else ""
 
     # Select navbar top logo based on configuration
     top_logo_file = variant_cfg.get("topLogo", "logo_ww_b64.txt")
@@ -190,6 +215,9 @@ def generate_html(variant_cfg, sources):
     three_js = sources["three_js"]
     orbit_controls_js = sources["orbit_controls_js"]
     gltf_loader_js = sources["gltf_loader_js"]
+    draco_loader_js = sources["draco_loader_js"]
+    openctm_decoder_js = sources["openctm_decoder_js"]
+    offline_draco_json = sources["offline_draco_json"]
     fflate_js = sources["fflate_js"]
     tga_loader_js = sources["tga_loader_js"]
     fbx_loader_js = sources["fbx_loader_js"]
@@ -197,7 +225,9 @@ def generate_html(variant_cfg, sources):
     mtl_loader_js = sources["mtl_loader_js"]
     obj_loader_js = sources["obj_loader_js"]
     potree_core_js = sources["potree_core_js"]
+    geo_transform_js = sources["geo_transform_js"]
     point_cloud_manager_js = sources["point_cloud_manager_js"]
+    tiles3d_manager_js = sources["tiles3d_manager_js"]
     i18n_js = sources["i18n_js"]
     solar_js = sources["solar_js"]
     clipping_js = sources["clipping_js"]
@@ -214,6 +244,8 @@ def generate_html(variant_cfg, sources):
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <script>
+    window.APP_NAME = {app_name_json};
+    window.APP_VERSION = {app_version_json};
     try {{
       var _savedTheme = localStorage.getItem('bimscope_theme');
       var _csMeta = document.querySelector('meta[name="color-scheme"]');
@@ -232,10 +264,11 @@ def generate_html(variant_cfg, sources):
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* https:; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* https:; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
   <meta name="author" content="{owner}">
   <meta name="creator" content="{owner}">
-  <!-- {author_comment} -->
+  <meta name="version" content="{app_version}">
+  <!-- {author_comment}{version_suffix} -->
   <title>{html_title}</title>
   <!-- Favicon & Bookmarks -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='%230a0d14'/><circle cx='12' cy='12' r='9.6' stroke='%2338bdf8' stroke-width='1.6' fill='none'/><circle cx='12' cy='12' r='7.2' stroke='%2338bdf8' stroke-width='1.1' stroke-opacity='0.8' fill='none'/><circle cx='12' cy='12' r='4.8' stroke='%2338bdf8' stroke-width='1.4' fill='rgba(0,229,255,0.18)'/><path d='M 6.6 8.4 A 6.2 6.2 0 0 1 12 5.8' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' fill='none'/><path d='M 8.2 9.6 A 4.8 4.8 0 0 1 11.6 7.4' stroke='%2338bdf8' stroke-width='1.0' stroke-linecap='round' stroke-opacity='0.6' fill='none'/><line x1='12' y1='1.8' x2='12' y2='4.2' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><line x1='12' y1='19.8' x2='12' y2='22.2' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><line x1='1.8' y1='12' x2='4.2' y2='12' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><line x1='19.8' y1='12' x2='22.2' y2='12' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><circle cx='12' cy='12' r='1.2' fill='%2338bdf8'/></svg>">
@@ -307,6 +340,7 @@ def generate_html(variant_cfg, sources):
             <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
           </svg>
           <span class="brand-name">{app_name}</span>
+          <span class="brand-version" id="brand-version-badge" title="{app_name} {app_version}">{app_version}</span>
         </div>
         <div class="project-title-box">
           <div class="project-title">
@@ -436,7 +470,7 @@ def generate_html(variant_cfg, sources):
           <div class="open-file-dropdown" id="open-file-dropdown" style="display:none">
             <div class="open-dropdown-item" id="menu-open-folder">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-              <span data-i18n="openFolder">Open Folder (Point Cloud / Model)...</span>
+              <span data-i18n="openFolder">Open Folder (3D Tiles / Point Cloud)...</span>
             </div>
             <div style="height:1px;background:rgba(255,255,255,0.1);margin:4px 0;"></div>
             <div class="open-dropdown-item" id="menu-append-file">
@@ -469,7 +503,7 @@ def generate_html(variant_cfg, sources):
             <circle class="help-question-dot" cx="12" cy="17" r="0.9" fill="currentColor" stroke="none"></circle>
           </svg>
         </button>
-        <input type="file" id="file-input" accept=".ifc,.glb,.gltf,.fbx,.dae,.obj,.mtl,.json,.bin,.las,.laz,.png,.jpg,.jpeg,.webp,.bmp,.tga" multiple style="display:none">
+        <input type="file" id="file-input" accept=".ifc,.glb,.gltf,.fbx,.dae,.obj,.mtl,.json,.bin,.b3dm,.cmpt,.3mx,.3mxb,.las,.laz,.png,.jpg,.jpeg,.webp,.bmp,.tga" multiple style="display:none">
         <input type="file" id="folder-input" webkitdirectory directory multiple style="display:none">
       </div>
     </header>
@@ -613,7 +647,7 @@ def generate_html(variant_cfg, sources):
         <div id="dropzone-overlay">
           <div class="dropzone-single" id="dropzone-single">
             <svg class="drop-icon" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-            <div style="font-size:16px;font-weight:700" data-i18n="dropText">Drop IFC, GLTF/GLB, FBX, DAE, OBJ or Point Cloud to view</div>
+            <div style="font-size:16px;font-weight:700" data-i18n="dropText">Drop IFC, GLTF/GLB, FBX, DAE, OBJ, Point Cloud, 3D Tiles or 3MX Folder to view</div>
           </div>
           <div class="dropzone-split-container" id="dropzone-split-container" style="display:none">
             <div class="dropzone-half dropzone-top" id="dropzone-zone-top">
@@ -1966,7 +2000,7 @@ def generate_html(variant_cfg, sources):
 
       <div class="shortcuts-hud-footer">
         <span>Tip: Configure default shortcuts in Inspector &gt; Preferences. Press '?' or Esc to dismiss.</span>
-        <span>BIM Scope / SWBIM Scope</span>
+        <span>{app_name} {app_version}</span>
       </div>
     </div>
   </div>
@@ -1980,6 +2014,10 @@ def generate_html(variant_cfg, sources):
   </script>
   <script>
 {gltf_loader_js}
+  </script>
+  <script>
+    window.__BIMSCOPE_OFFLINE_DRACO__ = {offline_draco_json};
+{draco_loader_js}
   </script>
   <script>
 {fflate_js}
@@ -2012,7 +2050,16 @@ def generate_html(variant_cfg, sources):
 {clipping_js}
   </script>
   <script>
+{geo_transform_js}
+  </script>
+  <script>
 {point_cloud_manager_js}
+  </script>
+  <script>
+{openctm_decoder_js}
+  </script>
+  <script>
+{tiles3d_manager_js}
   </script>
   <script>
 {ifc_parser_js}
@@ -2067,19 +2114,34 @@ def build_variant(variant_key, cfg=None, custom_project_dir=None, custom_deliver
     if sources is None:
         sources = load_sources(BASE_DIR)
 
-    print(f"\n==========================================")
-    print(f"Building Edition {variant_key}: {v_info['appName']} (Owner: {v_info['owner']})")
-    print(f"==========================================")
-
-    html_content = generate_html(v_info, sources)
-
     proj_dir = custom_project_dir or v_info.get("projectDir") or BASE_DIR
     deliv_dir = custom_deliverables_dir or v_info.get("deliverablesDir") or os.path.abspath(os.path.join(proj_dir, "..", "Deliverables"))
+
+    target_changelog = os.path.join(proj_dir, "CHANGELOG.md")
+    if not os.path.exists(target_changelog):
+        target_changelog = os.path.join(BASE_DIR, "CHANGELOG.md")
+
+    public_version = ""
+    try:
+        import calc_time
+        if os.path.exists(target_changelog):
+            calc_time.update_changelog(target_changelog)
+        else:
+            calc_time.update_changelog()
+        _, public_version = calc_time.extract_latest_versions(target_changelog)
+    except Exception as e:
+        print(f"Notice: dev time metrics / version extraction skipped: {e}")
+
+    print(f"\n==========================================")
+    print(f"Building Edition {variant_key}: {v_info['appName']} {public_version} (Owner: {v_info['owner']})")
+    print(f"==========================================")
+
+    html_content = generate_html(v_info, sources, app_version=public_version)
 
     os.makedirs(proj_dir, exist_ok=True)
     os.makedirs(deliv_dir, exist_ok=True)
 
-    output_html_name = v_info.get("outputHtml", "BIMScope.html")
+    output_html_name = v_info.get("outputHtml", "WWBIMScope.html")
     proj_out = os.path.join(proj_dir, output_html_name)
     proj_index = os.path.join(proj_dir, "index.html")
 
@@ -2106,7 +2168,16 @@ def build_variant(variant_key, cfg=None, custom_project_dir=None, custom_deliver
         if os.path.exists(asset_src):
             if asset_name == "sw.js" and variant_key == "B":
                 with open(asset_src, "r", encoding="utf-8") as sf:
-                    sw_code = sf.read().replace("bimscope-cache-v1", "swbimscope-cache-v1").replace("BIMScope.html", "SWBIMScope.html")
+                    sw_code = (
+                        sf.read()
+                        .replace("wwbimscope-cache-v2", "swbimscope-cache-v2")
+                        .replace("bimscope-cache-v2", "swbimscope-cache-v2")
+                        .replace("bimscope-cache-v1", "swbimscope-cache-v1")
+                        .replace("WWBIMScope.html", "SWBIMScope.html")
+                        .replace("BIMScope.html", "SWBIMScope.html")
+                        .replace("WWBIM Scope", "SWBIM Scope")
+                        .replace("BIM Scope", "SWBIM Scope")
+                    )
                 with open(os.path.join(proj_dir, "sw.js"), "w", encoding="utf-8") as tf:
                     tf.write(sw_code)
                 with open(os.path.join(deliv_dir, "sw.js"), "w", encoding="utf-8") as tf:
@@ -2135,20 +2206,6 @@ def build_variant(variant_key, cfg=None, custom_project_dir=None, custom_deliver
     if not os.path.exists(features_src):
         features_src = os.path.join(BASE_DIR, "FEATURES.md")
 
-    # Auto-calculate and update project development time in CHANGELOG.md (Project only)
-    target_changelog = os.path.join(proj_dir, "CHANGELOG.md")
-    if not os.path.exists(target_changelog):
-        target_changelog = os.path.join(BASE_DIR, "CHANGELOG.md")
-
-    try:
-        import calc_time
-        if os.path.exists(target_changelog):
-            calc_time.update_changelog(target_changelog)
-        else:
-            calc_time.update_changelog()
-    except Exception as e:
-        print(f"Notice: dev time metrics update skipped: {e}")
-
     # Generate simplified ChangeRelease.md in both Project and Deliverables (without telemetry metrics)
     try:
         import calc_time
@@ -2173,6 +2230,7 @@ def build_variant(variant_key, cfg=None, custom_project_dir=None, custom_deliver
     return {
         "variant": variant_key,
         "appName": v_info["appName"],
+        "version": public_version,
         "outputFile": proj_out,
         "deliverablesDir": deliv_dir,
         "sizeMb": size_mb

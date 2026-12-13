@@ -28,9 +28,10 @@ class BIMHelpSystem {
   // --- I18N DATA FOR TOUR & HELP MANUAL ---
   getData(lang = null) {
     const l = lang || (window.I18N ? window.I18N.currentLang : 'zh');
+    const appName = (typeof window !== 'undefined' && window.APP_NAME) ? window.APP_NAME : '3D BIM Viewer';
     if (l === 'en') {
       return {
-        welcomeTitle: "Welcome to BIM Scope",
+        welcomeTitle: `Welcome to ${appName}`,
         welcomeDesc: "Lightweight, ultra-fast 3D BIM & engineering model viewer. We have prepared an interactive guided tour to help you master 3D navigation and core features in 1 minute.",
         welcomeStart: "Start Guided Tour",
         welcomeSkip: "Skip Tour",
@@ -313,7 +314,7 @@ class BIMHelpSystem {
 
     // Default Chinese
     return {
-      welcomeTitle: "欢迎使用 BIM Scope",
+      welcomeTitle: `欢迎使用 ${appName}`,
       welcomeDesc: "轻量、高精度、免安装的纯前端三维 BIM 与工程模型浏览器。我们为您准备了一分钟的新手互动导览，帮助您快速熟悉视口操作与核心功能。",
       welcomeStart: "开始新手引导",
       welcomeSkip: "跳过引导",
@@ -630,7 +631,7 @@ class BIMHelpSystem {
                 <circle cx="12" cy="17" r="0.5" fill="currentColor"></circle>
               </svg>
             </div>
-            <div class="tour-welcome-title" id="tour-welcome-title">欢迎使用 BIM Scope</div>
+            <div class="tour-welcome-title" id="tour-welcome-title">欢迎使用 ${(typeof window !== 'undefined' && window.APP_NAME) ? window.APP_NAME : '3D BIM Viewer'}</div>
             <button class="tour-modal-close-btn" id="tour-welcome-close-btn" title="Close">✕</button>
           </div>
           <div class="tour-welcome-body">
@@ -1410,7 +1411,16 @@ class BIMHelpSystem {
     const emptyState = document.getElementById('help-search-empty-state');
     const accordionList = document.getElementById('help-accordion-list');
 
-    if (title) title.textContent = data.helpTitle;
+    if (title) {
+      title.textContent = data.helpTitle;
+      const appVer = (typeof window !== 'undefined' && window.APP_VERSION) ? window.APP_VERSION : '';
+      if (appVer) {
+        const verBadge = document.createElement('span');
+        verBadge.className = 'help-dialog-version';
+        verBadge.textContent = appVer;
+        title.appendChild(verBadge);
+      }
+    }
     if (rerunText) rerunText.textContent = data.helpRerunTour;
     if (searchInput) {
       searchInput.placeholder = data.helpSearchPlaceholder;

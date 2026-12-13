@@ -516,15 +516,28 @@ class VirtualBimTree {
   }
 
   showAll() {
-    this.groups.forEach(g => {
-      g.meshes.forEach(m => { m.visible = true; });
-    });
-    this.render();
+    this._setAllVisibility(true);
   }
 
   hideAll() {
+    this._setAllVisibility(false);
+  }
+
+  _setAllVisibility(visible) {
     this.groups.forEach(g => {
-      g.meshes.forEach(m => { m.visible = false; });
+      if (g.fileType !== undefined) {
+        g.visible = visible;
+        if (g.fileType === 'tiles3d' && g.tileset && this.app && this.app.tiles3dManager) {
+          this.app.tiles3dManager.setTilesetVisibility(g.tileset, visible);
+        } else if (g.fileType === 'pointcloud' && g.pco) {
+          g.pco.visible = visible;
+        } else if (g.fileType === 'model') {
+          if (g.model) g.model.visible = visible;
+          (g.groups || []).forEach(sub => (sub.meshes || []).forEach(m => { m.visible = visible; }));
+        }
+      } else if (g.meshes) {
+        g.meshes.forEach(m => { m.visible = visible; });
+      }
     });
     this.render();
   }
@@ -891,6 +904,12 @@ class VirtualBimTree {
         }
         if (this.app.updateOffscreenIndicator) this.app.updateOffscreenIndicator();
         this.render();
+      } else if (f.fileType === 'tiles3d') {
+        if (this.app.tiles3dManager && f.tileset) {
+          this.app.tiles3dManager.selectTileset(f.tileset);
+        }
+        if (this.app.updateOffscreenIndicator) this.app.updateOffscreenIndicator();
+        this.render();
       } else {
         f.collapsed = !f.collapsed;
         if (f.model) {
@@ -902,6 +921,9 @@ class VirtualBimTree {
           }
           if (this.app.pointCloudManager) {
             this.app.pointCloudManager.isPointCloudSelected = false;
+          }
+          if (this.app.tiles3dManager) {
+            this.app.tiles3dManager.isTilesetSelected = false;
           }
           this.app.selectedMesh = null;
           this.app.selectedMeshes = [];
@@ -922,6 +944,9 @@ class VirtualBimTree {
       if (f.fileType === 'pointcloud' && f.pco && this.app.pointCloudManager) {
         this.app.pointCloudManager.selectPointCloud(f.pco);
         this.app.pointCloudManager.fitPointCloudView(f.pco);
+      } else if (f.fileType === 'tiles3d' && f.tileset && this.app.tiles3dManager) {
+        this.app.tiles3dManager.selectTileset(f.tileset);
+        this.app.tiles3dManager.fitTilesetView(f.tileset, false);
       } else if (f.model) {
         this.app.zoomToModel(f.model);
       }
@@ -942,6 +967,8 @@ class VirtualBimTree {
       f.visible = checked;
       if (f.fileType === 'pointcloud' && f.pco) {
         f.pco.visible = checked;
+      } else if (f.fileType === 'tiles3d' && f.tileset && this.app.tiles3dManager) {
+        this.app.tiles3dManager.setTilesetVisibility(f.tileset, checked);
       } else if (f.model) {
         f.model.visible = checked;
         f.model.traverse(obj => {
@@ -1112,22 +1139,23 @@ class VirtualBimTree {
       slot.leafEl.style.display = 'none';
 
       const f = row.file;
-      if (f.fileType === 'pointcloud') {
+      if (f.fileType === 'pointcloud' || f.fileType === 'tiles3d') {
         slot.fileExpander.style.display = 'none';
       } else {
         slot.fileExpander.style.display = '';
         slot.fileExpander.innerHTML = row.isCollapsed ? '&#9654;' : '&#9660;';
         slot.fileExpander.classList.toggle('collapsed', row.isCollapsed);
       }
-      slot.fileIcon.textContent = f.icon || (f.fileType === 'pointcloud' ? '☁️' : '📁');
+      slot.fileIcon.textContent = f.icon || (f.fileType === 'pointcloud' ? '☁️' : (f.fileType === 'tiles3d' ? '🗺️' : '📁'));
       slot.fileTitle.textContent = f.name;
       slot.fileTitle.title = f.name;
       slot.fileCount.textContent = f.countText || '';
       slot.fileToggle.chk.checked = f.visible !== false;
 
       const isPcSelected = f.fileType === 'pointcloud' && this.app.pointCloudManager && this.app.pointCloudManager.isPointCloudSelected && (this.app.pointCloudManager.activePointCloud === f.pco);
-      const isModelSelected = f.fileType === 'model' && !(this.app.pointCloudManager && this.app.pointCloudManager.isPointCloudSelected) && !this.app.selectedMesh && (!this.app.selectedMeshes || this.app.selectedMeshes.length === 0) && (this.app.activeModel === f.model) && ((this.app.loadedModels && this.app.loadedModels.length > 1) || (this.app.pointCloudManager && this.app.pointCloudManager.pointClouds.length > 0));
-      slot.fileEl.classList.toggle('selected', Boolean(f.selected || isPcSelected || isModelSelected));
+      const isT3dSelected = f.fileType === 'tiles3d' && this.app.tiles3dManager && this.app.tiles3dManager.isTilesetSelected && (this.app.tiles3dManager.activeTileset === f.tileset);
+      const isModelSelected = f.fileType === 'model' && !(this.app.pointCloudManager && this.app.pointCloudManager.isPointCloudSelected) && !(this.app.tiles3dManager && this.app.tiles3dManager.isTilesetSelected) && !this.app.selectedMesh && (!this.app.selectedMeshes || this.app.selectedMeshes.length === 0) && (this.app.activeModel === f.model) && ((this.app.loadedModels && this.app.loadedModels.length > 1) || (this.app.pointCloudManager && this.app.pointCloudManager.pointClouds.length > 0) || (this.app.tiles3dManager && this.app.tiles3dManager.tilesets.length > 0));
+      slot.fileEl.classList.toggle('selected', Boolean(f.selected || isPcSelected || isT3dSelected || isModelSelected));
     } else if (row.type === 'group') {
       slot.fileEl.style.display = 'none';
       slot.groupEl.style.display = 'flex';
@@ -1240,8 +1268,9 @@ class VirtualBimTree {
         } else if (slot.row.type === 'file') {
           const f = slot.row.file;
           const isPcSelected = f.fileType === 'pointcloud' && this.app.pointCloudManager && this.app.pointCloudManager.isPointCloudSelected && (this.app.pointCloudManager.activePointCloud === f.pco);
-          const isModelSelected = f.fileType === 'model' && !(this.app.pointCloudManager && this.app.pointCloudManager.isPointCloudSelected) && !this.app.selectedMesh && (!this.app.selectedMeshes || this.app.selectedMeshes.length === 0) && (this.app.activeModel === f.model) && ((this.app.loadedModels && this.app.loadedModels.length > 1) || (this.app.pointCloudManager && this.app.pointCloudManager.pointClouds.length > 0));
-          slot.fileEl.classList.toggle('selected', Boolean(f.selected || isPcSelected || isModelSelected));
+          const isT3dSelected = f.fileType === 'tiles3d' && this.app.tiles3dManager && this.app.tiles3dManager.isTilesetSelected && (this.app.tiles3dManager.activeTileset === f.tileset);
+          const isModelSelected = f.fileType === 'model' && !(this.app.pointCloudManager && this.app.pointCloudManager.isPointCloudSelected) && !(this.app.tiles3dManager && this.app.tiles3dManager.isTilesetSelected) && !this.app.selectedMesh && (!this.app.selectedMeshes || this.app.selectedMeshes.length === 0) && (this.app.activeModel === f.model) && ((this.app.loadedModels && this.app.loadedModels.length > 1) || (this.app.pointCloudManager && this.app.pointCloudManager.pointClouds.length > 0) || (this.app.tiles3dManager && this.app.tiles3dManager.tilesets.length > 0));
+          slot.fileEl.classList.toggle('selected', Boolean(f.selected || isPcSelected || isT3dSelected || isModelSelected));
         }
       }
     }
@@ -1254,7 +1283,8 @@ class VirtualBimTree {
 class BimSnapEngine {
   constructor(app) {
     this.app = app;
-    this.enabled = true;
+    this.contextActive = Boolean(app && typeof app.isSnapToolActive === 'function' && app.isSnapToolActive());
+    this.enabled = false;
     this.snapEndpoint = true;
     this.snapMidpoint = true;
     this.snapCenter = true;
@@ -1533,21 +1563,50 @@ class BimSnapEngine {
     this.setFlyoutOpen(!this.flyoutOpen);
   }
 
+  setContextActive(active) {
+    const next = Boolean(active);
+    if (this.contextActive === next) {
+      this.syncMagnetActiveState();
+      return;
+    }
+    this.contextActive = next;
+    this.syncMagnetActiveState();
+    if (!this.enabled) {
+      this.hideIndicator();
+    }
+  }
+
   setFlyoutOpen(open) {
     this.flyoutOpen = Boolean(open);
     if (this.flyoutEl) {
       this.flyoutEl.classList.toggle('open', this.flyoutOpen);
     }
-    if (this.magnetBtn) {
-      this.magnetBtn.classList.toggle('active', this.flyoutOpen);
-      const titleKey = this.flyoutOpen ? 'snapToolbarCollapse' : 'snapToolbarExpand';
-      this.magnetBtn.title = I18N.t(titleKey) || I18N.t('snapTitle');
-    }
+    this.syncMagnetActiveState();
   }
 
   syncMagnetActiveState() {
     const anyActive = this.snapEndpoint || this.snapMidpoint || this.snapCenter || this.snapEdge;
-    this.enabled = anyActive;
+    this.enabled = Boolean(this.contextActive && anyActive);
+    if (!this.enabled) {
+      this.hideIndicator();
+    }
+    if (this.magnetBtn) {
+      const isArmed = this.enabled;
+      this.magnetBtn.classList.toggle('active', isArmed);
+      this.magnetBtn.classList.toggle('snap-standby', !isArmed);
+      this.magnetBtn.classList.toggle('snap-flyout-open', this.flyoutOpen);
+      let titleKey;
+      if (this.flyoutOpen) {
+        titleKey = 'snapToolbarCollapse';
+      } else if (isArmed) {
+        titleKey = 'snapTitleActive';
+      } else if (this.contextActive && !anyActive) {
+        titleKey = 'snapTitleDisabled';
+      } else {
+        titleKey = 'snapTitleStandby';
+      }
+      this.magnetBtn.title = I18N.t(titleKey) || I18N.t('snapTitle');
+    }
   }
 
   clear() {
@@ -2432,15 +2491,22 @@ class BIMViewerApp {
       if (this.pointCloudManager) {
         this.pointCloudManager.updateClipping(planes);
       }
+      if (this.tiles3dManager) {
+        this.tiles3dManager.updateClipping(planes);
+      }
     };
     this.clippingEngine.onGizmoChange = () => {
       this.syncSectionUI();
       if (this.pointCloudManager) {
         this.pointCloudManager.updateClipping(this.clippingEngine.clippingPlanes);
       }
+      if (this.tiles3dManager) {
+        this.tiles3dManager.updateClipping(this.clippingEngine.clippingPlanes);
+      }
     };
     this.ifcParser = new IFCParser();
     this.pointCloudManager = new BIMPointCloudManager(this);
+    this.tiles3dManager = typeof BIMTiles3DManager === 'function' ? new BIMTiles3DManager(this) : null;
     
     // Raycasting & Interaction
     this.raycaster = new THREE.Raycaster();
@@ -3070,6 +3136,17 @@ class BIMViewerApp {
       const pco = this.pointCloudManager.activePointCloud;
       if (pco.visible !== false) {
         const box = this.pointCloudManager.getWorldBoundingBox(pco);
+        if (box && !box.isEmpty()) {
+          const center = box.getCenter(new THREE.Vector3());
+          return { box, center };
+        }
+      }
+    }
+    // 3b. 3D Tileset
+    if (this.tiles3dManager && this.tiles3dManager.isTilesetSelected && this.tiles3dManager.activeTileset) {
+      const ts = this.tiles3dManager.activeTileset;
+      if (ts.visible !== false) {
+        const box = this.tiles3dManager.getWorldBoundingBox(ts);
         if (box && !box.isEmpty()) {
           const center = box.getCenter(new THREE.Vector3());
           return { box, center };
@@ -3729,6 +3806,9 @@ class BIMViewerApp {
     if (clearPointClouds && this.pointCloudManager) {
       this.pointCloudManager.clearPointClouds();
     }
+    if (clearPointClouds && this.tiles3dManager) {
+      this.tiles3dManager.clearTilesets();
+    }
 
     if (this.clippingEngine) {
       this.clippingEngine.clearModel();
@@ -3915,6 +3995,14 @@ class BIMViewerApp {
       mesh.userData.edgeLines = null;
     }
 
+    // Skip noisy dense edge generation on textured high-poly photogrammetry meshes
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const hasTexMap = mats.some(m => m && m.map);
+    const triEst = mesh.geometry.index
+      ? (mesh.geometry.index.count / 3)
+      : ((mesh.geometry.attributes && mesh.geometry.attributes.position) ? mesh.geometry.attributes.position.count / 3 : 0);
+    if (hasTexMap && triEst > 15000) return null;
+
     try {
       const edgeGeom = this.createArchitecturalEdges(mesh.geometry, this.edgeThreshold) ||
                        new THREE.EdgesGeometry(mesh.geometry, this.edgeThreshold);
@@ -3950,7 +4038,7 @@ class BIMViewerApp {
   }
 
   generateModelEdges(group) {
-    if (!group) return;
+    if (!group || (group.userData && group.userData.isPhotogrammetry)) return;
     group.traverse(obj => {
       if (obj.isMesh && obj.geometry && !obj.userData?.isEdgeLine && obj !== this.grid) {
         this.createMeshEdges(obj);
@@ -4104,6 +4192,14 @@ class BIMViewerApp {
         }
       });
     }
+    if (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) {
+      this.tiles3dManager.tilesets.forEach(ts => {
+        if (ts.visible !== false) {
+          const tsBox = this.tiles3dManager.getWorldBoundingBox(ts);
+          if (tsBox && !tsBox.isEmpty()) box.union(tsBox);
+        }
+      });
+    }
     return box;
   }
 
@@ -4191,8 +4287,9 @@ class BIMViewerApp {
   checkEmptySceneState() {
     const hasModels = this.loadedModels && this.loadedModels.length > 0;
     const hasPointClouds = this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0;
+    const hasTilesets = this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0;
 
-    if (!hasModels && !hasPointClouds) {
+    if (!hasModels && !hasPointClouds && !hasTilesets) {
       const titleEl = document.getElementById('project-title-text');
       if (titleEl) titleEl.textContent = typeof I18N !== 'undefined' ? I18N.t('noFileChosen') : 'No file chosen';
 
@@ -4239,6 +4336,9 @@ class BIMViewerApp {
     if (this.pointCloudManager) {
       this.pointCloudManager.updateClipping([]);
     }
+    if (this.tiles3dManager) {
+      this.tiles3dManager.updateClipping([]);
+    }
     this.syncSectionUI();
   }
 
@@ -4265,6 +4365,15 @@ class BIMViewerApp {
       }
     }
 
+    if (this.tiles3dManager && this.tiles3dManager.tilesets) {
+      for (const ts of this.tiles3dManager.tilesets) {
+        if (ts && ts.visible !== false) {
+          const tb = this.tiles3dManager.getWorldBoundingBox(ts);
+          if (tb && !tb.isEmpty()) combinedBox.union(tb);
+        }
+      }
+    }
+
     if (!combinedBox.isEmpty()) {
       this.clippingEngine.setBounds(combinedBox, preserveActive);
     }
@@ -4273,7 +4382,14 @@ class BIMViewerApp {
 
   // Fit View / Camera Framing
   fitView(immediate = true) {
-    if (!this.activeModel) return;
+    if (!this.activeModel) {
+      if (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) {
+        this.tiles3dManager.fitTilesetView(this.tiles3dManager.activeTileset || this.tiles3dManager.tilesets[0], immediate);
+      } else if (this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0) {
+        this.pointCloudManager.fitPointCloudView(this.pointCloudManager.activePointCloud || this.pointCloudManager.pointClouds[0], immediate);
+      }
+      return;
+    }
     const box = new THREE.Box3().setFromObject(this.activeModel);
     if (box.isEmpty()) return;
     const center = new THREE.Vector3();
@@ -4734,8 +4850,9 @@ class BIMViewerApp {
   buildHierarchyTree() {
     const hasModels = this.loadedModels && this.loadedModels.length > 0;
     const hasPointClouds = this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0;
+    const hasTilesets = this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0;
 
-    if (!hasModels && !hasPointClouds) {
+    if (!hasModels && !hasPointClouds && !hasTilesets) {
       if (this.virtualStructTree) this.virtualStructTree.setGroups([]);
       if (this.virtualLevelsTree) this.virtualLevelsTree.setGroups([]);
       if (this.virtualElemTree) this.virtualElemTree.setGroups([]);
@@ -4896,6 +5013,28 @@ class BIMViewerApp {
       });
     }
 
+    // 3. Process OGC 3D Tilesets
+    if (hasTilesets) {
+      this.tiles3dManager.tilesets.forEach((ts, idx) => {
+        const tsName = ts.name || `3D Tiles ${idx + 1}`;
+        const tileNodes = (ts.stats && ts.stats.totalNodes) || 0;
+        const tsFileItem = {
+          key: `t3d_${ts.id || idx}`,
+          fileType: 'tiles3d',
+          tileset: ts,
+          name: tsName,
+          icon: '🗺️',
+          countText: tileNodes > 0 ? `${tileNodes} tiles` : (ts.format === '3mx' ? '3MX' : '3D Tiles'),
+          visible: ts.visible !== false,
+          collapsed: true,
+          groups: []
+        };
+        structureFiles.push(tsFileItem);
+        levelFiles.push(tsFileItem);
+        elementFiles.push(tsFileItem);
+      });
+    }
+
     this.virtualLevelsData = levelFiles;
     this.virtualElemData = elementFiles;
 
@@ -4926,13 +5065,15 @@ class BIMViewerApp {
         obj.userData.isBoxHelper || obj.userData.isPlaneHelperMesh || 
         obj.userData.isPivotHelper || obj.userData.isHighlightOverlay || 
         obj.userData.isHoverOverlay || obj.userData.isCapHelper ||
-        obj.userData.isGhostMesh || obj.userData.isMeasureMarker)) {
+        obj.userData.isGhostMesh || obj.userData.isMeasureMarker ||
+        obj.userData.is3DTile || obj.userData.is3DTileRoot)) {
       return false;
     }
     let curr = obj.parent;
     while (curr) {
       if (curr.userData && (curr.userData.isStencilGroup || curr.userData.isGizmo || 
-          curr.userData.isHighlightOverlay || curr.userData.isHoverOverlay || curr.userData.isMeasureMarker)) {
+          curr.userData.isHighlightOverlay || curr.userData.isHoverOverlay || curr.userData.isMeasureMarker ||
+          curr.userData.is3DTile || curr.userData.is3DTileRoot)) {
         return false;
       }
       curr = curr.parent;
@@ -5214,6 +5355,9 @@ class BIMViewerApp {
     this.selectedMeshes = meshes;
     if (this.pointCloudManager) {
       this.pointCloudManager.isPointCloudSelected = false;
+    }
+    if (this.tiles3dManager) {
+      this.tiles3dManager.isTilesetSelected = false;
     }
 
     // Set virtual orbit pivot to center of bounding box containing all selected objects
@@ -5609,6 +5753,9 @@ class BIMViewerApp {
     this.selectedMeshes = [mesh];
     if (this.pointCloudManager) {
       this.pointCloudManager.isPointCloudSelected = false;
+    }
+    if (this.tiles3dManager) {
+      this.tiles3dManager.isTilesetSelected = false;
     }
     this.syncTreeSelection();
     if (clickPoint) {
@@ -6770,17 +6917,25 @@ class BIMViewerApp {
     }
     const hasModels = Boolean(this.loadedModels && this.loadedModels.length > 0);
     const hasPointClouds = Boolean(this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0);
+    const hasTilesets = Boolean(this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0);
     if (!keepPointCloud) {
       if (hasModels && this.pointCloudManager && this.pointCloudManager.isPointCloudSelected) {
         this.pointCloudManager.isPointCloudSelected = false;
       } else if (!hasModels && hasPointClouds && this.pointCloudManager) {
         this.pointCloudManager.isPointCloudSelected = true;
       }
+      if (hasModels && this.tiles3dManager && this.tiles3dManager.isTilesetSelected) {
+        this.tiles3dManager.isTilesetSelected = false;
+      } else if (!hasModels && !hasPointClouds && hasTilesets && this.tiles3dManager) {
+        this.tiles3dManager.isTilesetSelected = true;
+      }
     }
     this.syncTreeSelection();
     if (!keepPointCloud) {
       if (!hasModels && hasPointClouds && this.pointCloudManager && this.pointCloudManager.activePointCloud) {
         this.pointCloudManager.renderInspectorCard();
+      } else if (!hasModels && !hasPointClouds && hasTilesets && this.tiles3dManager && this.tiles3dManager.activeTileset) {
+        this.tiles3dManager.renderInspectorCard();
       } else {
         this.renderModelInfoInspector();
       }
@@ -6921,11 +7076,20 @@ class BIMViewerApp {
   // Update header subtitle with format version, exporting software, unit & axis, and GIS CRS
   updateModelSubtitle(modelInfo = null) {
     const info = modelInfo || this.currentModelInfo;
+    const activeTs = (!this.loadedModels || this.loadedModels.length === 0) &&
+      this.tiles3dManager && (this.tiles3dManager.activeTileset || (this.tiles3dManager.tilesets && this.tiles3dManager.tilesets[0]));
     const titleEl = document.getElementById('project-title-text');
     if (titleEl) {
       if (info && !info.isDemo && info.fileName) {
         titleEl.textContent = info.fileName;
         titleEl.title = info.fileName;
+      } else if (activeTs) {
+        const totalFiles = (this.loadedModels ? this.loadedModels.length : 0) +
+          (this.pointCloudManager ? this.pointCloudManager.pointClouds.length : 0) +
+          this.tiles3dManager.tilesets.length;
+        const label = totalFiles > 1 ? `${activeTs.name} (+${totalFiles - 1})` : activeTs.name;
+        titleEl.textContent = label;
+        titleEl.title = activeTs.name;
       } else {
         titleEl.textContent = I18N.t('appTitle');
         titleEl.title = I18N.t('appTitle');
@@ -6934,6 +7098,24 @@ class BIMViewerApp {
 
     const subEl = document.getElementById('project-subtitle-text');
     if (!subEl) return;
+
+    if ((!info || info.isDemo) && activeTs) {
+      const isZh = I18N.currentLang === 'zh';
+      const is3mx = activeTs.format === '3mx';
+      const fmtStr = is3mx
+        ? (isZh ? '3MX 倾斜摄影实景模型' : '3MX Mesh Pyramid')
+        : 'OGC 3D Tiles';
+      const axisStr = isZh
+        ? `${activeTs.upAxis || 'Z'}轴朝上`
+        : `${activeTs.upAxis || 'Z'}-Up`;
+      const crsStr = activeTs.anchorSvy21
+        ? (isZh ? 'CRS: SVY21 (EPSG:3414)' : 'CRS: SVY21 (EPSG:3414)')
+        : '';
+      const txt = [fmtStr, axisStr, crsStr].filter(Boolean).join(' | ');
+      subEl.textContent = txt;
+      subEl.title = txt;
+      return;
+    }
 
     if (!info || info.isDemo) {
       // Demo Model architectural description
@@ -6976,6 +7158,9 @@ class BIMViewerApp {
   renderModelInfoInspector() {
     const content = document.getElementById('inspector-content');
     if (!content) return;
+
+    this.objTuningState = (this.activeModel && this.activeModel.userData && this.activeModel.userData.objTuningState) || null;
+    const axisTuning = (this.activeModel && this.activeModel.userData && this.activeModel.userData.axisTuning) || null;
 
     if (!this.currentModelInfo) {
       content.innerHTML = `
@@ -7067,6 +7252,50 @@ class BIMViewerApp {
             <button class="action-btn" id="btn-export-meta-json" title="Export metadata as JSON">💾 ${I18N.t('exportJson')}</button>
           </div>
         </div>
+
+        ${(!info.isOBJ && axisTuning) ? `
+        <!-- Unified Up-Axis & Coordinate Origin Tuning (FBX / GLB / DAE / Batch) -->
+        <div class="model-info-section open" data-group-name="${I18N.t('secAxisOrientation')}">
+          <div class="model-info-sec-header">
+            <div class="sec-header-left">
+              <span class="pset-arrow">&#9654;</span>
+              <span class="sec-icon">🧭</span>
+              <span class="sec-title">${I18N.t('secAxisOrientation')}</span>
+            </div>
+          </div>
+          <div class="model-info-sec-body">
+            <div class="obj-tuning-card">
+              <div class="obj-tuning-group">
+                <div class="obj-tuning-group-title">${I18N.t('axisModeLabel')}</div>
+                <div class="obj-tuning-btn-row">
+                  <button type="button" class="obj-tuning-btn ${axisTuning.upAxis === 'Y' ? 'active' : ''}" id="btn-axis-y" style="flex:1">
+                    ${I18N.t('axisYUp')}
+                  </button>
+                  <button type="button" class="obj-tuning-btn ${axisTuning.upAxis === 'Z' ? 'active' : ''}" id="btn-axis-z" style="flex:1">
+                    ${I18N.t('axisZUp')}
+                  </button>
+                </div>
+              </div>
+              ${axisTuning.srsOrigin ? `
+              <div class="obj-tuning-group">
+                <div class="obj-tuning-group-title">${I18N.t('srsOriginLabel')}</div>
+                <div style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);margin-bottom:5px;">
+                  ${axisTuning.srsOrigin.map(v => Number(v).toFixed(2)).join(', ')}
+                </div>
+                <div class="obj-tuning-btn-row">
+                  <button type="button" class="obj-tuning-btn ${!axisTuning.applySrsOrigin ? 'active' : ''}" id="btn-srs-local" style="flex:1">
+                    ${I18N.t('srsLocalOrigin')}
+                  </button>
+                  <button type="button" class="obj-tuning-btn ${axisTuning.applySrsOrigin ? 'active' : ''}" id="btn-srs-apply" style="flex:1">
+                    ${I18N.t('srsApplyOrigin')}
+                  </button>
+                </div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+        ` : ''}
 
         ${(info.isOBJ && this.objTuningState) ? `
         <!-- OBJ Live Tuning Section -->
@@ -7315,6 +7544,19 @@ class BIMViewerApp {
       });
     }
 
+    // Wire unified axis orientation & SRSOrigin controls (FBX / GLB / DAE / Batch)
+    if (!info.isOBJ && axisTuning && this.activeModel) {
+      const btnAxisY = content.querySelector('#btn-axis-y');
+      const btnAxisZ = content.querySelector('#btn-axis-z');
+      if (btnAxisY) btnAxisY.onclick = () => this.setModelUpAxis(this.activeModel, 'Y');
+      if (btnAxisZ) btnAxisZ.onclick = () => this.setModelUpAxis(this.activeModel, 'Z');
+
+      const btnSrsLocal = content.querySelector('#btn-srs-local');
+      const btnSrsApply = content.querySelector('#btn-srs-apply');
+      if (btnSrsLocal) btnSrsLocal.onclick = () => this.setModelSrsOriginEnabled(this.activeModel, false);
+      if (btnSrsApply) btnSrsApply.onclick = () => this.setModelSrsOriginEnabled(this.activeModel, true);
+    }
+
     // Wire OBJ tuning controls if present
     if (info.isOBJ && this.objTuningState) {
       const btnFlipUp = content.querySelector('#btn-obj-toggle-up');
@@ -7392,6 +7634,150 @@ class BIMViewerApp {
     this.needsRender = true;
   }
   
+  /**
+   * Probes top-level and 1-level child folders of a FileSystemDirectoryHandle for tileset.json.
+   */
+  async probeTiles3dDirectoryHandle(handle) {
+    if (!handle || handle.kind !== 'directory') return null;
+    try {
+      const scanDir = async (dirH, relPrefix, depth) => {
+        let foundMeta = null;
+        const subDirs = [];
+        let first3mx = null;
+        let has3mxb = false;
+
+        for await (const entry of dirH.values()) {
+          const low = (entry.name || '').toLowerCase();
+          if (entry.kind === 'file') {
+            if (low === 'tileset.json') {
+              return { kind: 'tiles3d', dirHandle: handle, rootSubPath: relPrefix, name: handle.name };
+            }
+            if (!first3mx && low.endsWith('.3mx')) {
+              first3mx = entry.name;
+            }
+            if (low === 'metadata.xml') {
+              foundMeta = entry.name;
+            }
+            if (low.endsWith('.3mxb')) {
+              has3mxb = true;
+            }
+          } else if (entry.kind === 'directory' && depth < 2) {
+            subDirs.push(entry);
+          }
+        }
+
+        if (first3mx) {
+          return {
+            kind: '3mx',
+            dirHandle: handle,
+            rootSubPath: relPrefix,
+            entryFile: first3mx,
+            metadataXmlPath: foundMeta,
+            name: handle.name
+          };
+        }
+
+        for (const sub of subDirs) {
+          const nextRel = relPrefix ? `${relPrefix}/${sub.name}` : sub.name;
+          const res = await scanDir(sub, nextRel, depth + 1);
+          if (res) {
+            if (!res.metadataXmlPath && foundMeta) {
+              res.metadataXmlPath = foundMeta;
+            }
+            return res;
+          }
+        }
+
+        if (has3mxb) {
+          return {
+            kind: '3mx',
+            dirHandle: handle,
+            rootSubPath: relPrefix,
+            entryFile: null,
+            metadataXmlPath: foundMeta,
+            name: handle.name
+          };
+        }
+        return null;
+      };
+
+      return await scanDir(handle, '', 0);
+    } catch (e) {}
+    return null;
+  }
+
+  async collectFilesFromHandle(handle, path = '', files = []) {
+    if (!handle) return files;
+    if (handle.kind === 'file') {
+      const file = await handle.getFile();
+      if ((file.name || '').toLowerCase().endsWith('log.txt')) return files;
+      if (path) {
+        try {
+          Object.defineProperty(file, 'webkitRelativePath', {
+            value: path + '/' + file.name,
+            writable: true,
+            configurable: true
+          });
+        } catch (e) {}
+      }
+      files.push(file);
+    } else if (handle.kind === 'directory') {
+      const dirPath = path ? (path + '/' + handle.name) : handle.name;
+      for await (const entry of handle.values()) {
+        await this.collectFilesFromHandle(entry, dirPath, files);
+      }
+    }
+    return files;
+  }
+
+  async handleDirectoryHandle(dirHandle, isAppend = false) {
+    if (!dirHandle) return;
+    const probe = await this.probeTiles3dDirectoryHandle(dirHandle);
+    if (probe && this.tiles3dManager) {
+      if (probe.kind === '3mx') {
+        await this.tiles3dManager.load3mxFromDirectoryHandle(
+          probe.dirHandle,
+          probe.rootSubPath,
+          probe.entryFile,
+          probe.metadataXmlPath,
+          probe.name,
+          isAppend
+        );
+      } else {
+        await this.tiles3dManager.loadFromDirectoryHandle(probe.dirHandle, probe.rootSubPath, probe.name, isAppend);
+      }
+      return;
+    }
+    const files = await this.collectFilesFromHandle(dirHandle, '');
+    if (files.length > 0) {
+      this.handleFileInput(files, isAppend);
+    }
+  }
+
+  /**
+   * Opens a native folder picker without triggering the misleading legacy
+   * browser "Upload N files to this site?" confirmation dialog where supported.
+   */
+  async openFolderDialog(isAppend = false) {
+    const folderInput = document.getElementById('folder-input');
+    if (typeof window.showDirectoryPicker === 'function') {
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+        if (dirHandle) {
+          await this.handleDirectoryHandle(dirHandle, isAppend);
+        }
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        console.warn('[BIMScope] showDirectoryPicker unavailable, falling back to folder input:', err);
+      }
+    }
+    if (folderInput) {
+      this._isAppendNextFile = Boolean(isAppend);
+      folderInput.click();
+    }
+  }
+
   async extractFilesFromDataTransfer(dataTransfer) {
     if (!dataTransfer) return [];
     const files = [];
@@ -7425,31 +7811,17 @@ class BIMViewerApp {
         const handles = await Promise.all(handlePromises);
         const validHandles = handles.filter(Boolean);
         if (validHandles.length > 0) {
-          const readHandle = async (handle, path = '') => {
-            if (!handle) return;
-            if (handle.kind === 'file') {
-              const file = await handle.getFile();
-              if ((file.name || '').toLowerCase().endsWith('log.txt')) return;
-              if (path) {
-                try {
-                  Object.defineProperty(file, 'webkitRelativePath', {
-                    value: path + '/' + file.name,
-                    writable: true,
-                    configurable: true
-                  });
-                } catch (e) {}
-              }
-              files.push(file);
-            } else if (handle.kind === 'directory') {
-              const dirPath = path ? (path + '/' + handle.name) : handle.name;
-              for await (const entry of handle.values()) {
-                await readHandle(entry, dirPath);
-              }
+          // O(1) lazy probe for OGC 3D Tiles directories so 10,000+ tile folders open instantaneously
+          for (const handle of validHandles) {
+            const probe = await this.probeTiles3dDirectoryHandle(handle);
+            if (probe) {
+              dataTransfer._tiles3dDirHandle = probe;
+              return [];
             }
-          };
+          }
 
           for (const handle of validHandles) {
-            await readHandle(handle);
+            await this.collectFilesFromHandle(handle, '', files);
           }
 
           if (files.length > 0) return files;
@@ -7533,6 +7905,30 @@ class BIMViewerApp {
       return;
     }
 
+    // Check if Bentley 3MX folder/files (.3mx, .3mxb)
+    const is3mxInput = fileList.some(f => {
+      const name = (f.name || '').split('/').pop().split('\\').pop().toLowerCase();
+      return name.endsWith('.3mx') || name.endsWith('.3mxb');
+    });
+    if (is3mxInput) {
+      if (this.tiles3dManager) {
+        this.tiles3dManager.load3mxFromLocalFiles(fileList, isAppend);
+      }
+      return;
+    }
+
+    // Check if OGC 3D Tiles folder/files (tileset.json, .b3dm, .cmpt)
+    const isTiles3dInput = fileList.some(f => {
+      const name = (f.name || '').split('/').pop().split('\\').pop().toLowerCase();
+      return name === 'tileset.json' || name.endsWith('.b3dm') || name.endsWith('.cmpt');
+    });
+    if (isTiles3dInput) {
+      if (this.tiles3dManager) {
+        this.tiles3dManager.loadFromLocalFiles(fileList, isAppend);
+      }
+      return;
+    }
+
     // Check if converted Potree folder/files (metadata.json, octree.bin, or hierarchy.bin)
     const isPointCloudInput = fileList.some(f => {
       const name = (f.name || '').split('/').pop().split('\\').pop().toLowerCase();
@@ -7541,6 +7937,23 @@ class BIMViewerApp {
     if (isPointCloudInput) {
       if (this.pointCloudManager) {
         this.pointCloudManager.loadFromLocalFiles(fileList, isAppend);
+      }
+      return;
+    }
+
+    // Collect mesh model files (FBX / GLB / GLTF / DAE) for single or multi-subfolder batch loading
+    const modelFiles = fileList.filter(f => {
+      const ext = (f.name || '').split('.').pop().toLowerCase();
+      return ext === 'fbx' || ext === 'glb' || ext === 'gltf' || ext === 'dae';
+    });
+
+    if (modelFiles.length > 1) {
+      const totalBytes = modelFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+      const totalMB = (totalBytes / (1024 * 1024)).toFixed(1);
+      if (totalBytes > 300 * 1024 * 1024) {
+        this.showSafetyWarning(modelFiles[0], totalMB, 'critical', fileList, isAppend, modelFiles);
+      } else {
+        this.loadMultiModelFolder(modelFiles, fileList, isAppend);
       }
       return;
     }
@@ -7563,7 +7976,7 @@ class BIMViewerApp {
     }
   }
   
-  showSafetyWarning(primaryFile, sizeMB, level, allFiles = [], isAppend = false) {
+  showSafetyWarning(primaryFile, sizeMB, level, allFiles = [], isAppend = false, batchModelFiles = null) {
     const modal = document.getElementById('safety-modal');
     const msgEl = document.getElementById('safety-modal-msg');
     const optBtn = document.getElementById('safety-btn-optimize');
@@ -7571,7 +7984,7 @@ class BIMViewerApp {
     
     if (level === 'critical') {
       msgEl.textContent = I18N.t('warnCriticalText', { size: sizeMB });
-      optBtn.style.display = 'inline-block';
+      optBtn.style.display = batchModelFiles ? 'none' : 'inline-block';
     } else {
       msgEl.textContent = I18N.t('warnLargeText', { size: sizeMB });
       optBtn.style.display = 'none';
@@ -7581,11 +7994,19 @@ class BIMViewerApp {
     
     forceBtn.onclick = () => {
       modal.classList.remove('active');
-      this.processFiles(primaryFile, allFiles, false, isAppend);
+      if (batchModelFiles) {
+        this.loadMultiModelFolder(batchModelFiles, allFiles, isAppend);
+      } else {
+        this.processFiles(primaryFile, allFiles, false, isAppend);
+      }
     };
     optBtn.onclick = () => {
       modal.classList.remove('active');
-      this.processFiles(primaryFile, allFiles, true, isAppend);
+      if (batchModelFiles) {
+        this.loadMultiModelFolder(batchModelFiles, allFiles, isAppend);
+      } else {
+        this.processFiles(primaryFile, allFiles, true, isAppend);
+      }
     };
     document.getElementById('safety-btn-cancel').onclick = () => {
       modal.classList.remove('active');
@@ -7816,6 +8237,11 @@ class BIMViewerApp {
       if (m.map) {
         m.color.setHex(0xffffff);
         m.side = THREE.DoubleSide;
+        if (m.isMeshPhongMaterial) {
+          m.shininess = Math.min(m.shininess !== undefined ? m.shininess : 5, 8);
+          if (m.specular) m.specular.setRGB(0.06, 0.06, 0.06);
+        }
+        m.needsUpdate = true;
         if (this.clippingEngine && this.clippingEngine.clippingPlanes) {
           m.clippingPlanes = this.clippingEngine.clippingPlanes;
           m.clipShadows = true;
@@ -8156,72 +8582,50 @@ class BIMViewerApp {
     const ext = mainFile.name.split('.').pop().toLowerCase();
     this.showProgressModal(true, I18N.t('stageReading'), 10);
     
-    // Build in-memory blob map for accompanying files (.bin, .png, .jpg, .tga, etc.)
+    // Build in-memory blob maps (global + model-subfolder scoped) for accompanying files (.bin, .png, .jpg, .tga, etc.)
     if (!this._activeBlobUrls) this._activeBlobUrls = new Set();
-    const pendingBlobUrls = [];
-    const blobMap = new Map();
-    allFiles.forEach(f => {
-      // Skip creating unneeded blob URL for standalone primary IFC/OBJ files
-      if (f === mainFile && (ext === 'ifc' || ext === 'obj' || ext === 'dae')) return;
-      try {
-        const url = URL.createObjectURL(f);
-        pendingBlobUrls.push(url);
-        blobMap.set(f.name, url);
-        blobMap.set(f.name.toLowerCase(), url);
-      } catch (err) {
-        console.warn("Could not create blob URL for file:", f.name, err);
-      }
-    });
+    const { pendingBlobUrls, globalMap, localMap } = this.buildScopedBlobMaps(mainFile, allFiles, ext);
 
     const registerPendingBlobs = () => {
       pendingBlobUrls.forEach(u => this._activeBlobUrls.add(u));
     };
 
-    const manager = new THREE.LoadingManager();
-    manager.addHandler(/\.tga$/i, new THREE.TGALoader(manager));
-    manager.setURLModifier((url) => {
-      if (typeof url === 'string') {
-        const match = this.resolveFBXTexture(url, blobMap);
-        if (match && match.url) {
-          return match.url;
-        }
-        const clean = url.split('?')[0].split('#')[0];
-        const filename = clean.split('/').pop().split('\\').pop();
-        if (blobMap.has(filename)) {
-          return blobMap.get(filename);
-        }
-        if (blobMap.has(filename.toLowerCase())) {
-          return blobMap.get(filename.toLowerCase());
-        }
-      }
-      return url;
-    });
+    const manager = this.createTextureLoadingManager(globalMap, localMap);
 
-    manager.isTGA = (fileName, resolvedURL) => {
-      const match = this.resolveFBXTexture(fileName, blobMap);
-      if (match && match.key) {
-        return match.key.toLowerCase().endsWith('.tga');
-      }
-      return (fileName || '').toLowerCase().endsWith('.tga');
-    };
+    // Detect optional ContextCapture metadata.xml in allFiles
+    const metaXmlFile = allFiles.find(f => (f.name || '').split(/[/\\]/).pop().toLowerCase() === 'metadata.xml');
+    let ccMetaPromise = Promise.resolve(null);
+    if (metaXmlFile) {
+      ccMetaPromise = metaXmlFile.text().then(txt => this.parseContextCaptureMetadata(txt)).catch(() => null);
+    }
 
     const reader = new FileReader();
     
     if (ext === 'glb' || ext === 'gltf') {
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         this.updateProgress(I18N.t('stageParsing'), 40);
         const arrayBuffer = e.target.result;
+        const ccMeta = await ccMetaPromise;
         const loader = new THREE.GLTFLoader(manager);
+        if (this.tiles3dManager && typeof this.tiles3dManager.getOfflineDracoLoader === 'function') {
+          const draco = this.tiles3dManager.getOfflineDracoLoader();
+          if (draco) loader.setDRACOLoader(draco);
+        }
         
         loader.parse(arrayBuffer, '', (gltf) => {
           this.updateProgress(I18N.t('stageMeshing'), 80);
-          if (!isAppend) this.clearModel();
-          registerPendingBlobs();
           
           const model = gltf.scene;
           model.name = mainFile.name;
           model.userData = model.userData || {};
           model.userData.fileName = mainFile.name;
+          if (ccMeta) model.userData.isPhotogrammetry = true;
+
+          this.initModelAxisTuning(model, {
+            format: 'GLB',
+            initialUpAxis: ccMeta ? 'Z' : 'Y',
+            srsMeta: ccMeta
+          });
           
           this.classifySceneGraphNodes(model, mainFile.name, {
             formatFlag: 'isGLTF',
@@ -8231,6 +8635,7 @@ class BIMViewerApp {
           
           document.getElementById('project-title-text').textContent = mainFile.name;
           this.setModel(model, isAppend);
+          registerPendingBlobs();
 
           const stats = this.calculateModelStats(model);
           const sizeStr = mainFile.size > 1048576 ? 
@@ -8248,6 +8653,7 @@ class BIMViewerApp {
             unitStr: unitAxis.en,
             unitStrZh: unitAxis.zh,
             schema: "glTF 2.0 Container",
+            gis: ccMeta && ccMeta.srs ? ccMeta.srs : null,
             fileSize: sizeStr,
             filePath: mainFile.webkitRelativePath || `${mainFile.name} (Local Storage / Sandboxed)`,
             lastModified: mainFile.lastModified ? new Date(mainFile.lastModified).toLocaleString() : null,
@@ -8301,6 +8707,9 @@ class BIMViewerApp {
           rootGroup.name = mainFile.name;
           rootGroup.userData = rootGroup.userData || {};
           rootGroup.userData.fileName = mainFile.name;
+          if (this.ifcParser && this.ifcParser.fileMetadata && this.ifcParser.fileMetadata.geoReference) {
+            rootGroup.userData.geoReference = this.ifcParser.fileMetadata.geoReference;
+          }
           const titleEl = document.getElementById('project-title-text');
           titleEl.textContent = mainFile.name;
           titleEl.title = mainFile.name;
@@ -8370,21 +8779,22 @@ class BIMViewerApp {
       reader.readAsText(mainFile);
       
     } else if (ext === 'fbx') {
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         this.updateProgress(I18N.t('stageParsing'), 30);
         const arrayBuffer = e.target.result;
+        const ccMeta = await ccMetaPromise;
 
         try {
           const loader = new THREE.FBXLoader(manager);
           // Inspect FBX structure, embedded textures, unit scale, and up-axis
           const fbxInfo = loader.inspect(arrayBuffer);
 
-          // Check if there are missing external textures
+          // Check if there are missing external textures (match co-located subfolder first)
           const missingTextures = [];
           if (fbxInfo.textures && fbxInfo.textures.length > 0) {
             fbxInfo.textures.forEach(tex => {
               if (!tex.isEmbedded) {
-                const res = this.resolveFBXTexture(tex.basename || tex.rawName, blobMap);
+                const res = this.resolveFBXTexture(tex.basename || tex.rawName, globalMap, localMap);
                 if (!res || !res.matched) {
                   missingTextures.push(tex);
                 }
@@ -8395,17 +8805,19 @@ class BIMViewerApp {
           if (missingTextures.length > 0) {
             // Prompt user with interactive texture assembly modal
             this.showProgressModal(false);
-            this.showTextureModal(fbxInfo, blobMap, (skipTextures) => {
+            this.showTextureModal(fbxInfo, localMap || globalMap, (skipTextures) => {
               this.showProgressModal(true, I18N.t('stageMeshing'), 60);
               setTimeout(() => {
-                this.loadFBXModel(arrayBuffer, fbxInfo, manager, mainFile.name, blobMap, skipTextures, mainFile, isAppend);
+                this.loadFBXModel(arrayBuffer, fbxInfo, manager, mainFile.name, globalMap, skipTextures, mainFile, isAppend, ccMeta);
+                registerPendingBlobs();
               }, 40);
             });
           } else {
-            // All textures are embedded or already provided in blobMap
+            // All textures are embedded or already provided in scoped blobMap
             this.updateProgress(I18N.t('stageMeshing'), 60);
             setTimeout(() => {
-              this.loadFBXModel(arrayBuffer, fbxInfo, manager, mainFile.name, blobMap, false, mainFile, isAppend);
+              this.loadFBXModel(arrayBuffer, fbxInfo, manager, mainFile.name, globalMap, false, mainFile, isAppend, ccMeta);
+              registerPendingBlobs();
             }, 40);
           }
         } catch (err) {
@@ -8421,9 +8833,10 @@ class BIMViewerApp {
       reader.readAsArrayBuffer(mainFile);
 
     } else if (ext === 'dae') {
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         this.updateProgress(I18N.t('stageParsing'), 30);
         const daeText = e.target.result;
+        const ccMeta = await ccMetaPromise;
 
         try {
           const daeInfo = this.inspectDAE(daeText);
@@ -8432,7 +8845,7 @@ class BIMViewerApp {
           const missingTextures = [];
           if (daeInfo.textures && daeInfo.textures.length > 0) {
             daeInfo.textures.forEach(tex => {
-              const res = this.resolveFBXTexture(tex.basename || tex.rawName, blobMap);
+              const res = this.resolveFBXTexture(tex.basename || tex.rawName, globalMap, localMap);
               if (!res || !res.matched) {
                 missingTextures.push(tex);
               }
@@ -8442,17 +8855,19 @@ class BIMViewerApp {
           if (missingTextures.length > 0) {
             // Prompt user with interactive texture assembly modal
             this.showProgressModal(false);
-            this.showTextureModal({ textures: missingTextures }, blobMap, (skipTextures) => {
+            this.showTextureModal({ textures: missingTextures }, localMap || globalMap, (skipTextures) => {
               this.showProgressModal(true, I18N.t('stageMeshing'), 60);
               setTimeout(() => {
-                this.loadDAEModel(daeText, daeInfo, manager, mainFile.name, blobMap, skipTextures, mainFile, isAppend);
+                this.loadDAEModel(daeText, daeInfo, manager, mainFile.name, globalMap, skipTextures, mainFile, isAppend, ccMeta);
+                registerPendingBlobs();
               }, 40);
             });
           } else {
             // All textures are provided or no external textures required
             this.updateProgress(I18N.t('stageMeshing'), 60);
             setTimeout(() => {
-              this.loadDAEModel(daeText, daeInfo, manager, mainFile.name, blobMap, false, mainFile, isAppend);
+              this.loadDAEModel(daeText, daeInfo, manager, mainFile.name, globalMap, false, mainFile, isAppend, ccMeta);
+              registerPendingBlobs();
             }, 40);
           }
         } catch (err) {
@@ -8468,7 +8883,7 @@ class BIMViewerApp {
       reader.readAsText(mainFile);
 
     } else if (ext === 'obj') {
-      // Check if there is an accompanying .mtl file in allFiles or blobMap
+      // Check if there is an accompanying .mtl file in allFiles or globalMap
       const mtlFile = allFiles.find(f => f.name.toLowerCase().endsWith('.mtl'));
       if (mtlFile) {
         this.updateProgress(I18N.t('stageParsing'), 25);
@@ -8479,7 +8894,8 @@ class BIMViewerApp {
             const objText = oe.target.result;
             this.updateProgress(I18N.t('stageMeshing'), 60);
             setTimeout(() => {
-              this.loadOBJModel(objText, mtlText, manager, mainFile.name, blobMap, false, mainFile, isAppend);
+              this.loadOBJModel(objText, mtlText, manager, mainFile.name, globalMap, false, mainFile, isAppend);
+              registerPendingBlobs();
             }, 40);
           };
           reader.onerror = (err) => {
@@ -8492,7 +8908,8 @@ class BIMViewerApp {
           console.warn("MTL read error, continuing with standalone OBJ:", err);
           reader.onload = (oe) => {
             const objText = oe.target.result;
-            this.loadOBJModel(objText, null, manager, mainFile.name, blobMap, false, mainFile, isAppend);
+            this.loadOBJModel(objText, null, manager, mainFile.name, globalMap, false, mainFile, isAppend);
+            registerPendingBlobs();
           };
           reader.readAsText(mainFile);
         };
@@ -8502,7 +8919,8 @@ class BIMViewerApp {
           const objText = e.target.result;
           this.updateProgress(I18N.t('stageMeshing'), 60);
           setTimeout(() => {
-            this.loadOBJModel(objText, null, manager, mainFile.name, blobMap, false, mainFile, isAppend);
+            this.loadOBJModel(objText, null, manager, mainFile.name, globalMap, false, mainFile, isAppend);
+            registerPendingBlobs();
           }, 40);
         };
         reader.onerror = (err) => {
@@ -8518,7 +8936,11 @@ class BIMViewerApp {
     }
   }
 
-  resolveFBXTexture(rawName, blobMap) {
+  resolveFBXTexture(rawName, blobMap, localMap = null) {
+    if (localMap && localMap !== blobMap) {
+      const localMatch = this.resolveFBXTexture(rawName, localMap, null);
+      if (localMatch && localMatch.matched) return localMatch;
+    }
     if (!rawName || !blobMap) return null;
     const clean = rawName.split('?')[0].split('#')[0];
     const basename = clean.split('/').pop().split('\\').pop();
@@ -8738,7 +9160,7 @@ class BIMViewerApp {
     renderChecklist();
   }
 
-  loadFBXModel(arrayBuffer, fbxInfo, manager, modelName, blobMap, skipTextures = false, primaryFile = null, isAppend = false) {
+  loadFBXModel(arrayBuffer, fbxInfo, manager, modelName, blobMap, skipTextures = false, primaryFile = null, isAppend = false, ccMeta = null) {
     try {
       const loader = new THREE.FBXLoader(manager);
       loader.skipTextures = skipTextures;
@@ -8746,6 +9168,8 @@ class BIMViewerApp {
       // Parse either pre-parsed tree or buffer
       const model = loader.parse(fbxInfo && fbxInfo.tree ? fbxInfo.tree : arrayBuffer);
       model.name = modelName;
+      model.userData = model.userData || {};
+      if (ccMeta) model.userData.isPhotogrammetry = true;
 
       // Unit Scale Normalization (FBX default unit is cm)
       const unitScale = (fbxInfo && typeof fbxInfo.unitScale === 'number') ? fbxInfo.unitScale : 1.0;
@@ -8754,16 +9178,18 @@ class BIMViewerApp {
       model.updateMatrixWorld(true);
 
       // Coordinate / UpAxis Normalization
-      // In Three.js viewer: Y is Up, X is Easting, Z is Northing
-      if (fbxInfo && fbxInfo.upAxis === 2) {
-        // Z-up FBX: rotate -90 deg on X so Z becomes Y-up
-        model.rotation.x = -Math.PI / 2;
-        model.updateMatrixWorld(true);
-      } else if (fbxInfo && fbxInfo.upAxis === 0) {
+      // ContextCapture writes UpAxis=1 in FBX GlobalSettings even for Z-up tiles; override to Z-up when metadata.xml is present
+      let effectiveUpAxis = (fbxInfo && fbxInfo.upAxis === 2) || ccMeta ? 'Z' : 'Y';
+      if (fbxInfo && fbxInfo.upAxis === 0 && !ccMeta) {
         // X-up FBX: rotate -90 deg on Z so X becomes Y-up
         model.rotation.z = -Math.PI / 2;
-        model.updateMatrixWorld(true);
       }
+      this.initModelAxisTuning(model, {
+        format: 'FBX',
+        initialUpAxis: effectiveUpAxis,
+        srsMeta: ccMeta
+      });
+      model.updateMatrixWorld(true);
 
       // Collect all meshes
       const allMeshes = [];
@@ -8792,17 +9218,17 @@ class BIMViewerApp {
       this.classifySceneGraphNodes(model, modelName, {
         formatFlag: 'isFBX',
         defaultCategory: 'Component',
-        hasBIMKeywords
+        hasBIMKeywords,
+        skipTextures
       });
 
-      if (!isAppend) this.clearModel();
       model.userData = model.userData || {};
       model.userData.fileName = modelName;
+      document.getElementById('project-title-text').textContent = modelName;
+      this.setModel(model, isAppend);
       if (blobMap && this._activeBlobUrls) {
         blobMap.forEach(url => this._activeBlobUrls.add(url));
       }
-      document.getElementById('project-title-text').textContent = modelName;
-      this.setModel(model, isAppend);
 
       const stats = this.calculateModelStats(model);
       const fileObj = primaryFile || (fbxInfo && fbxInfo.file) || null;
@@ -8811,9 +9237,10 @@ class BIMViewerApp {
         (fileObj && fileObj.size ? `${(fileObj.size / 1024).toFixed(1)} KB` : "N/A");
 
       const fbxVer = this.formatFBXVersion(fbxInfo && fbxInfo.version, fbxInfo ? fbxInfo.isBinary : true);
-      const unitAxis = this.formatFBXUnitAndAxis(unitScale, fbxInfo ? fbxInfo.upAxis : 1);
+      const effectiveAxisCode = effectiveUpAxis === 'Z' ? 2 : 1;
+      const unitAxis = this.formatFBXUnitAndAxis(unitScale, effectiveAxisCode);
       const fbxCreator = (fbxInfo && fbxInfo.creator && fbxInfo.creator.trim()) || null;
-      const fbxGis = (fbxInfo && fbxInfo.gis) || null;
+      const fbxGis = (ccMeta && ccMeta.srs) || (fbxInfo && fbxInfo.gis) || null;
 
       this.currentModelInfo = {
         fileName: modelName,
@@ -8942,7 +9369,7 @@ class BIMViewerApp {
     };
   }
 
-  loadDAEModel(daeText, daeInfo, manager, modelName, blobMap, skipTextures = false, primaryFile = null, isAppend = false) {
+  loadDAEModel(daeText, daeInfo, manager, modelName, blobMap, skipTextures = false, primaryFile = null, isAppend = false, ccMeta = null) {
     try {
       this.updateProgress(I18N.t('stageMeshing'), 70);
       const loader = new THREE.ColladaLoader(manager);
@@ -8951,13 +9378,21 @@ class BIMViewerApp {
       const collada = loader.parse(daeText, '');
       const model = collada.scene;
       model.name = modelName;
+      model.userData = model.userData || {};
+      if (ccMeta) model.userData.isPhotogrammetry = true;
 
       // Coordinate / UpAxis Normalization:
       // ColladaLoader natively handles Z_UP (-90 deg around X), but not X_UP.
       if (daeInfo && daeInfo.upAxis === 'X_UP') {
         model.rotation.z = -Math.PI / 2;
-        model.updateMatrixWorld(true);
       }
+      const daeInitialUp = (daeInfo && daeInfo.upAxis === 'Z_UP') || ccMeta ? 'Z' : 'Y';
+      this.initModelAxisTuning(model, {
+        format: 'DAE',
+        initialUpAxis: daeInitialUp,
+        srsMeta: ccMeta
+      });
+      model.updateMatrixWorld(true);
 
       // Collect all meshes
       const allMeshes = [];
@@ -8990,14 +9425,13 @@ class BIMViewerApp {
         skipTextures
       });
 
-      if (!isAppend) this.clearModel();
       model.userData = model.userData || {};
       model.userData.fileName = modelName;
+      document.getElementById('project-title-text').textContent = modelName;
+      this.setModel(model, isAppend);
       if (blobMap && this._activeBlobUrls) {
         blobMap.forEach(url => this._activeBlobUrls.add(url));
       }
-      document.getElementById('project-title-text').textContent = modelName;
-      this.setModel(model, isAppend);
 
       const stats = this.calculateModelStats(model);
       const sizeStr = primaryFile && primaryFile.size > 1048576 ? 
@@ -9009,7 +9443,7 @@ class BIMViewerApp {
       const daeVer = (daeInfo && daeInfo.version) ? `COLLADA ${daeInfo.version}` : 'COLLADA 1.4.1';
       const unitAxis = this.formatDAEUnitAndAxis(unitMeter, upAxis);
       const daeSoftware = (daeInfo && daeInfo.authoringTool && daeInfo.authoringTool.trim()) || null;
-      const daeGis = (daeInfo && daeInfo.gis) || null;
+      const daeGis = (ccMeta && ccMeta.srs) || (daeInfo && daeInfo.gis) || null;
 
       this.currentModelInfo = {
         fileName: modelName,
@@ -9027,6 +9461,7 @@ class BIMViewerApp {
         author: (daeInfo && daeInfo.author) || null,
         stats: stats
       };
+      if (this.modelInfoMap) this.modelInfoMap.set(model, this.currentModelInfo);
       this.updateModelSubtitle();
       this.renderModelInfoInspector();
 
@@ -9160,14 +9595,13 @@ class BIMViewerApp {
         hasBIMKeywords
       });
 
-      if (!isAppend) this.clearModel();
       model.userData = model.userData || {};
       model.userData.fileName = modelName;
+      document.getElementById('project-title-text').textContent = modelName;
+      this.setModel(model, isAppend);
       if (blobMap && this._activeBlobUrls) {
         blobMap.forEach(url => this._activeBlobUrls.add(url));
       }
-      document.getElementById('project-title-text').textContent = modelName;
-      this.setModel(model, isAppend);
 
       const stats = this.calculateModelStats(model);
       const sizeStr = primaryFile && primaryFile.size > 1048576 ? 
@@ -9212,6 +9646,10 @@ class BIMViewerApp {
       isFlat: false,
       isDoubleSide: true
     };
+    if (model) {
+      model.userData = model.userData || {};
+      model.userData.objTuningState = this.objTuningState;
+    }
   }
 
   toggleOBJUpAxis() {
@@ -9323,6 +9761,439 @@ class BIMViewerApp {
     this.fitView(true);
     this.renderModelInfoInspector();
     if (this.renderer && this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+  }
+
+  // --- ContextCapture metadata.xml, Scoped Textures, Per-Model Up-Axis & Subfolder Batch Loader ---
+  parseContextCaptureMetadata(xmlText) {
+    if (!xmlText || typeof xmlText !== 'string') return null;
+    try {
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const srsEl = doc.querySelector('SRS');
+      const origEl = doc.querySelector('SRSOrigin');
+      const srs = (srsEl && srsEl.textContent) ? srsEl.textContent.trim() : '';
+      const origRaw = (origEl && origEl.textContent) ? origEl.textContent.trim() : '';
+      const nums = origRaw.split(/[\s,;]+/).map(Number).filter(n => Number.isFinite(n));
+      if (!srs && nums.length < 2) return null;
+      const srsOrigin = nums.length >= 2 ? [nums[0], nums[1], nums.length >= 3 ? nums[2] : 0] : null;
+      const isSvy21 = /SVY21|3414|6927/i.test(srs);
+      return { srs, srsOrigin, isSvy21 };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  detectExistingSvy21Scene(excludeModel = null) {
+    const isSvy = (x, negZ) => (
+      typeof BIMGeoTransform !== 'undefined'
+        ? BIMGeoTransform.isPointInSvy21Range(x, negZ)
+        : (x >= 1000 && x <= 65000 && negZ >= 15000 && negZ <= 60000)
+    );
+    if (this.pointCloudManager && this.pointCloudManager.pointClouds) {
+      for (const pco of this.pointCloudManager.pointClouds) {
+        const b = this.pointCloudManager.getWorldBoundingBox(pco);
+        if (b && !b.isEmpty()) {
+          const c = b.getCenter(new THREE.Vector3());
+          if (isSvy(c.x, -c.z)) return true;
+        }
+      }
+    }
+    if (this.tiles3dManager && this.tiles3dManager.tilesets) {
+      for (const ts of this.tiles3dManager.tilesets) {
+        const b = this.tiles3dManager.getWorldBoundingBox(ts);
+        if (b && !b.isEmpty()) {
+          const c = b.getCenter(new THREE.Vector3());
+          if (isSvy(c.x, -c.z)) return true;
+        }
+      }
+    }
+    if (this.loadedModels) {
+      for (const m of this.loadedModels) {
+        if (!m || m === excludeModel) continue;
+        const b = new THREE.Box3().setFromObject(m);
+        if (!b.isEmpty()) {
+          const c = b.getCenter(new THREE.Vector3());
+          if (isSvy(c.x, -c.z)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  buildScopedBlobMaps(mainFile, allFiles = [], ext = '', prebuiltUrls = null) {
+    const normPath = (p) => String(p || '').replace(/\\/g, '/').replace(/^\/+/, '');
+    const getDir = (p) => {
+      const n = normPath(p);
+      const i = n.lastIndexOf('/');
+      return i >= 0 ? n.slice(0, i).toLowerCase() : '';
+    };
+
+    const modelRel = (mainFile && mainFile.webkitRelativePath) ? normPath(mainFile.webkitRelativePath) : '';
+    const modelDir = modelRel ? getDir(modelRel) : '';
+    const pendingBlobUrls = [];
+    const globalMap = new Map();
+    const localMap = new Map();
+
+    allFiles.forEach(f => {
+      if (!f || !f.name) return;
+      if (f === mainFile && (ext === 'ifc' || ext === 'obj' || ext === 'dae')) return;
+      try {
+        let url = prebuiltUrls ? prebuiltUrls.get(f) : null;
+        if (!url) {
+          url = URL.createObjectURL(f);
+          pendingBlobUrls.push(url);
+          if (prebuiltUrls) prebuiltUrls.set(f, url);
+        }
+
+        const fName = f.name;
+        const fLower = fName.toLowerCase();
+        if (!globalMap.has(fName)) globalMap.set(fName, url);
+        if (!globalMap.has(fLower)) globalMap.set(fLower, url);
+
+        if (f.webkitRelativePath) {
+          const relLower = normPath(f.webkitRelativePath).toLowerCase();
+          globalMap.set(relLower, url);
+        }
+
+        if (modelDir) {
+          const fDir = f.webkitRelativePath ? getDir(f.webkitRelativePath) : '';
+          if (fDir === modelDir || fDir.startsWith(modelDir + '/')) {
+            localMap.set(fName, url);
+            localMap.set(fLower, url);
+            if (f.webkitRelativePath) {
+              localMap.set(normPath(f.webkitRelativePath).toLowerCase(), url);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Could not create blob URL for file:", f.name, err);
+      }
+    });
+
+    return {
+      pendingBlobUrls,
+      globalMap,
+      localMap: localMap.size > 0 ? localMap : null
+    };
+  }
+
+  createTextureLoadingManager(globalMap, localMap = null) {
+    const manager = new THREE.LoadingManager();
+    manager.addHandler(/\.tga$/i, new THREE.TGALoader(manager));
+    manager.setURLModifier((url) => {
+      if (typeof url === 'string') {
+        const match = this.resolveFBXTexture(url, globalMap, localMap);
+        if (match && match.url) {
+          return match.url;
+        }
+        const clean = url.split('?')[0].split('#')[0];
+        const filename = clean.split('/').pop().split('\\').pop();
+        if (localMap) {
+          if (localMap.has(filename)) return localMap.get(filename);
+          if (localMap.has(filename.toLowerCase())) return localMap.get(filename.toLowerCase());
+        }
+        if (globalMap.has(filename)) {
+          return globalMap.get(filename);
+        }
+        if (globalMap.has(filename.toLowerCase())) {
+          return globalMap.get(filename.toLowerCase());
+        }
+      }
+      return url;
+    });
+
+    manager.isTGA = (fileName) => {
+      const match = this.resolveFBXTexture(fileName, globalMap, localMap);
+      if (match && match.key) {
+        return match.key.toLowerCase().endsWith('.tga');
+      }
+      return (fileName || '').toLowerCase().endsWith('.tga');
+    };
+
+    manager.onLoad = () => {
+      if (this._wakeRender) this._wakeRender(500);
+    };
+    manager.onTextureReady = () => {
+      if (this._wakeRender) this._wakeRender(500);
+    };
+    return manager;
+  }
+
+  initModelAxisTuning(model, { format = 'FBX', initialUpAxis = 'Y', srsMeta = null } = {}) {
+    if (!model) return;
+    model.userData = model.userData || {};
+    const axis = initialUpAxis === 'Z' ? 'Z' : 'Y';
+    const hasOrigin = Boolean(srsMeta && Array.isArray(srsMeta.srsOrigin) && srsMeta.srsOrigin.length >= 2);
+    const hasOtherAssets = Boolean(
+      (this.loadedModels && this.loadedModels.some(m => m && m !== model)) ||
+      (this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0) ||
+      (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0)
+    );
+    const applySrsOrigin = Boolean(
+      hasOrigin && srsMeta.isSvy21 && (!hasOtherAssets || this.detectExistingSvy21Scene(model))
+    );
+
+    model.userData.axisTuning = {
+      format,
+      upAxis: axis,
+      srsOrigin: hasOrigin ? [...srsMeta.srsOrigin] : null,
+      srsName: (srsMeta && srsMeta.srs) || null,
+      isSvy21: Boolean(srsMeta && srsMeta.isSvy21),
+      applySrsOrigin
+    };
+
+    model.rotation.x = axis === 'Z' ? -Math.PI / 2 : 0;
+    if (applySrsOrigin) {
+      const [ox, oy, oz] = srsMeta.srsOrigin;
+      model.position.set(ox, oz || 0, -oy);
+    } else {
+      model.position.set(0, 0, 0);
+    }
+    model.updateMatrixWorld(true);
+  }
+
+  setModelUpAxis(model, targetAxis) {
+    if (!model || !model.userData || !model.userData.axisTuning) return;
+    const axis = targetAxis === 'Z' ? 'Z' : 'Y';
+    model.userData.axisTuning.upAxis = axis;
+    model.rotation.x = axis === 'Z' ? -Math.PI / 2 : 0;
+    if (model.userData.objTuningState) {
+      model.userData.objTuningState.upAxis = axis;
+    }
+    this.recalculateModelOrientation(model);
+    const toastKey = axis === 'Z' ? 'axisSwitchedZ' : 'axisSwitchedY';
+    showToast(I18N.t(toastKey) || `${axis}-Up mode applied`, 'info');
+  }
+
+  setModelSrsOriginEnabled(model, enable) {
+    if (!model || !model.userData || !model.userData.axisTuning || !model.userData.axisTuning.srsOrigin) return;
+    const state = model.userData.axisTuning;
+    state.applySrsOrigin = Boolean(enable);
+    if (state.applySrsOrigin) {
+      const [ox, oy, oz] = state.srsOrigin;
+      model.position.set(ox, oz || 0, -oy);
+    } else {
+      model.position.set(0, 0, 0);
+    }
+    this.recalculateModelOrientation(model);
+  }
+
+  recalculateModelOrientation(model) {
+    if (!model) return;
+    model.updateMatrixWorld(true);
+    const info = this.modelInfoMap ? this.modelInfoMap.get(model) : null;
+    const state = model.userData ? model.userData.axisTuning : null;
+
+    // Refresh cached element bounding boxes & elevation tags after axis change
+    const sizeVec = new THREE.Vector3();
+    model.traverse((obj) => {
+      if (obj.isMesh && this.isModelElementMesh(obj)) {
+        const b = new THREE.Box3().setFromObject(obj);
+        if (!b.isEmpty() && obj.userData) {
+          b.getSize(sizeVec);
+          obj.userData._cachedWorldBox = b;
+          obj.userData.dimensions = `${sizeVec.x.toFixed(2)}m × ${sizeVec.z.toFixed(2)}m`;
+          obj.userData.height = `${sizeVec.y.toFixed(2)} m`;
+          obj.userData.rlMin = b.min.y.toFixed(2);
+          obj.userData.rlMax = b.max.y.toFixed(2);
+        }
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(model);
+    if (!box.isEmpty()) {
+      const center = box.getCenter(new THREE.Vector3());
+      const boxSize = box.getSize(new THREE.Vector3());
+      this.updateClippingBounds(true);
+      if (this.grid && (!this.loadedModels || this.loadedModels.length <= 1)) {
+        this.grid.position.set(center.x, box.min.y - 0.05, center.z);
+      }
+      if (this.solarEngine) {
+        this.solarEngine.setCenter(center, box);
+      }
+      if (info && state) {
+        const srsSuffix = state.applySrsOrigin ? ' | SVY21 SRS' : '';
+        info.unitStr = `${state.upAxis}-up${srsSuffix} | (${boxSize.x.toFixed(1)} × ${boxSize.y.toFixed(1)} × ${boxSize.z.toFixed(1)} m)`;
+        info.unitStrZh = `${state.upAxis}轴朝上${state.applySrsOrigin ? ' | SVY21 大坐标' : ''} | (${boxSize.x.toFixed(1)} × ${boxSize.y.toFixed(1)} × ${boxSize.z.toFixed(1)} 米)`;
+        if (this.activeModel === model) this.currentModelInfo = info;
+      }
+    }
+
+    this.updateModelSubtitle();
+    this.renderModelInfoInspector();
+    if (this.renderMeasurementResults) this.renderMeasurementResults();
+    if (this.updateMeasureMarkersAndCallouts) this.updateMeasureMarkersAndCallouts();
+
+    if (!this.loadedModels || this.loadedModels.length <= 1) {
+      this.fitView(true);
+    } else {
+      this.zoomToModel(model);
+    }
+    if (this._wakeRender) this._wakeRender(500);
+  }
+
+  async loadMultiModelFolder(modelFiles, allFiles = [], isAppend = false) {
+    if (!modelFiles || modelFiles.length === 0) return null;
+    this._isAppendNextFile = Boolean(isAppend);
+    this.showProgressModal(true, I18N.t('stageReading'), 5);
+
+    if (!this._activeBlobUrls) this._activeBlobUrls = new Set();
+    const sharedFileUrls = new Map();
+    const batchBlobUrls = [];
+
+    try {
+      if (!isAppend) {
+        this.clearModel();
+      }
+      const metaXmlFile = allFiles.find(f => (f.name || '').split(/[/\\]/).pop().toLowerCase() === 'metadata.xml');
+      const ccMeta = metaXmlFile
+        ? await metaXmlFile.text().then(t => this.parseContextCaptureMetadata(t)).catch(() => null)
+        : null;
+
+      // Derive clean root folder name from webkitRelativePath
+      let folderName = 'Batch Models';
+      const relSamples = modelFiles.map(f => String(f.webkitRelativePath || '').replace(/\\/g, '/')).filter(Boolean);
+      if (relSamples.length > 0) {
+        const firstSegs = relSamples.map(r => r.split('/')[0]).filter(Boolean);
+        if (firstSegs.length > 0) folderName = firstSegs[0];
+      }
+
+      const sortedModels = [...modelFiles].sort((a, b) =>
+        String(a.webkitRelativePath || a.name).localeCompare(String(b.webkitRelativePath || b.name))
+      );
+
+      const folderGroup = new THREE.Group();
+      folderGroup.name = folderName;
+      folderGroup.userData = {
+        fileName: folderName,
+        isMultiModelBatch: true,
+        isPhotogrammetry: Boolean(ccMeta)
+      };
+
+      const extCounts = {};
+      let totalFileBytes = 0;
+      let detectedFbxZUp = false;
+      let fbxUnitScale = null;
+      let fbxCreator = null;
+
+      for (let i = 0; i < sortedModels.length; i++) {
+        const mf = sortedModels[i];
+        const mExt = (mf.name || '').split('.').pop().toLowerCase();
+        extCounts[mExt.toUpperCase()] = (extCounts[mExt.toUpperCase()] || 0) + 1;
+        totalFileBytes += mf.size || 0;
+
+        const pct = Math.round(10 + (i / sortedModels.length) * 80);
+        this.updateProgress(`Loading ${i + 1} / ${sortedModels.length}: ${mf.name}`, pct);
+        await new Promise(r => setTimeout(r, 10));
+
+        const { pendingBlobUrls, globalMap, localMap } = this.buildScopedBlobMaps(mf, allFiles, mExt, sharedFileUrls);
+        if (pendingBlobUrls && pendingBlobUrls.length > 0) batchBlobUrls.push(...pendingBlobUrls);
+        const manager = this.createTextureLoadingManager(globalMap, localMap);
+
+        const tileName = mf.name.replace(/\.[^/.]+$/, '');
+        let tileRoot = null;
+
+        if (mExt === 'fbx') {
+          const buf = await mf.arrayBuffer();
+          const loader = new THREE.FBXLoader(manager);
+          const fbxInfo = loader.inspect(buf);
+          const uScale = (fbxInfo && typeof fbxInfo.unitScale === 'number') ? fbxInfo.unitScale : 1.0;
+          if (fbxUnitScale === null) fbxUnitScale = uScale;
+          if (!fbxCreator && fbxInfo && fbxInfo.creator) fbxCreator = fbxInfo.creator.trim();
+          if (fbxInfo && fbxInfo.upAxis === 2) detectedFbxZUp = true;
+
+          tileRoot = loader.parse(fbxInfo && fbxInfo.tree ? fbxInfo.tree : buf);
+          const s = uScale * 0.01;
+          tileRoot.scale.set(s, s, s);
+          tileRoot.updateMatrixWorld(true);
+        } else if (mExt === 'glb' || mExt === 'gltf') {
+          const buf = await mf.arrayBuffer();
+          const loader = new THREE.GLTFLoader(manager);
+          if (this.tiles3dManager && typeof this.tiles3dManager.getOfflineDracoLoader === 'function') {
+            const draco = this.tiles3dManager.getOfflineDracoLoader();
+            if (draco) loader.setDRACOLoader(draco);
+          }
+          const gltf = await new Promise((resolve, reject) => loader.parse(buf, '', resolve, reject));
+          tileRoot = gltf.scene;
+        } else if (mExt === 'dae') {
+          const txt = await mf.text();
+          const loader = new THREE.ColladaLoader(manager);
+          const daeInfo = this.inspectDAE(txt);
+          const collada = loader.parse(txt, '');
+          tileRoot = collada.scene;
+          // Undo ColladaLoader auto Z_UP rotation when unified under parent Z-up container
+          if (daeInfo && daeInfo.upAxis === 'Z_UP') {
+            detectedFbxZUp = true;
+            tileRoot.rotation.x = 0;
+          }
+        }
+
+        if (tileRoot) {
+          const tileWrapper = new THREE.Group();
+          tileWrapper.name = tileName;
+          tileWrapper.add(tileRoot);
+          folderGroup.add(tileWrapper);
+        }
+      }
+
+      const batchInitialUp = (ccMeta || detectedFbxZUp) ? 'Z' : 'Y';
+      this.initModelAxisTuning(folderGroup, {
+        format: 'BATCH',
+        initialUpAxis: batchInitialUp,
+        srsMeta: ccMeta
+      });
+
+      this.classifySceneGraphNodes(folderGroup, folderName, {
+        formatFlag: 'isBatchModel',
+        defaultCategory: 'Photogrammetry / Mesh',
+        hasBIMKeywords: false
+      });
+
+      document.getElementById('project-title-text').textContent = folderName;
+      this.setModel(folderGroup, isAppend);
+      batchBlobUrls.forEach(u => this._activeBlobUrls.add(u));
+
+      const stats = this.calculateModelStats(folderGroup);
+      const sizeStr = totalFileBytes > 1048576
+        ? `${(totalFileBytes / 1048576).toFixed(2)} MB`
+        : `${(totalFileBytes / 1024).toFixed(1)} KB`;
+      const fmtDesc = Object.entries(extCounts).map(([k, v]) => `${v} ${k}`).join(', ');
+      const box = new THREE.Box3().setFromObject(folderGroup);
+      const boxSize = !box.isEmpty() ? box.getSize(new THREE.Vector3()) : new THREE.Vector3();
+
+      this.currentModelInfo = {
+        fileName: folderName,
+        format: `Folder Batch (${fmtDesc})`,
+        formatVersion: `Folder Batch (${fmtDesc})`,
+        unitStr: `${batchInitialUp}-up | (${boxSize.x.toFixed(1)} × ${boxSize.y.toFixed(1)} × ${boxSize.z.toFixed(1)} m)`,
+        unitStrZh: `${batchInitialUp}轴朝上 | (${boxSize.x.toFixed(1)} × ${boxSize.y.toFixed(1)} × ${boxSize.z.toFixed(1)} 米)`,
+        schema: ccMeta && ccMeta.srsOrigin ? `SRSOrigin: ${ccMeta.srsOrigin.join(', ')}` : `Multi-Tile Folder (${sortedModels.length} files)`,
+        gis: (ccMeta && ccMeta.srs) || null,
+        fileSize: sizeStr,
+        filePath: `${folderName}/ (${sortedModels.length} models)`,
+        loadedTime: new Date().toLocaleString(),
+        originalSoftware: fbxCreator || (ccMeta ? 'ContextCapture / Mesh Tiles' : 'Multi-Model Folder'),
+        stats
+      };
+
+      if (this.modelInfoMap) this.modelInfoMap.set(folderGroup, this.currentModelInfo);
+      this.updateModelSubtitle();
+      this.renderModelInfoInspector();
+      this.showProgressModal(false);
+      if (this._wakeRender) this._wakeRender(800);
+
+      showToast(
+        I18N.t('batchFolderLoaded', { count: sortedModels.length, name: folderName }) ||
+        `Loaded ${sortedModels.length} models from "${folderName}"`,
+        'success',
+        3500
+      );
+      return folderGroup;
+    } catch (err) {
+      console.error('[BIMScope] Multi-model folder batch load error:', err);
+      this.showProgressModal(false);
+      showToast('Failed to load model folder: ' + err.message, 'danger');
+      return null;
+    }
   }
   
   showProgressModal(show, text = "", percent = 0) {
@@ -9693,9 +10564,35 @@ class BIMViewerApp {
           pcHoverHit = this.pointCloudManager.raycast(this.raycaster, 25);
         }
 
+        let t3dHoverHit = null;
+        if (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) {
+          t3dHoverHit = this.tiles3dManager.raycast(this.raycaster);
+        }
+
         if (this.isMeasureMode) {
           this.clearHoverOverlay();
           this.canvas.style.cursor = 'crosshair';
+          const meshHit = valid.length > 0 ? valid[0] : null;
+          let fallbackNonSnapHit = meshHit;
+          let bestDist = meshHit ? meshHit.distance : Infinity;
+          if (pcHoverHit && pcHoverHit.point && pcHoverHit.distance < bestDist) {
+            bestDist = pcHoverHit.distance;
+            fallbackNonSnapHit = {
+              point: pcHoverHit.point,
+              normal: pcHoverHit.normal,
+              object: pcHoverHit.pointCloud,
+              pointCloud: pcHoverHit.pointCloud,
+              face: { normal: pcHoverHit.normal }
+            };
+          }
+          if (t3dHoverHit && t3dHoverHit.point && t3dHoverHit.distance < bestDist) {
+            fallbackNonSnapHit = {
+              point: t3dHoverHit.point,
+              normal: t3dHoverHit.normal,
+              object: t3dHoverHit.object,
+              face: { normal: t3dHoverHit.normal }
+            };
+          }
           let effectiveHit = snapResult ? {
             point: snapResult.point,
             normal: snapResult.normal,
@@ -9703,13 +10600,7 @@ class BIMViewerApp {
             pointCloud: snapResult.pointCloud || snapResult.targetMesh,
             face: { normal: snapResult.normal },
             isClosureSnap: !!(snapResult && snapResult.isClosureSnap)
-          } : (pcHoverHit ? {
-            point: pcHoverHit.point,
-            normal: pcHoverHit.normal,
-            object: pcHoverHit.pointCloud,
-            pointCloud: pcHoverHit.pointCloud,
-            face: { normal: pcHoverHit.normal }
-          } : (valid.length > 0 ? valid[0] : null));
+          } : fallbackNonSnapHit;
 
           if (effectiveHit) {
             const p = effectiveHit.point;
@@ -9764,11 +10655,39 @@ class BIMViewerApp {
           return;
         }
 
-        if (valid.length > 0 || snapResult || pcHoverHit) {
-          const hitMesh = snapResult ? (snapResult.targetMesh || snapResult.pointCloud) : (pcHoverHit ? pcHoverHit.pointCloud : valid[0].object);
-          const p = snapResult ? snapResult.point : (pcHoverHit ? pcHoverHit.point : (valid.length > 0 ? valid[0].point : null));
-          const pco = (snapResult && (snapResult.pointCloud || snapResult.targetMesh)) || (pcHoverHit && pcHoverHit.pointCloud) || (valid.length > 0 && valid[0].object && (valid[0].object.isPointCloud || valid[0].object.isPointCloudOctree) ? valid[0].object : null);
-          
+        if (valid.length > 0 || snapResult || pcHoverHit || t3dHoverHit) {
+          let hitMesh = null;
+          let p = null;
+          let pco = null;
+          let isT3dWinner = false;
+
+          if (snapResult) {
+            hitMesh = snapResult.targetMesh || snapResult.pointCloud;
+            p = snapResult.point;
+            pco = snapResult.pointCloud || snapResult.targetMesh || null;
+          } else {
+            const meshHit = valid.length > 0 ? valid[0] : null;
+            let bestDist = meshHit ? meshHit.distance : Infinity;
+            if (meshHit) {
+              hitMesh = meshHit.object;
+              p = meshHit.point;
+              if (hitMesh && (hitMesh.isPointCloud || hitMesh.isPointCloudOctree)) pco = hitMesh;
+            }
+            if (pcHoverHit && pcHoverHit.point && pcHoverHit.distance < bestDist) {
+              bestDist = pcHoverHit.distance;
+              hitMesh = pcHoverHit.pointCloud;
+              p = pcHoverHit.point;
+              pco = pcHoverHit.pointCloud;
+              isT3dWinner = false;
+            }
+            if (t3dHoverHit && t3dHoverHit.point && t3dHoverHit.distance < bestDist) {
+              hitMesh = null;
+              p = t3dHoverHit.point;
+              pco = null;
+              isT3dWinner = true;
+            }
+          }
+
           if (!this.cachedCoordEls) {
             this.cachedCoordEls = {
               x: document.getElementById('coord-x'),
@@ -9783,14 +10702,19 @@ class BIMViewerApp {
             if (this.cachedCoordEls.rl) this.cachedCoordEls.rl.textContent = (c.z).toFixed(2);
           }
 
-          // Subtle hover highlight on current pointed element
-          const isAlreadySel = (hitMesh === this.selectedMesh) || (this.selectedMeshes && this.selectedMeshes.includes(hitMesh));
-          if (!isAlreadySel) {
-            this.setHoveredElement(hitMesh);
-            this.canvas.style.cursor = 'pointer';
-          } else {
+          if (isT3dWinner || !hitMesh) {
             this.clearHoverOverlay();
-            this.canvas.style.cursor = 'pointer';
+            this.canvas.style.cursor = 'default';
+          } else {
+            // Subtle hover highlight on current pointed BIM element
+            const isAlreadySel = (hitMesh === this.selectedMesh) || (this.selectedMeshes && this.selectedMeshes.includes(hitMesh));
+            if (!isAlreadySel) {
+              this.setHoveredElement(hitMesh);
+              this.canvas.style.cursor = 'pointer';
+            } else {
+              this.clearHoverOverlay();
+              this.canvas.style.cursor = 'pointer';
+            }
           }
         } else {
           this.clearHoverOverlay();
@@ -9929,6 +10853,7 @@ class BIMViewerApp {
               this.renderMeasurementResults();
             }
             this.isDraggingMeasurePoint = true;
+            this.syncSnapAvailability();
             this.draggingMeasureMarker = hitMarker;
             this.setMeasureMarkerDragging(hitMarker, true);
             this.canvas.style.cursor = 'grabbing';
@@ -9977,6 +10902,14 @@ class BIMViewerApp {
           const pcHit = this.pointCloudManager.raycast(this.raycaster, 25);
           if (pcHit && pcHit.point && pcHit.distance < hitDist) {
             hitPoint = pcHit.point;
+            hitDist = pcHit.distance;
+          }
+        }
+        if (this.tiles3dManager && this.tiles3dManager.tilesets.length > 0) {
+          const t3dHit = this.tiles3dManager.raycast(this.raycaster);
+          if (t3dHit && t3dHit.point && t3dHit.distance < hitDist) {
+            hitPoint = t3dHit.point;
+            hitDist = t3dHit.distance;
           }
         }
         if (hitPoint) {
@@ -10213,6 +11146,7 @@ class BIMViewerApp {
         }
         this.isDraggedSnapToOpposite = false;
         this.isDraggingMeasurePoint = false;
+        this.syncSnapAvailability();
         this.draggingMeasureMarker = null;
         this.canvas.style.cursor = this.isMeasureMode ? 'crosshair' : 'default';
         return;
@@ -10392,6 +11326,7 @@ class BIMViewerApp {
 
         const hasContent = (this.loadedModels && this.loadedModels.length > 0) || 
                            (this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0) ||
+                           (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) ||
                            Boolean(this.activeModel);
 
         dropzone.classList.add('active');
@@ -10436,6 +11371,7 @@ class BIMViewerApp {
       const midY = (rect && rect.height > 0) ? (rect.top + rect.height / 2) : (window.innerHeight / 2);
       const hasContent = (this.loadedModels && this.loadedModels.length > 0) || 
                          (this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0) ||
+                         (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) ||
                          Boolean(this.activeModel);
       const isAppend = Boolean((isSplitDropMode || hasContent) && (e.clientY >= midY));
 
@@ -10456,6 +11392,22 @@ class BIMViewerApp {
           extractedFiles = await this.extractFilesFromDataTransfer(e.dataTransfer);
         } catch (err) {
           console.warn('[BIMScope] Directory extraction failed, falling back to files:', err);
+        }
+        if (e.dataTransfer._tiles3dDirHandle && this.tiles3dManager) {
+          const hInfo = e.dataTransfer._tiles3dDirHandle;
+          if (hInfo.kind === '3mx') {
+            this.tiles3dManager.load3mxFromDirectoryHandle(
+              hInfo.dirHandle,
+              hInfo.rootSubPath,
+              hInfo.entryFile,
+              hInfo.metadataXmlPath,
+              hInfo.name,
+              isAppend
+            );
+          } else {
+            this.tiles3dManager.loadFromDirectoryHandle(hInfo.dirHandle, hInfo.rootSubPath, hInfo.name, isAppend);
+          }
+          return;
         }
         if (e.dataTransfer._blockedDirectoryDrop) {
           if (this.pointCloudManager) this.pointCloudManager.showMissingBinModal(isAppend);
@@ -11211,6 +12163,8 @@ class BIMViewerApp {
         if (!f) return;
         if (f.fileType === 'pointcloud' && f.pco && this.pointCloudManager) {
           this.pointCloudManager.fitPointCloudView(f.pco);
+        } else if (f.fileType === 'tiles3d' && f.tileset && this.tiles3dManager) {
+          this.tiles3dManager.fitTilesetView(f.tileset, false);
         } else if (f.model) {
           this.zoomToModel(f.model);
         }
@@ -11237,6 +12191,11 @@ class BIMViewerApp {
             pco.visible = (pco === target.pco);
           });
         }
+        if (this.tiles3dManager && this.tiles3dManager.tilesets) {
+          this.tiles3dManager.tilesets.forEach(ts => {
+            this.tiles3dManager.setTilesetVisibility(ts, ts === target.tileset);
+          });
+        }
         this.buildHierarchyTree();
         if (this._wakeRender) this._wakeRender(200);
       };
@@ -11252,6 +12211,8 @@ class BIMViewerApp {
         f.visible = newVis;
         if (f.fileType === 'pointcloud' && f.pco) {
           f.pco.visible = newVis;
+        } else if (f.fileType === 'tiles3d' && f.tileset && this.tiles3dManager) {
+          this.tiles3dManager.setTilesetVisibility(f.tileset, newVis);
         } else if (f.model) {
           f.model.visible = newVis;
           f.model.traverse(obj => {
@@ -11271,6 +12232,8 @@ class BIMViewerApp {
         if (!f) return;
         if (f.fileType === 'pointcloud' && f.pco && this.pointCloudManager) {
           this.pointCloudManager.removePointCloud(f.pco);
+        } else if (f.fileType === 'tiles3d' && f.tileset && this.tiles3dManager) {
+          this.tiles3dManager.removeTileset(f.tileset);
         } else if (f.model) {
           this.removeModel(f.model);
         }
@@ -11600,6 +12563,10 @@ class BIMViewerApp {
   zoomToSelected() {
     if (this.pointCloudManager && this.pointCloudManager.isPointCloudSelected && this.pointCloudManager.activePointCloud) {
       this.pointCloudManager.fitPointCloudView(this.pointCloudManager.activePointCloud);
+      return;
+    }
+    if (this.tiles3dManager && this.tiles3dManager.isTilesetSelected && this.tiles3dManager.activeTileset) {
+      this.tiles3dManager.fitTilesetView(this.tiles3dManager.activeTileset, false);
       return;
     }
     if (this.selectedMeshes && this.selectedMeshes.length > 1) {
@@ -12292,6 +13259,15 @@ class BIMViewerApp {
       }
     }
 
+    // 3. Check visible 3D Tilesets
+    if (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) {
+      const t3dHit = this.tiles3dManager.raycast(raycaster);
+      if (t3dHit && t3dHit.point && t3dHit.distance < bestDist) {
+        bestPt = t3dHit.point.clone();
+        bestDist = t3dHit.distance;
+      }
+    }
+
     return bestPt;
   }
 
@@ -12871,6 +13847,17 @@ class BIMViewerApp {
           };
         }
       }
+      if (!hit && this.tiles3dManager && this.tiles3dManager.tilesets.length > 0) {
+        const t3dHit = this.tiles3dManager.raycast(this.raycaster);
+        if (t3dHit && t3dHit.point) {
+          hit = {
+            object: t3dHit.object,
+            point: t3dHit.point,
+            normal: t3dHit.normal || new THREE.Vector3(0, 1, 0),
+            face: { normal: t3dHit.normal || new THREE.Vector3(0, 1, 0) }
+          };
+        }
+      }
 
 
           if (this.measureMode === 'radius') {
@@ -13119,6 +14106,13 @@ class BIMViewerApp {
         hitDist = pcHit.distance;
       }
     }
+    if (this.tiles3dManager && this.tiles3dManager.tilesets.length > 0) {
+      const t3dHit = this.tiles3dManager.raycast(this.raycaster);
+      if (t3dHit && t3dHit.point && t3dHit.distance < hitDist) {
+        hitPoint = t3dHit.point;
+        hitDist = t3dHit.distance;
+      }
+    }
 
     if (!hitPoint) {
       // Intersect plane facing camera passing through current pivotPoint
@@ -13235,21 +14229,33 @@ class BIMViewerApp {
     const intersects = this.raycaster.intersectObjects(searchRoots, true);
     const valid = intersects.filter(hit => this.isPickableElement(hit.object));
     if (valid.length === 0) {
+      let nonBimPt = null;
+      let nonBimDist = Infinity;
       if (this.pointCloudManager && this.pointCloudManager.pointClouds.length > 0) {
         const pcHit = this.pointCloudManager.raycast(this.raycaster, 25);
         if (pcHit && pcHit.point) {
-          const hitPoint = pcHit.point;
-          const currentDist = this.camera.position.distanceTo(hitPoint);
-          const viewDir = new THREE.Vector3().subVectors(this.camera.position, hitPoint).normalize();
-          if (viewDir.lengthSq() < 0.001) {
-            this.camera.getWorldDirection(viewDir).negate();
-          }
-          const targetDist = Math.max(1.5, Math.min(currentDist * 0.4, 8.0));
-          const targetCam = hitPoint.clone().addScaledVector(viewDir, targetDist);
-          this.pivotPoint.copy(hitPoint);
-          this.showPivotIndicator(hitPoint);
-          this.tweenCamera(targetCam, hitPoint, 400);
+          nonBimPt = pcHit.point;
+          nonBimDist = pcHit.distance;
         }
+      }
+      if (this.tiles3dManager && this.tiles3dManager.tilesets.length > 0) {
+        const t3dHit = this.tiles3dManager.raycast(this.raycaster);
+        if (t3dHit && t3dHit.point && t3dHit.distance < nonBimDist) {
+          nonBimPt = t3dHit.point;
+        }
+      }
+      if (nonBimPt) {
+        const hitPoint = nonBimPt;
+        const currentDist = this.camera.position.distanceTo(hitPoint);
+        const viewDir = new THREE.Vector3().subVectors(this.camera.position, hitPoint).normalize();
+        if (viewDir.lengthSq() < 0.001) {
+          this.camera.getWorldDirection(viewDir).negate();
+        }
+        const targetDist = Math.max(1.5, Math.min(currentDist * 0.4, 8.0));
+        const targetCam = hitPoint.clone().addScaledVector(viewDir, targetDist);
+        this.pivotPoint.copy(hitPoint);
+        this.showPivotIndicator(hitPoint);
+        this.tweenCamera(targetCam, hitPoint, 400);
       }
       return;
     }
@@ -13319,6 +14325,16 @@ class BIMViewerApp {
   // =========================================================================
   // 3D GEOMETRIC OBJECT SNAPPING ENGINE (ENDPOINT, MIDPOINT, CIRCLE/ARC CENTER)
   // =========================================================================
+  isSnapToolActive() {
+    // Extensible hook: add future snap-requiring modes (e.g. manual model move/transform) here
+    return Boolean(this.isMeasureMode || this.isDraggingMeasurePoint);
+  }
+
+  syncSnapAvailability() {
+    if (!this.snapEngine) return;
+    this.snapEngine.setContextActive(this.isSnapToolActive());
+  }
+
   createSnapEngine() {
     return new BimSnapEngine(this);
   }
@@ -15524,6 +16540,7 @@ class BIMViewerApp {
     }
     if (this.draggingMeasureMarker === marker) {
       this.isDraggingMeasurePoint = false;
+      this.syncSnapAvailability();
       this.draggingMeasureMarker = null;
     }
 
@@ -16456,6 +17473,7 @@ class BIMViewerApp {
     if (!this.multiPointState || !this.multiPointState.segments[segIdx]) return;
     this.multiPointInsertSegIdx = segIdx;
     this.isMeasureMode = true;
+    this.syncSnapAvailability();
     if (this.canvas) this.canvas.style.cursor = 'crosshair';
 
     const hintEl = document.getElementById('measure-mode-hint');
@@ -16519,6 +17537,7 @@ class BIMViewerApp {
     this.multiPointState.isDrawing = true;
     this.multiPointDrawDir = 'prepend';
     this.isMeasureMode = true;
+    this.syncSnapAvailability();
     if (this.canvas) this.canvas.style.cursor = 'crosshair';
 
     const btnDone = document.getElementById('btn-measure-multi-done');
@@ -16536,6 +17555,7 @@ class BIMViewerApp {
     this.multiPointState.isDrawing = true;
     this.multiPointDrawDir = 'append';
     this.isMeasureMode = true;
+    this.syncSnapAvailability();
     if (this.canvas) this.canvas.style.cursor = 'crosshair';
 
     const btnDone = document.getElementById('btn-measure-multi-done');
@@ -16619,6 +17639,7 @@ class BIMViewerApp {
       }
       e.stopPropagation();
       this.isDraggingMeasurePoint = true;
+      this.syncSnapAvailability();
       this.draggingMeasureMarker = marker;
       this.setMeasureMarkerDragging(marker, true);
       this.canvas.style.cursor = 'grabbing';
@@ -18821,7 +19842,10 @@ class BIMViewerApp {
       this.updateLightModeBtnWidths();
       this.updateCameraProjUI();
       this.updateViewHistoryUI();
-      if (this.selectedMeshes && this.selectedMeshes.length > 1) {
+      if (this.snapEngine) this.snapEngine.syncMagnetActiveState();
+      if (this.tiles3dManager && this.tiles3dManager.isTilesetSelected) {
+        this.tiles3dManager.renderInspectorCard();
+      } else if (this.selectedMeshes && this.selectedMeshes.length > 1) {
         this.selectElements(this.selectedMeshes);
       } else if (this.selectedMesh) {
         this.selectElement(this.selectedMesh);
@@ -18862,8 +19886,7 @@ class BIMViewerApp {
       menuOpenFolder.addEventListener('click', (e) => {
         e.stopPropagation();
         if (openMenu) openMenu.style.display = 'none';
-        this._isAppendNextFile = false;
-        if (folderInput) folderInput.click();
+        this.openFolderDialog(false);
       });
     }
 
@@ -18880,8 +19903,7 @@ class BIMViewerApp {
       menuAppendFolder.addEventListener('click', (e) => {
         e.stopPropagation();
         if (openMenu) openMenu.style.display = 'none';
-        this._isAppendNextFile = true;
-        if (folderInput) folderInput.click();
+        this.openFolderDialog(true);
       });
     }
 
@@ -19992,6 +21014,7 @@ class BIMViewerApp {
     if (btnTools) btnTools.classList.remove('active');
     if (this.isMeasureMode) {
       this.isMeasureMode = false;
+      this.syncSnapAvailability();
       this.hideMeasurePointPreview();
       this.hideRadiusPreview();
       if (this.snapEngine) this.snapEngine.hideIndicator();
@@ -20021,6 +21044,7 @@ class BIMViewerApp {
       // If switched away from measure tab, pause measure mode cursor (keep existing markers/callouts visible)
       if (this.isMeasureMode) {
         this.isMeasureMode = false;
+        this.syncSnapAvailability();
         this.hideMeasurePointPreview();
         this.hideRadiusPreview();
         this.hideDistancePreview();
@@ -20100,6 +21124,7 @@ class BIMViewerApp {
       this.hideRadiusPreview();
       this.hideDistancePreview();
     }
+    this.syncSnapAvailability();
     this.renderMeasurementResults();
   }
 
@@ -20616,6 +21641,9 @@ class BIMViewerApp {
 
     if (this.pointCloudManager) {
       this.pointCloudManager.update(this.camera, this.renderer);
+    }
+    if (this.tiles3dManager) {
+      this.tiles3dManager.update(this.camera, this.renderer);
     }
 
     if (shouldRender) {

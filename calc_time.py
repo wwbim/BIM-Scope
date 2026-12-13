@@ -257,18 +257,107 @@ def update_changelog(changelog_path=None):
     print(f"Successfully updated {target_path} with total development time: {metrics['active_hrs']}h {metrics['active_mins']:02d}m ({metrics['active_hrs_dec']:.2f}h)")
     return True
 
+def to_public_version(text):
+    """Truncates 10-digit <vX.YYMMDDHHMM> version identifiers to 6-digit public <vX.YYMMDD>."""
+    if not text:
+        return text
+    return re.sub(r"\b(v\d+\.\d{6})\d{4}\b", r"\1", str(text))
+
+def extract_latest_versions(changelog_path=None, default_major="v2"):
+    """Reads the topmost entry of CHANGELOG.md and returns (internal_ver, public_ver)."""
+    target_path = changelog_path or CHANGELOG_PATH
+    if target_path and os.path.exists(target_path):
+        try:
+            with open(target_path, "r", encoding="utf-8") as f:
+                content = f.read()
+            m = re.search(r"^## \[(v\d+)\.(\d{6})(\d{4})?\]", content, flags=re.MULTILINE)
+            if m:
+                major = m.group(1)
+                yymmdd = m.group(2)
+                hhmm = m.group(3) or "0000"
+                return f"{major}.{yymmdd}{hhmm}", f"{major}.{yymmdd}"
+        except Exception:
+            pass
+    now = datetime.datetime.now()
+    return f"{default_major}.{now.strftime('%y%m%d%H%M')}", f"{default_major}.{now.strftime('%y%m%d')}"
+
 def generate_change_release(src_changelog_path, dst_change_release_path):
-    """Generates a simplified ChangeRelease.md without development time metrics or daily breakdown."""
+    """Generates public ChangeRelease.md with YYMMDD versions, merged same-day entries, and no telemetry metrics."""
     if not os.path.exists(src_changelog_path):
         return False
     with open(src_changelog_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    pattern = r"\n## (?:项目开发耗时统计 / )?Development Time Metrics.*?\n---\n(?=\n## \[(?:v1|v2)\.)"
-    simplified = re.sub(pattern, "", content, flags=re.DOTALL)
+    # 1. Remove telemetry & daily hours breakdown
+    metrics_pattern = r"\n## (?:项目开发耗时统计 / )?Development Time Metrics.*?\n---\n(?=\n## \[(?:v1|v2)\.)"
+    content = re.sub(metrics_pattern, "", content, flags=re.DOTALL)
+
+    # 2. Update top versioning convention note to public 6-digit YYMMDD rule
+    is_swbim = ("SWBIM Scope" in os.path.abspath(dst_change_release_path)) or ("SWBIM Scope" in content[:400])
+    if is_swbim:
+        public_conv = (
+            "> **Versioning Convention**:  \n"
+            "> - Major version formally upgraded to `v2` starting from massive point cloud support (previously `v1`, displayed as `v2` / `v1` in everyday usage);  \n"
+            "> - Public release version follows `<v1|v2>.<YYMMDD>`, where the 6-digit date stamp represents Year, Month, Day."
+        )
+    else:
+        public_conv = (
+            "> **版本号命名规则 / Versioning Convention**:  \n"
+            "> - 主版本号自点云海量数据支持起正式升级为 `v2`（此前为 `v1`，日常对外显示简写为 `v2` / `v1`）；  \n"
+            "> - 对外发布版本号格式为 `<v1|v2>.<YYMMDD>`，小数点后 6 位数字对应发布的年月日。  \n"
+            "> - Major version formally upgraded to `v2` starting from massive point cloud support (previously `v1`, displayed as `v2` / `v1` in everyday usage);  \n"
+            "> - Public release version follows `<v1|v2>.<YYMMDD>`, where the 6-digit date stamp represents Year, Month, Day."
+        )
+    content = re.sub(
+        r"> \*\*(?:版本号命名规则 / )?Versioning Convention\*\*:.*?(?=\n\s*---)",
+        public_conv,
+        content,
+        count=1,
+        flags=re.DOTALL,
+    )
+
+    # 3. Parse release sections and merge entries sharing the same (major, yymmdd)
+    header_re = re.compile(
+        r"^## \[(v\d+)\.(\d{6})(?:\d{4})?\]\s*-\s*(\d{4}-\d{2}-\d{2})(?:\s+\d{2}:\d{2})?[^\n]*$",
+        flags=re.MULTILINE,
+    )
+    matches = list(header_re.finditer(content))
+    if not matches:
+        result = to_public_version(content)
+    else:
+        prefix = content[:matches[0].start()].rstrip()
+        merged_order = []
+        merged_dates = {}
+        merged_bodies = {}
+        for idx, m in enumerate(matches):
+            major = m.group(1)
+            yymmdd = m.group(2)
+            date_str = m.group(3)
+            key = (major, yymmdd)
+            body_end = matches[idx + 1].start() if idx + 1 < len(matches) else len(content)
+            body = content[m.end():body_end].strip()
+            body = re.sub(r"^(?:---\s*\n)+", "", body)
+            body = re.sub(r"(?:\n\s*---)+\s*$", "", body).strip()
+            if key not in merged_dates:
+                merged_order.append(key)
+                merged_dates[key] = date_str
+                merged_bodies[key] = []
+            if body:
+                merged_bodies[key].append(body)
+
+        blocks = []
+        for major, yymmdd in merged_order:
+            key = (major, yymmdd)
+            hdr = f"## [{major}.{yymmdd}] - {merged_dates[key]}"
+            body_joined = "\n\n".join(merged_bodies[key])
+            blocks.append(f"{hdr}\n\n{body_joined}" if body_joined else hdr)
+
+        result = f"{prefix}\n\n" + "\n\n---\n\n".join(blocks) + "\n"
+        result = to_public_version(result)
+        result = re.sub(r"\n{3,}", "\n\n", result)
 
     with open(dst_change_release_path, "w", encoding="utf-8") as f:
-        f.write(simplified)
+        f.write(result)
     return True
 
 if __name__ == '__main__':

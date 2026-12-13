@@ -39,7 +39,12 @@ def sync_directories(src_dir, dst_dir):
     return count
 
 def replace_branding_to_swbim(content):
-    """Accurately substitutes BIM Scope branding to SWBIM Scope without double prefixing."""
+    """Accurately substitutes WWBIM Scope / BIM Scope branding to SWBIM Scope without double prefixing."""
+    content = content.replace('WWBIMScope.html', 'SWBIMScope.html')
+    content = content.replace('WWBIMScope', 'SWBIMScope')
+    content = content.replace('WWBIM Scope', 'SWBIM Scope')
+    content = content.replace('WWBIM_Scope', 'SWBIM_Scope')
+    content = content.replace('WWBIM_SCOPE', 'SWBIM_SCOPE')
     content = re.sub(r'(?<!SW)BIMScope\.html', 'SWBIMScope.html', content)
     content = re.sub(r'(?<!SW)BIMScope', 'SWBIMScope', content)
     content = re.sub(r'(?<!SW)BIM Scope', 'SWBIM Scope', content)
@@ -166,13 +171,14 @@ def generate_swbim_features(src_features_path, dst_features_path):
                 clean_c = re.sub(r'[\u4e00-\u9fff\uff00-\uffef]+', '', c).strip()
                 new_cells.append(clean_c)
 
+        new_cells = [re.sub(r'\b(v\d+\.\d{6})\d{4}\b', r'\1', cell) for cell in new_cells]
         out.append('| ' + ' | '.join(new_cells) + ' |')
 
     out.append('\n---\n')
     out.append('## Backlog Workflow\n')
     out.append('When you suggest new feature ideas, UX refinements, or enhancements:')
     out.append('1. **Instant Addition**: Added to this matrix with `📋 Backlog` or `💡 Idea` status;')
-    out.append('2. **Lifecycle Tracking**: Marked as `🟡 In Progress` during active development, and `✅ Released` upon full verification with version number (`v1.<YYMMDDHHMM>`);')
+    out.append('2. **Lifecycle Tracking**: Marked as `🟡 In Progress` during active development, and `✅ Released` upon full verification with version number (`<v1|v2>.<YYMMDD>`);')
     out.append('3. **Release Notes Sync**: Formally documented in [`ChangeRelease.md`](./ChangeRelease.md).\n')
 
     res = '\n'.join(out)
@@ -201,7 +207,8 @@ def generate_swbim_changelog(src_changelog_path, dst_changelog_path):
     out.append('This document records all formal version iterations and major changes of SWBIM Scope since project initiation.\n')
     out.append('> **Versioning Convention**:  ')
     out.append('> - Major version formally upgraded to `v2` starting from massive point cloud support (previously `v1`, displayed as `v2` / `v1` in everyday usage);  ')
-    out.append('> - Full sub-version follows `<v1|v2>.<YYMMDDHHMM>`, where the 10-digit timestamp represents Year, Month, Day, Hour, Minute.\n')
+    out.append('> - Local detailed changelog uses `<v1|v2>.<YYMMDDHHMM>` (Year, Month, Day, Hour, Minute);  ')
+    out.append('> - Public releases (`ChangeRelease.md`, `FEATURES.md`, HTML, and GitHub) uniformly use `<v1|v2>.<YYMMDD>` (Year, Month, Day only).\n')
     out.append('---\n')
 
     # Find where the first version begins
@@ -276,10 +283,26 @@ def generate_swbim_changelog(src_changelog_path, dst_changelog_path):
     with open(dst_changelog_path, "w", encoding="utf-8") as f:
         f.write(swbim_content)
 
+def _push_release_tag(repo_dir, public_version):
+    if not public_version:
+        return
+    tag_res = subprocess.run(["git", "tag", "-f", public_version], cwd=repo_dir, capture_output=True, text=True)
+    if tag_res.returncode != 0:
+        print(f"  - Notice: Tag creation failed: {tag_res.stderr.strip()}")
+        return
+    push_tag_res = subprocess.run(["git", "push", "-f", "origin", f"refs/tags/{public_version}"], cwd=repo_dir, capture_output=True, text=True)
+    if push_tag_res.returncode == 0:
+        print(f"  - Pushed release tag: {public_version}")
+    else:
+        print(f"  - Notice: Tag push failed: {push_tag_res.stderr.strip()}")
+
 def run_sync(do_push=False):
     print("=" * 60)
     print("  SWBIM Scope (Variant B) Synchronizer")
     print("=" * 60)
+
+    import calc_time
+    _, public_version = calc_time.extract_latest_versions(os.path.join(BASE_DIR, "CHANGELOG.md"))
 
     cfg = load_config()
     v_b = cfg.get("variants", {}).get("B")
@@ -389,11 +412,12 @@ def run_sync(do_push=False):
                 try:
                     log_res = subprocess.run(["git", "log", "-1", "--pretty=%B"], cwd=BASE_DIR, capture_output=True, text=True)
                     commit_msg = log_res.stdout.strip()
-                    commit_msg = commit_msg.replace("BIM Scope", "SWBIM Scope")
+                    commit_msg = commit_msg.replace("WWBIM Scope", "SWBIM Scope").replace("BIM Scope", "SWBIM Scope")
+                    commit_msg = calc_time.to_public_version(commit_msg)
                     if not commit_msg or "variant" in commit_msg.lower():
-                        commit_msg = "release: update standalone distribution and documentation"
+                        commit_msg = f"release: {public_version} - update standalone distribution and documentation"
                 except Exception:
-                    commit_msg = "release: update standalone distribution and documentation"
+                    commit_msg = f"release: {public_version} - update standalone distribution and documentation"
 
                 subprocess.run(["git", "commit", "-m", commit_msg], cwd=target_deliv_dir, check=True)
                 print(f"  - Created local commit: {commit_msg}")
@@ -405,6 +429,7 @@ def run_sync(do_push=False):
                 push_res = subprocess.run(["git", "push", "origin", "main"], cwd=target_deliv_dir, capture_output=True, text=True)
                 if push_res.returncode == 0:
                     print("  - Successfully pushed to remote repository! (origin/main)")
+                    _push_release_tag(target_deliv_dir, public_version)
                 else:
                     print(f"  - Notice: Push failed: {push_res.stderr.strip()}")
             else:
@@ -427,11 +452,12 @@ def run_sync(do_push=False):
                 try:
                     log_res = subprocess.run(["git", "log", "-1", "--pretty=%B"], cwd=BASE_DIR, capture_output=True, text=True)
                     commit_msg = log_res.stdout.strip()
-                    commit_msg = commit_msg.replace("BIM Scope", "SWBIM Scope")
+                    commit_msg = commit_msg.replace("WWBIM Scope", "SWBIM Scope").replace("BIM Scope", "SWBIM Scope")
+                    commit_msg = calc_time.to_public_version(commit_msg)
                     if not commit_msg or "variant" in commit_msg.lower():
-                        commit_msg = "feat: sync codebase and enhancements from primary variant"
+                        commit_msg = f"feat: {public_version} - sync codebase and enhancements from primary variant"
                 except Exception:
-                    commit_msg = "feat: sync codebase and enhancements from primary variant"
+                    commit_msg = f"feat: {public_version} - sync codebase and enhancements from primary variant"
 
                 subprocess.run(["git", "commit", "-m", commit_msg], cwd=target_proj_dir, check=True)
                 print(f"  - Created local commit: {commit_msg}")
@@ -443,6 +469,7 @@ def run_sync(do_push=False):
                 push_res = subprocess.run(["git", "push", "origin", "main"], cwd=target_proj_dir, capture_output=True, text=True)
                 if push_res.returncode == 0:
                     print("  - Successfully pushed to remote repository! (origin/main)")
+                    _push_release_tag(target_proj_dir, public_version)
                 else:
                     print(f"  - Notice: Push failed: {push_res.stderr.strip()}")
             else:

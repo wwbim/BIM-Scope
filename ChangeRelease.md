@@ -4,14 +4,43 @@
 This document records all formal version iterations and major changes of BIMScope since project initiation.
 
 > **版本号命名规则 / Versioning Convention**:  
-> - 主版本号自点云海量数据支持起正式升级为 `v2`（此前为 `v1`，日常对外显示简写为 `v2` / `v1`）；
-> - 完整细版本号格式为 `<v1|v2>.<YYMMDDHHMM>`，小数点后 10 位数字精确对应具体发布的年月日时分。  
+> - 主版本号自点云海量数据支持起正式升级为 `v2`（此前为 `v1`，日常对外显示简写为 `v2` / `v1`）；  
+> - 对外发布版本号格式为 `<v1|v2>.<YYMMDD>`，小数点后 6 位数字对应发布的年月日。  
 > - Major version formally upgraded to `v2` starting from massive point cloud support (previously `v1`, displayed as `v2` / `v1` in everyday usage);  
-> - Full sub-version follows `<v1|v2>.<YYMMDDHHMM>`, where the 10-digit timestamp represents Year, Month, Day, Hour, Minute.
+> - Public release version follows `<v1|v2>.<YYMMDD>`, where the 6-digit date stamp represents Year, Month, Day.
 
 ---
 
-## [v2.2611112245] - 2026-11-11 22:45
+## [v2.261213] - 2026-12-13
+
+### OGC 3D Tiles 与 3MX 实景三维引擎、ContextCapture FBX 增强及双粒度版本规范 / OGC 3D Tiles & 3MX Reality Mesh Engine, ContextCapture FBX Enhancements & Dual-Granularity Versioning
+- **OGC 3D Tiles 与 Bentley ContextCapture 3MX 实景三维流式引擎 / OGC 3D Tiles & Bentley ContextCapture 3MX Streaming Engine**
+  1. **全离线 3D Tiles 与 3MX 实景加载**: 内置零后端 OGC 3D Tiles（`tileset.json` + `.b3dm` + 内嵌 Draco WASM 解码器）与 Bentley ContextCapture 3MX（`3MXBO` + 纯 JS LZMA / OpenCTM 多线程 Worker 池）动态 LOD 流式引擎，完整支持各级文件夹目录树、`metadata.xml` 与独立单块 Tile 加载。
+  2. **默认 SVY21 世界坐标与新加坡 SGeoid09 大地水准面高程修正**: 自动识别 `SRSOrigin`、`EPSG:3414` 与 `IFCSITE` 地理参考并默认以 SVY21 真实工程坐标定位，支持浏览悬停实时坐标读数；内置新加坡 SGeoid09 椭圆高转 SHD 法定高程公式（$H_{\text{SHD}} = h - GM$）开关。
+  3. **抗闪烁平滑 LOD 调度与左面板集成**: 采用多节点原子加载提交、20% LOD 滞回阈值与保留父级锚点层级的递归 LRU 缓存回收（默认 360 块），彻底消除视口旋转重影与方形空洞闪烁；同步接入左侧模型层级树（显隐、标签切换与右键菜单）。
+  1. **100% Offline OGC 3D Tiles & 3MX Reality Streaming**: Built-in serverless OGC 3D Tiles (`tileset.json` + `.b3dm` + embedded Draco WASM) and Bentley ContextCapture 3MX (`3MXBO` + pure-JS LZMA / OpenCTM Worker pool) dynamic LOD streaming, supporting full directory trees, `metadata.xml`, and standalone tiles.
+  2. **Default SVY21 World Alignment & SGeoid09 Vertical Datum Correction**: Auto-detects `SRSOrigin`, `EPSG:3414`, and `IFCSITE` georeferencing to align scenes in real-world SVY21 coordinates by default with live browse-mode coordinate readouts; integrates Singapore's official SGeoid09 ellipsoidal-to-SHD height correction formula ($H_{\text{SHD}} = h - GM$).
+  3. **Anti-Flicker Atomic LOD Scheduling & Hierarchy Tree Integration**: Eliminates square holes and coarse/fine ghost overlaps during rotation via atomic multi-node commits, 20% LOD hysteresis, and ancestor-safe recursive LRU eviction (360-tile default budget); integrates tilesets directly into the left Hierarchy Tree (visibility toggles, tabs, and context menus).
+
+- **ContextCapture FBX 递归目录装配与智能捕捉待机 / ContextCapture FBX Batch Loading & Smart Snap Standby**
+  1. **多级子目录批量加载与轴向自适应修正**: 支持选入或拖入上级文件夹后递归加载所有子目录中的 FBX/GLB/DAE 模型，自动匹配同级目录贴图文件，并为支持格式提供独立的 `Y-Up` / `Z-Up` 坐标翻转及 `metadata.xml` SVY21 定位修正。
+  2. **非测量模式默认待机捕捉**: 当未启用测量等需要几何吸附的工具时，3D 对象捕捉引擎默认保持关闭待机状态（`isSnapToolActive()`），避免日常浏览时的多余光标干扰。
+  1. **Recursive Subfolder Batch Assembly & Per-Format Up-Axis Correction**: Loads FBX/GLB/DAE hierarchies recursively with automatic sibling texture matching, per-model `Y-Up` / `Z-Up` coordinate normalization, and `metadata.xml` SVY21 placement.
+  2. **Context-Aware Snapping Standby**: Keeps 3D object snapping in standby/OFF outside active measurement tools (`isSnapToolActive()`) to keep normal viewport navigation distraction-free.
+
+- **穿透选择开关、统一剖切盒与现代 Web 架构升级 / Cycle Pick Toggle, Unified Section Box & Modern Web Refactoring**
+  1. **穿透选择开关与右键 Section Box 统一**: 在右侧检查器偏好面板提供「穿透选择（Selection Cycle）」可选开关（默认关闭）；移除右键菜单冗余的 Section Box 项，统一由 `Enable Section Box Here` 智能优先包围已选构件。
+  2. **原生目录选择器、品牌升级与现代 Web 规范**: 采用 `showDirectoryPicker` 读取本地模型文件夹（消除浏览器误导性「上传」弹窗），同步 `color-scheme` 深浅主题、`findLast` 与 `replaceChildren` 等现代 DOM API；版本 A 品牌正式命名为 `WWBIM Scope`。
+  1. **Optional Selection Cycle Toggle & Unified Section Box Context Action**: Added an optional Selection Cycle switch (default OFF) above Shortcuts in the right Inspector; consolidated context-menu sectioning into `Enable Section Box Here` prioritizing selected elements.
+  2. **Native Directory Picker, Brand Rename & Web Modernization**: Adopted `showDirectoryPicker` for folder loading (avoiding misleading browser "Upload" dialogs), modernized theme `color-scheme` sync, `findLast`, and `replaceChildren`; renamed Edition A brand display to `WWBIM Scope`.
+
+- **统一日期级发布版本标识与文档联动 / Unified Date-Based Public Versioning & Release Sync**
+  1. **发布版本号规范与内置显示**: 统一输出 `<v1|v2>.<YYMMDD>` 日期级对外版本号至 HTML 元数据（`<meta name="version">`、`window.APP_VERSION`）、顶部品牌栏徽标、使用指南与快捷键底栏，同步贯通 `ChangeRelease.md`（自动按同日合并迭代记录）、`FEATURES.md` 及 GitHub 版本标签。
+  1. **Public Versioning Standard & Embedded UI Display**: Standardized public version identifiers as `<v1|v2>.<YYMMDD>` across HTML metadata (`<meta name="version">`, `window.APP_VERSION`), navbar badge, User Guide header, and Shortcuts HUD footer, unified with same-day merged `ChangeRelease.md`, `FEATURES.md`, and GitHub release tags.
+
+---
+
+## [v2.261111] - 2026-11-11
 
 ### 双区拖拽追加加载、穿透选择与点云 10M 4 档预算滑条 / Dual-Zone Split Drag Loading, Cycle Pick & Point Cloud 10M Stepped Budget Slider
 - **拖拽加载分区分屏交互与中英双语国际化 / Dual-Zone Split Drag Loading & Bilingual I18N**
@@ -44,7 +73,7 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
-## [v2.2611080145] - 2026-11-08 01:45
+## [v2.261108] - 2026-11-08
 
 ### 视口边缘离屏指示雷达指针与空间测距提示 / Off-Screen Selection Radar Indicator & Distance Tracking
 - **视锥遮挡/离屏检测与平滑指引 / Frustum Culling & Viewport Edge Orbital Clamping**
@@ -67,7 +96,7 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
-## [v2.2611072300] - 2026-11-07 23:00
+## [v2.261107] - 2026-11-07
 
 ### 海量点云渲染与工程分析引擎 (v2 架构确立) / Massive Point Cloud Engine & Potree Octree Streaming (v2 Architecture Established)
 - **点云流式加载与本地免服务拖拽 / Point Cloud Octree Streaming & Zero-Server Local Drop**
@@ -100,7 +129,7 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
-## [v1.2611070315] - 2026-11-07 03:15
+## [v1.261107] - 2026-11-07
 
 ### 原地环视、滚轮穿透、双击贴近与穿墙漫游及几何拓扑滤波 / In-Place Look Around, Wheel Zoom Interior Pass-Through, Double-Click Penetration & Geometry Topology Filtering
 - **原地环视交互（Shift + 右键 / 左右键同时按住拖拽） / In-Place Look Around (Shift + Right Drag or Left + Right Drag)**
@@ -122,7 +151,8 @@ This document records all formal version iterations and major changes of BIMScop
   2. **Section Fill & Context Menu Timing**: Enhanced section plane capping for non-watertight geometry and decoupled orbit drag release from context menu invocation to prevent spurious menu triggers.
 
 ---
-## [v1.2611052330] - 2026-11-05 23:30
+
+## [v1.261105] - 2026-11-05
 
 ### 双模式快捷键架构、动态候选菜单、平滑镜头导航与帮助手册重构 / Dual-Scheme Hotkey System, Candidate HUD Popup, Smooth Framing Transitions & Overhauled Help Manual
 - **双模式快捷键系统与一键互切双按钮 / Dual-Scheme Hotkey Architecture & One-Click Toggle Pill**
@@ -155,7 +185,7 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
-## [v1.2610290130] - 2026-10-29 01:30
+## [v1.261029] - 2026-10-29
 
 ### 多点连续折线测量、闭合多边形面积解算与自相交猩红警示 / Multi-Point Polyline, 3D Polygon Area & Self-Intersection Scarlet Alert
 - **多点连续折线周长与单段三维测距 / Multi-Point Continuous Polyline Measurement**
@@ -188,7 +218,7 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
-## [v1.2610280020] - 2026-10-28 00:20
+## [v1.261028] - 2026-10-28
 
 ### 空间两点测距（ΔX, ΔY, ΔZ）、空间三点夹角与几何捕捉引擎加固 / 3D Two-Point Distance (XYZ Offsets), Three-Point Angle & Geometry Snapping Invariants
 - **空间两点测距与正交分量/角度复合解析 / Two-Point Distance with XYZ Offsets & Pitch/Yaw Analysis**
@@ -224,7 +254,7 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610252230] - 2026-10-25 22:30
+## [v1.261025] - 2026-10-25
 
 ### 智能半径/圆弧/球面测量体系与 CAD 级尺寸箭头 / Smart Radius, Arc & Sphere Measurement System
 - **智能圆弧识别与最小二乘曲率拟合 / Arc Detection & Least-Squares Sphere Fitting**
@@ -257,7 +287,7 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610072000] - 2026-10-07 20:00
+## [v1.261007] - 2026-10-07
 
 ### 多版本同格式模型对比模式研发（IFC 首发）/ Multi-Version Model Comparison Mode Engine (IFC Launch)
 - **全局对比模式入口与浅绿/浅红双区弹窗 / Compare Mode Top Entry & Dual-Zone Setup Modal**
@@ -308,7 +338,7 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610062100] - 2026-10-06 21:00
+## [v1.261006] - 2026-10-06
 
 ### 双版本参数化构建系统与品牌所有权隔离 / Dual-Variant Parametric Build System & Ownership Isolation
 - **一式两份构建发布架构 / Single Source of Truth Dual-Edition Architecture**
@@ -323,10 +353,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   4. **Unified Viewport Watermark Protection**: Both editions preserve the WW logo watermark at the bottom-left of the 3D viewport, while 100% sharing identical Three.js engines, parser modules, shaders, and features.
   5. **Automated One-Click Sync & Build (`sync_variant_b.py`)**: One-click synchronization utility mirroring sources, libraries, and docs from `BIM Scope/Project` to `SWBIM Scope/Project`, automatically compiling Variant B deliverables and providing Git setup guidelines for Account B.
 
----
-
-## [v1.2610060030] - 2026-10-06 00:30
-
 ### 多格式模型副标题与元数据档案全局联动、FBX加载与双语切换加固 / Multi-Format Model Subtitle & Inspector Metadata Profile Sync
 - **标题栏副标题统一工程规范与检查器模型档案对齐 / Unified Title Bar Engineering Subtitle & Inspector Alignment**
   1. **多格式副标题统一格式规范**: 标题栏模型文件名下方小字副标题全局适配所有支持格式（IFC、FBX、DAE、glTF/GLB 以及演示模型），彻底淘汰原先加载非 IFC 模型时残留初始演示模型建筑描述的缺陷。统一采用紧凑工程格式：`格式版本 | 导出软件: ... | 单位: ... (轴向) | GIS: ... (若有)`，当文件缺少对应字段时优雅显示为“未指定 / Unspecified”。
@@ -340,7 +366,7 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610052300] - 2026-10-05 23:00
+## [v1.261005] - 2026-10-05
 
 ### 最底部构件类型（Elements）溢出渐变内阴影与平滑滚动 / Bottom Bar Elements Overflow Edge Shadow & Smooth Scroll
 - **构件分类标签溢出碰撞防护与平滑渐变内阴影 / Overflow Detection & Leftward Gradient Inner Shadow**
@@ -348,10 +374,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   2. **鼠标滚轮横向平滑滚动与动态显隐**: 支持光标位于底部栏时直接通过鼠标滚轮进行水平平滑滚动（`deltaY` 转化为横向位移）；实时监听滚动位置与视口缩放尺寸，当滚动至末端时自动渐隐阴影。
   1. **Elements Overflow Edge Inner Shadow**: When category chips in the bottom bar overflow and collide with the right-side coordinates and performance HUD, dynamically renders a smooth leftward gradient inner shadow starting from the left boundary of the coordinates section.
   2. **Horizontal Wheel Scrolling & Dynamic Shadow Visibility**: Direct mouse-wheel horizontal scrolling over the bottom bar; continuously monitors scroll position and viewport resize, smoothly fading out the shadow when scrolled to the end.
-
----
-
-## [v1.2610052230] - 2026-10-05 22:30
 
 ### CAD 制图级鼠标交互与双向矩形框选 / CAD-Standard Marquee Box Selection & Surface-Pivot Orbit
 - **鼠标按键交互体系升级与专业框选规则 / Mouse Interaction Overhaul & Window/Crossing Selection**
@@ -361,10 +383,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   1. **Mouse Control Layout Refactor**: Left mouse button exclusively handles click selection and marquee box drag; middle mouse drag handles Pan; right click opens context menu, while right drag performs Orbit rotating precisely around the surface point under cursor.
   2. **CAD-Standard Window vs. Crossing Selection**: Dragging to the right renders a solid blue border (Window Selection, selecting elements completely enclosed); dragging to the left renders a dashed green border (Crossing Selection, selecting elements intersecting or enclosed).
   3. **Composite Box Selection & Batch Operations**: Ctrl-drag adds to selection (Union), Shift-drag subtracts from selection (Difference). Multi-selection inspector card provides batch visibility toggle, isolation, Zoom to, unified opacity slider, and intersected property sets.
-
----
-
-## [v1.2610052130] - 2026-10-05 21:30
 
 ### 左右面板收起按钮原地不动定位与浮动标题平滑滑移动画 / Stationary Sidebar Toggle Buttons & Smooth Floating Title Animations
 - **收起/展开控制按钮绝对坐标锁定与视口浮动标题动效 / Stationary Toggle Anchor & Viewport Floating Title Transitions**
@@ -377,20 +395,12 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   3. **Synchronous 0.25s Smooth Bezier Slide Animation**: Added synchronized slide transitions (`0.25s cubic-bezier(0.4, 0, 0.2, 1)`) so titles glide between their centered header positions and docked positions beside the toggle buttons during collapse/expand.
   4. **High-Contrast Text Shadows & Viewport Click-Through**: Enhanced title readability over bright 3D geometry using text drop shadows (`0 1px 4px rgba(0, 0, 0, 0.8)`), with `pointer-events: none` for uninterrupted 3D interaction.
 
----
-
-## [v1.2610052050] - 2026-10-05 20:50
-
 ### 右面板控件精简与聚焦操作命名统一 / Right Panel UI Streamlining & 'Zoom to' Label Alignment
 - **右侧检查器卡片精简与构件操作词条规范 / Inspector UI Streamlining & Action Label Consistency**
   1. **移除右面板冗余的 Dist（可视距离）滑块**: 彻底移除右侧检查器首选项卡片（`.inspector-pref-card`）中重复的 Dist 滑动条，统一由左侧边栏“相机与可视距离”（`#tab-camera-content`）专属面板进行精细化控制与预设档位（1km\~10km）管理，优化右面板纵向排版空间。
   2. **构件操作按钮更名（Zoom to）**: 将右面板选中构件后的聚焦按钮由原先冗长的 "Zoom drawing" 更名为标准、凝练的 "Zoom to"（中文保持 "聚焦构件"），与视口右键上下文菜单中的 "Zoom to" 保持 100% 词义与风格统一。
   1. **Removed Redundant 'Dist' Slider from Right Panel**: Eliminated the duplicate Dist slider from the right Inspector preference card (`.inspector-pref-card`). Camera visible distance is now exclusively managed via the dedicated Left Sidebar Camera & Far Distance tab (`#tab-camera-content`), decluttering the right panel.
   2. **Renamed Inspector Selection Button to 'Zoom to'**: Renamed the right-hand element action button from "Zoom drawing" to "Zoom to" (keeping "聚焦构件" in Chinese), achieving consistency with the 3D viewport context menu.
-
----
-
-## [v1.2610052040] - 2026-10-05 20:40
 
 ### 高亮色纯度保真与全表面一致性校准（消除阳光漫反射漂白） / Pure Chroma Selection Highlight & Surface Color Uniformity Fix
 - **高亮材质纯净度重构与多表面色值统一 / Pure Chroma Material Refactor & Multi-Surface Uniformity**
@@ -400,10 +410,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   1. **Elimination of Sunlight Bleaching on Top Faces**: Addressed the issue where lighting-aware materials (`MeshLambertMaterial`) reacted to the scene's directional sunlight, causing top surfaces to be bleached and washed out (e.g. Magenta `#FF00FF` becoming pinkish `#ff92fa` while side and bottom faces varied). Refactored selection overlays to pure unlit `MeshBasicMaterial`.
   2. **100% Pure Chroma & Consistent Surface Hue**: Stripped away directional light interference, guaranteeing that top, side, and bottom faces all render with identical, pure chroma and 100% color saturation matching the user-selected highlight color.
   3. **Volume Definition via EdgeLines Preservation**: Preserved `renderOrder = 2000` for architectural `EdgeLines`, ensuring razor-sharp edges float cleanly over the pure highlight layer to maintain full 3D spatial depth.
-
----
-
-## [v1.2610052030] - 2026-10-05 20:30
 
 ### 构件选中高亮算法重构与轮廓线保真 / Selection Highlight Algorithm Refactor & Edge Preservation
 - **高亮渲染管线与透明度衰减算法重构 / Highlight Pipeline & Multi-Tier Opacity Linearization**
@@ -416,10 +422,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   3. **Lighting-Aware Shading with MeshLambertMaterial**: Upgraded from unlit `MeshBasicMaterial` to lighting-responsive `MeshLambertMaterial` with subtle emissive boost (22%), preserving sunlight reflection, normal shading, and ambient occlusion for authentic 3D architectural depth.
   4. **Multi-Material Array Safety & Instant Viewport Render**: Hardened material traversal in `updateHighlightAppearance` to gracefully handle sub-mesh material arrays, ensuring instant visual feedback upon dragging the opacity slider.
 
----
-
-## [v1.2610052000] - 2026-10-05 20:00
-
 ### 左右面板标签栏鼠标滚轮滚动防回弹修复 / Left & Right Panel Tabs Mouse-Wheel Scroll Stability Fix
 - **标签栏鼠标滚轮横向滚动定位与防自动回弹 / Scroll-Position Retention & Anti-Springback**
   1. **事件冒泡误触发链阻断**: 排查并修复了侧边栏过渡结束事件（`transitionend`）冒泡导致视口重算的问题。原代码中遮罩阴影渐变（`.tabs-edge-shadow`）与箭头控件的 CSS `opacity` 过渡在滚轮滚动产生溢出时结束并向上传递至 `#left-sidebar` 与 `#right-sidebar`，误触发了 `onContainerResize()`；现已严格限制仅对侧边栏容器自身的展开/折叠（`width`/`transform`）进行重算。
@@ -430,10 +432,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   2. **Decoupled Active Tab Focus from Generic Scroll & Overflow Updates**: Separated `scrollActiveSidebarTabIntoView` / `scrollActiveInspectorTabIntoView` from regular overflow and resize updates. Scrolling with mouse wheel or resizing panels will stably retain the user's horizontal scroll offset without snapping back to tab 0.
   3. **Eliminated CSS Smooth-Scroll Wheel Interference**: Removed `scroll-behavior: smooth` from `.sidebar-tabs-nav` and `.inspector-tabs-nav` to eliminate frame throttling and position truncation during rapid mouse wheel ticks, while preserving silky programmatic smooth transitions on chevron clicks and tab switching.
   4. **Dual-Axis Wheel & Trackpad Support**: Enhanced horizontal scroll responsiveness for both mouse vertical wheels (`deltaY`) and trackpad swipe gestures (`deltaX`) across left and right panels.
-
----
-
-## [v1.2610051945] - 2026-10-05 19:45
 
 ### COLLADA (.dae) 原生支持与通用动画播放器 / Native COLLADA (.dae) Support & Universal Animation Player
 - **原生 COLLADA (.dae) 格式解析与建筑渲染管线 / Native COLLADA (.dae) Format Engine**
@@ -468,25 +466,17 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610042233] - 2026-10-04 22:33
+## [v1.261004] - 2026-10-04
 
 ### 悬停交互与材质高亮优化 / Hover Feedback & Material Lighting
 - **鼠标指上构件改用 10% 透明度白色叠加层 / Translucent 10% White Hover Overlay**
   - 优化鼠标滑过 3D 构件时的动态悬停高亮逻辑。此前加法混合（Additive Blending）在浅色材质（如白色混凝土、金属屋顶、浅色木材）上容易因光强相加造成高光过曝、将构件彻底泛白为纯白色；现调整为标准透明混合（`NormalBlending`），覆盖一层半透明度仅为 10%（`opacity: 0.10`）的白色蒙版（透明玻璃构件进一步降为 5%）。保留构件原有纹理、色泽及阴影细节的同时，提供极其克制、细腻的浅白色交互提亮反馈。
   - Refined the 3D element cursor hover feedback. Previously, additive blending caused light-colored materials (such as standing-seam zinc roofing, concrete pads, and timber siding) to clip to solid white highlights; transitioned to standard normal blending (`NormalBlending`) with a delicate 10% translucent white overlay (`opacity: 0.10`, dialed down to 5% for transparent glass panels). Preserves the element's authentic base hue, material textures, and shadows while offering subtle, elegant interactive visual feedback.
 
----
-
-## [v1.2610042226] - 2026-10-04 22:26
-
 ### 交互优化与右键操作逻辑 / Interaction Refinement & Context Menu Logic
 - **右键上下文菜单不改变构件选中状态 / Context Menu Preserves Component Selection**
   - 彻底重构 3D 视口右键菜单（Context Menu）操作逻辑。移除此前在右键按下时强制对鼠标落点进行射线拾取、并自动改选鼠标下构件（或空白处取消选中）的旧逻辑，改为**右键操作完全不改变构件的选中状态**。用户先前无论是在视口中左键选定还是在左侧层级树中选中的构件，在视口任意位置（甚至临近构件或空白处）点击右键均严格针对当前已选构件弹出「隐藏」、「隔离」、「聚焦（Zoom to）」及「局部剖切盒」等操作，彻底避免因鼠标轻微偏移误选邻近构件或丢失选中的问题。若当前无任何构件被选中，在画面任意处点击右键均呈现视口全局菜单（「显示全部」、「全景居中」、「重置初始视图」），交互更加符合专业 CAD/BIM 直觉。
   - Completely refactored the 3D viewport right-click context menu interaction logic. Removed the legacy behavior where right-clicking performed raycasting under the cursor and forcefully mutated or cleared component selection. Right-clicking now strictly preserves the active selection state without alteration. All context actions (Hide, Isolate, Zoom to, Section Box) reliably target the user's intentionally selected element even if the right-click occurs near adjacent meshes or in blank space. If no element is selected, right-clicking anywhere consistently presents the global canvas actions (Show All, Fit to Model, Reset View), eliminating unintended selection changes caused by cursor drift.
-
----
-
-## [v1.2610042220] - 2026-10-04 22:20
 
 ### 视图导航历史与撤销/重做引擎 / View History & Undo/Redo Engine
 - **50 步视图导航历史栈（Undo / Redo）与同款圆角导航按钮组 / 50-Step Camera Navigation History Stack & Matching Rounded Button Group**
@@ -501,45 +491,25 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   4. Wired standard CAD/BIM keyboard shortcuts `Alt+ArrowLeft` and `Alt+ArrowRight` for fluid keyboard-driven viewpoint traversal.
   5. Equipped with 350ms cubic easing tween transitions, animation cancellation protection against overlapping clicks, intelligent branch pruning upon fresh navigation, reactive disabled states at stack boundaries, and dynamic bilingual tooltips across English and Chinese.
 
----
-
-## [v1.2610042205] - 2026-10-04 22:05
-
 ### 视角与构件聚焦优化 / Viewport & Component Framing
 - **右键 Zoom to 构件聚焦比例提升至 70% / Increased Zoom to Component Occupancy to 70%**
   - 将右键菜单「聚焦到构件（Zoom to）」及检查器「全景居中（Zoom to Element / Group）」的视口画面占比从原先的 50% 显著提升至 70%。透视模式（Perspective）与正交模式（Orthographic）均严格以构件 3D 外接球直径占视口较窄维度（垂直高度）70% 为基准精确推算相机视线推进距离与正交视锥半高。构件特写更大、建筑细节更清晰，上下保留 15% 紧凑舒适的留白空间。
   - Upgraded the right-click "Zoom to" and Inspector framing occupancy ratio from 50% to 70%. In both Perspective and Orthographic camera modes, the target distance and frustum bounds are computed so the component's 3D bounding sphere diameter occupies 70% of the tighter viewport dimension (screen height). Produces closer, more detailed component inspection with balanced 15% breathing margins.
-
----
-
-## [v1.2610042200] - 2026-10-04 22:00
 
 ### 界面重构与矢量图标升级 / UI Refinement & Vector Icons
 - **Persp 斜向透视立方体图标与同款圆角矩形框 / Oblique Perspective Cube Icon & Matching Rounded Frame**
   - 将透视按钮（Persp / 透视）的图标升级为具有真实建筑两点透视景深感的斜向透视立方体矢量图标（中脊垂直前凸，顶面及底面斜向两侧灭点汇聚延伸，与 Ortho 的等距平行轴测立方体形成直观、强烈的透视与正交对比）。同时为 Persp/Ortho 投影切换按钮配备与旁边工程视角预设组（Iso, Plan, N, S, E, W）完全同款同尺寸的圆角矩形框（`.btn-group`，外高 28px、内高 22px、5px 圆角、2px 边距内衬），实现顶栏控件风格的高度统一与像素级对齐。
   - Upgraded the Perspective toggle (Persp / 透视) SVG icon to an oblique 2-point perspective wireframe cube, featuring a prominent foreground vertical leading edge and dynamic convergence towards lateral vanishing points. This creates an immediate, intuitive visual contrast with Ortho's parallel isometric cube. Enclosed the Persp/Ortho toggle within an identical rounded rectangular group frame (`.btn-group`, 28px height, 5px border-radius, 2px inset), ensuring full visual parity with the adjacent quick view preset bar.
 
----
-
-## [v1.2610042155] - 2026-10-04 21:55
-
 ### 缺陷修复与模型层级净化 / Bug Fixes & Hierarchy Sanitization
 - **过滤剖切引擎内部 Stencil 模板缓冲辅助网格 / Filter Clipping Stencil Helper Meshes from Model Tree & Stats**
   - 彻底排查并修复剖切引擎（Clipping Engine）实体剖面封口（Stencil Cap）辅助几何体被意外泄露至构件树与统计面板的缺陷。由于双通道 Stencil 算法为场景中 300 个实体构件各生成了 14 个辅助通道网格（合计 4,200 个），此前场景遍历时因缺少过滤条件，导致其被错误归入名为 `Model Structure`（类别 `Component`）的假节点中，且因名称为空全部显示为 `Element`、因 Gizmo 保护无法聚焦（Zoom to）。新增统一网格分类器 `isModelElementMesh()`，将这 4,200 个底层渲染辅助网格从构件树、底栏类别标签及三角面数统计中彻底排除。演示模型真实三角面数从虚高的 367,730 面精准回归真实的 27,866 面，真实构件数精准归位为 329 个。
   - Thoroughly diagnosed and resolved an issue where internal rendering helpers generated by the clipping engine's two-pass stencil capping pipeline leaked into the model hierarchy tree and statistics. For each of the \~300 solid villa meshes, 14 stencil passes (1 plane pair + 6 box face pairs = 4,200 meshes) are mounted on the scene graph. Without filtering, these were erroneously collected into a fallback `"Model Structure"` group as 4,200 `"Element"` leaves that could not be selected or zoomed to. Implemented a centralized `isModelElementMesh()` filter, completely isolating stencil gizmos from model trees, bottom legends, and geometry counters. The villa's reported triangle count dropped from an inflated 367,730 to its authentic 27,866 triangles, with authentic total elements cleanly reflected as 329.
 
----
-
-## [v1.2610042146] - 2026-10-04 21:46
-
 ### 视觉与品牌呈现 / Visual & Brand Identity
 - **3D 视口左下角轻量水印徽标 / Viewport Watermark Logo (Bottom-Left Corner)**
   - 在 3D 主视口左下角无缝嵌入用户专属 WW Monogram 徽标，设定为 32px 物理尺寸与 20% 半透明度（`opacity: 0.2`），优雅对称呼应右下角 3D 罗盘。配置 `pointer-events: none` 与 `user-select: none`，确保所有鼠标交互（场景旋转 Orbit、平移 Pan、缩放 Zoom、构件拾取 Raycasting、右键菜单 Context Menu 及测量标定）零阻碍、完全无感穿透点击。采用 Base64 Data URI 原生内嵌，严格保持 100% 离线单文件架构。
   - Seamlessly embedded the user's custom WW monogram logo in the bottom-left corner of the 3D viewport canvas, sized at exactly 32px by 32px with 20% subtle opacity (`opacity: 0.2`) to symmetrically balance the 3D compass on the bottom right. Strictly configured with `pointer-events: none` and `user-select: none` to guarantee 100% click-through transparency, ensuring mouse orbit navigation, panning, zooming, raycast selection, context menus, and measurements operate completely unimpeded. Embedded via Base64 Data URI to uphold single-file zero-server offline portability.
-
----
-
-## [v1.2610042140] - 2026-10-04 21:40
 
 ### 界面重构与优化 / UI Revamp & UX Enhancements
 - **顶部工具栏层级精简与去重 / Top Toolbar Hierarchy Simplification & De-duplication**
@@ -555,10 +525,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   - 将原顶栏的视野范围（Dist）读数与滑动条移至右侧检查器（Inspector）首组偏好卡片中，置于 3D 标签（3D Labels）正上方。滑动条排版与宽度严格参照已有控件对齐（115px 规范宽度与等宽数值），与左侧相机面板及快捷距离预设双向实时联动。
   - Relocated the camera visible distance (Dist) readout and slider into the inspector preferences card directly above 3D Labels. Slider width and layout strictly follow the established 115px standard, operating in full bidirectional synchronization with camera settings.
 
----
-
-## [v1.2610042105] - 2026-10-04 21:05
-
 ### 新增与改进 / Added & Improved
 - **项目累计总工时自动化精算与记录 / Automated Cumulative Development Time Tracking**
   - 建立基于真实工程步骤与时间戳日志的工时精算模型（45分钟闲置阈值切片），精确统计项目自创建以来的累计有效开发工时（27.04 小时，跨 13 个活跃冲刺），并深度整合至单文件打包管线，实现每次发布自动精算、同步更新。
@@ -572,10 +538,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 - **项目目录结构规范化重组 / Project Workspace Directory Structure Consolidation**
   - 将工作区完整归拢至 `H:\我的云端硬盘\Software Develop\BIM Scope\` 专属项目根目录下，保留核心代码库 `Project` 与独立离线交付目录 `Deliverables`，清理父级目录冗余副本与历史同步脚本。
   - Consolidated the active repository into the dedicated project root `H:\我的云端硬盘\Software Develop\BIM Scope\`, maintaining the active Git repo `Project` and offline release folder `Deliverables`, eliminating root-level folder redundancy and obsolete mirror scripts.
-
----
-
-## [v1.2610041950] - 2026-10-04 19:50
 
 ### 新增功能 / Added
 - **顶部工具栏正交/透视一键切换 / One-Click Orthogonal / Perspective Camera Projection**
@@ -597,10 +559,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   - 按钮文案、悬停 Tooltip 提示以及切换完成 Toast 弹窗全面支持中英文双语实时联动。
   - Full bilingual i18n synchronization for button labels, tooltip titles, and toast feedback.
 
----
-
-## [v1.2610041714] - 2026-10-04 17:14
-
 ### 新增功能 / Added
 - **构件剖切断面端头圆头化 / Round End Caps on Cut Contours**
   - 在剖切截面边缘线段两端生成 16 细分共面圆盘扇面，自由开口（如门窗洞口、隔墙断口）呈现优雅平滑的圆头端帽（`stroke-linecap: round`）。
@@ -616,10 +574,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 - **消除中心虚线噪点 / Eliminated Centerline Dashing**
   - 停用 1px 细线层的直接光栅化绘制，彻底消除多边形与线条共面深度冲突导致的虚线毛刺。
   - Disabled direct rasterization of the 1px centerline, completely resolving depth z-fighting and stippled dashed artifacts on the contour ribbons.
-
----
-
-## [v1.2610041645] - 2026-10-04 16:45
 
 ### 新增功能 / Added
 - **构件截面动态实体封闭 / Dynamic Stencil Section Capping**
@@ -639,10 +593,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 - **解耦辅助框显隐 / Decoupled Visual Helpers**
   - 截面封闭与粗轮廓线完全独立于 Gizmo 显示开关，即使关闭辅助线显示，剖切截面封闭效果仍 100% 正常保持。
   - Section capping and outlines operate completely independently of helper visibility toggles.
-
----
-
-## [v1.2610040845] - 2026-10-04 08:45
 
 ### 新增功能 / Added
 - **模型树右键菜单无缝扩展 / Hierarchy Tree Context Menu Parity**
@@ -675,10 +625,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
   - 开启吸附后，旋转角度固定自 0° 绝对起算按 5 的整数倍吸附（如 17° 吸附至 15° 或 20°），杜绝相对累加偏移。
   - Snapping is now strictly locked to absolute multiples of 5° from 0° (e.g., 17° snaps to 15° or 20°).
 
----
-
-## [v1.2610040430] - 2026-10-04 04:30
-
 ### 界面与体验大修 / UI & UX Refinement
 - **Inspector 属性检查器面板重构 / Inspector Layout Redesign**
   - 标题栏居中对齐；顶部标签页增加平滑水平滚动条与滚动阴影指示；属性表组采用可折叠手风琴（Accordion）设计。
@@ -692,7 +638,7 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610031040] - 2026-10-03 10:40
+## [v1.261003] - 2026-10-03
 
 ### 几何计算与模型引擎 / Geometry Engine & IFC Processing
 - **门窗洞口布尔开洞修复 / CSG Wall Void Cutouts**
@@ -704,7 +650,7 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610020110] - 2026-10-02 01:10
+## [v1.261002] - 2026-10-02
 
 ### IFC 与元数据引擎 / IFC Parser & 3D Labels
 - **纯客户端流式 IFC 解析器 / Zero-Server Client-side IFC Parser**
@@ -716,7 +662,7 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 
 ---
 
-## [v1.2610010130] - 2026-10-01 01:30
+## [v1.261001] - 2026-10-01
 
 ### 核心功能与基础平台 / Core Features & Foundation
 - **单文件零依赖编译器 / Standalone Single-File Compiler**

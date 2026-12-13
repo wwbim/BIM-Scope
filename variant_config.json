@@ -2,12 +2,12 @@
   "variants": {
     "A": {
       "key": "A",
-      "appName": "BIM Scope",
-      "htmlTitle": "BIM Scope - 3D BIM Viewer",
+      "appName": "WWBIM Scope",
+      "htmlTitle": "WWBIM Scope - 3D BIM Viewer",
       "owner": "WWBIM",
-      "authorComment": "Author: WWBIM | BIM Scope 3D Viewer",
+      "authorComment": "Author: WWBIM | WWBIM Scope 3D Viewer",
       "topLogo": "logo_ww_b64.txt",
-      "outputHtml": "BIMScope.html",
+      "outputHtml": "WWBIMScope.html",
       "projectDir": "H:\\我的云端硬盘\\Software Develop\\BIM Scope\\Project",
       "deliverablesDir": "H:\\我的云端硬盘\\Software Develop\\BIM Scope\\Deliverables",
       "repoUrl": "https://github.com/wwbim/BIM-Scope.git",

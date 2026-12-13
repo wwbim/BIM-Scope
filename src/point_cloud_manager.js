@@ -377,6 +377,9 @@ class BIMPointCloudManager {
     this.activePointCloud = pco;
     this.isPointCloudSelected = true;
 
+    if (this.app && this.app.tiles3dManager) {
+      this.app.tiles3dManager.isTilesetSelected = false;
+    }
     if (this.app && typeof this.app.clearSelection === 'function') {
       this.app.clearSelection(true);
     }
@@ -1674,6 +1677,10 @@ class BIMPointCloudManager {
     if (selectFolderBtn) {
       selectFolderBtn.onclick = () => {
         hide();
+        if (this.app && typeof this.app.openFolderDialog === 'function') {
+          this.app.openFolderDialog(Boolean(isAppend));
+          return;
+        }
         const folderInput = document.getElementById('folder-input');
         if (folderInput) {
           if (this.app) this.app._isAppendNextFile = Boolean(isAppend);
@@ -1748,14 +1755,14 @@ class BIMPointCloudManager {
             <div class="las-step-item">
               <div class="las-step-num">3</div>
               <div class="las-step-content">
-                <div class="las-step-title">${isZh ? '一键唤起 BIM Scope 查看' : 'Auto-View in BIM Scope'}</div>
-                <div class="las-step-desc">${isZh ? '转换完成后自动拉起本视口流畅查看，支持与 BIM 模型合模对比与测量。' : 'Auto-launches into this BIM Scope viewer for 3D inspection & measurement.'}</div>
+                <div class="las-step-title">${isZh ? `一键唤起 ${(typeof window !== 'undefined' && window.APP_NAME) ? window.APP_NAME : '3D BIM Viewer'} 查看` : `Auto-View in ${(typeof window !== 'undefined' && window.APP_NAME) ? window.APP_NAME : '3D BIM Viewer'}`}</div>
+                <div class="las-step-desc">${isZh ? '转换完成后自动拉起本视口流畅查看，支持与 BIM 模型合模对比与测量。' : `Auto-launches into this ${(typeof window !== 'undefined' && window.APP_NAME) ? window.APP_NAME : '3D BIM Viewer'} viewer for 3D inspection & measurement.`}</div>
               </div>
             </div>
           </div>
 
           <div class="las-tip-hint">
-            💡 ${isZh ? '如果您已经转换过，请直接将生成的 <code><文件名>_potree</code> 文件夹拖入本视口即可直接加载！' : 'Tip: If you have already converted it, drag the <code><name>_potree</code> folder directly into BIM Scope!'}
+            💡 ${isZh ? '如果您已经转换过，请直接将生成的 <code><文件名>_potree</code> 文件夹拖入本视口即可直接加载！' : `Tip: If you have already converted it, drag the <code><name>_potree</code> folder directly into ${(typeof window !== 'undefined' && window.APP_NAME) ? window.APP_NAME : '3D BIM Viewer'}!`}
           </div>
         </div>
 

@@ -300,7 +300,11 @@
 				for ( const nodeID in textureNodes ) {
 
 					const texture = this.parseTexture( textureNodes[ nodeID ], images );
-					textureMap.set( parseInt( nodeID ), texture );
+					if ( texture ) {
+
+						textureMap.set( parseInt( nodeID ), texture );
+
+					}
 
 				}
 
@@ -314,6 +318,7 @@
 		parseTexture( textureNode, images ) {
 
 			const texture = this.loadTexture( textureNode, images );
+			if ( ! texture ) return null;
 			texture.ID = textureNode.id;
 			texture.name = textureNode.attrName;
 			const wrapModeU = textureNode.WrapModeU;
@@ -342,13 +347,14 @@
 
 			if ( this.skipTextures ) {
 
-				return new THREE.Texture();
+				return null;
 
 			}
 
 			let fileName;
 			const currentPath = this.textureLoader.path;
-			const children = connections.get( textureNode.id ).children;
+			const texConn = connections.get( textureNode.id );
+			const children = texConn ? texConn.children : undefined;
 
 			if ( children !== undefined && children.length > 0 && images[ children[ 0 ].ID ] !== undefined ) {
 
@@ -364,7 +370,19 @@
 
 			if ( ! fileName ) {
 
-				return new THREE.Texture();
+				// ContextCapture and some CAD exporters omit Video nodes and store paths directly on Texture
+				const rawRel = textureNode.RelativeFilename || textureNode.FileName || textureNode.Filename || '';
+				if ( rawRel ) {
+
+					fileName = String( rawRel );
+
+				}
+
+			}
+
+			if ( ! fileName ) {
+
+				return null;
 
 			}
 
@@ -379,14 +397,14 @@
 
 			if ( ! isLocalBlob && resolvedURL === fileName ) {
 
-				// Missing external texture in offline viewer
+				// Missing external texture in offline viewer: return null so neutral shading renders instead of black
 				console.warn( 'FBXLoader: Missing external texture "' + fileName + '" - fallback to neutral shading' );
-				return new THREE.Texture();
+				return null;
 
 			}
 
 			let texture;
-			const rawExt = ( textureNode.FileName || '' ).split( '.' ).pop().toLowerCase();
+			const rawExt = ( textureNode.RelativeFilename || textureNode.FileName || fileName || '' ).split( '.' ).pop().toLowerCase();
 			let isTga = rawExt === 'tga';
 
 			if ( this.manager && this.manager.isTGA ) {
@@ -395,29 +413,39 @@
 
 			}
 
+			const onTexLoaded = ( loadedTex ) => {
+
+				if ( this.manager && typeof this.manager.onTextureReady === 'function' ) {
+
+					this.manager.onTextureReady( loadedTex );
+
+				}
+
+			};
+
 			if ( isTga ) {
 
 				const loader = this.manager.getHandler( '.tga' );
 
 				if ( loader === null ) {
 
-					console.warn( 'FBXLoader: TGA loader not found, creating placeholder texture for', textureNode.RelativeFilename );
-					texture = new THREE.Texture();
+					console.warn( 'FBXLoader: TGA loader not found, skipping texture for', textureNode.RelativeFilename );
+					return null;
 
 				} else {
 
-					texture = loader.load( resolvedURL );
+					texture = loader.load( resolvedURL, onTexLoaded );
 
 				}
 
 			} else if ( rawExt === 'psd' ) {
 
-				console.warn( 'FBXLoader: PSD textures are not supported, creating placeholder texture for', textureNode.RelativeFilename );
-				texture = new THREE.Texture();
+				console.warn( 'FBXLoader: PSD textures are not supported, skipping texture for', textureNode.RelativeFilename );
+				return null;
 
 			} else {
 
-				texture = this.textureLoader.load( resolvedURL );
+				texture = this.textureLoader.load( resolvedURL, onTexLoaded );
 
 			}
 
@@ -576,51 +604,53 @@
 			connections.get( ID ).children.forEach( function ( child ) {
 
 				const type = child.relationship;
+				const tex = scope.getTexture( textureMap, child.ID );
+				if ( ! tex ) return;
 
 				switch ( type ) {
 
 					case 'Bump':
-						parameters.bumpMap = scope.getTexture( textureMap, child.ID );
+						parameters.bumpMap = tex;
 						break;
 
 					case 'Maya|TEX_ao_map':
-						parameters.aoMap = scope.getTexture( textureMap, child.ID );
+						parameters.aoMap = tex;
 						break;
 
 					case 'DiffuseColor':
 					case 'Maya|TEX_color_map':
-						parameters.map = scope.getTexture( textureMap, child.ID );
+						parameters.map = tex;
 						parameters.map.encoding = THREE.sRGBEncoding;
 						break;
 
 					case 'DisplacementColor':
-						parameters.displacementMap = scope.getTexture( textureMap, child.ID );
+						parameters.displacementMap = tex;
 						break;
 
 					case 'EmissiveColor':
-						parameters.emissiveMap = scope.getTexture( textureMap, child.ID );
+						parameters.emissiveMap = tex;
 						parameters.emissiveMap.encoding = THREE.sRGBEncoding;
 						break;
 
 					case 'NormalMap':
 					case 'Maya|TEX_normal_map':
-						parameters.normalMap = scope.getTexture( textureMap, child.ID );
+						parameters.normalMap = tex;
 						break;
 
 					case 'ReflectionColor':
-						parameters.envMap = scope.getTexture( textureMap, child.ID );
+						parameters.envMap = tex;
 						parameters.envMap.mapping = THREE.EquirectangularReflectionMapping;
 						parameters.envMap.encoding = THREE.sRGBEncoding;
 						break;
 
 					case 'SpecularColor':
-						parameters.specularMap = scope.getTexture( textureMap, child.ID );
+						parameters.specularMap = tex;
 						parameters.specularMap.encoding = THREE.sRGBEncoding;
 						break;
 
 					case 'TransparentColor':
 					case 'TransparencyFactor':
-						parameters.alphaMap = scope.getTexture( textureMap, child.ID );
+						parameters.alphaMap = tex;
 						parameters.transparent = true;
 						break;
 
@@ -653,7 +683,7 @@
 
 			}
 
-			return textureMap.get( id );
+			return textureMap.get( id ) || null;
 
 		} // Parse nodes in FBXTree.Objects.Deformer
 		// Deformer node can contain skinning or Vertex Cache animation data, however only skinning is supported here

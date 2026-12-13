@@ -1388,23 +1388,70 @@ class IFCParser {
     this.authorName = finalAuthors.join(', ') || null;
     this.orgName = finalOrgs.join(', ') || null;
 
-    // 3. Scan GIS / Coordinate Reference System (IFCPROJECTEDCRS, IFCMAPCONVERSION, IFCGEOGRAPHICCRS)
+    // 3. Scan GIS / Coordinate Reference System (IFCPROJECTEDCRS, IFCMAPCONVERSION, IFCGEOGRAPHICCRS, IFCSITE)
     this.gis = null;
+    const parseIfcDmsAngle = (rawVal) => {
+      if (!rawVal || rawVal === '$') return null;
+      const nums = [...String(rawVal).matchAll(/[-+]?\d+(?:\.\d+)?/g)].map(m => parseFloat(m[0]));
+      if (nums.length === 0 || nums.some(n => !Number.isFinite(n))) return null;
+      const neg = nums.find(n => n !== 0) < 0;
+      const deg = Math.abs(nums[0] || 0);
+      const min = Math.abs(nums[1] || 0);
+      const sec = Math.abs(nums[2] || 0);
+      const fracSec = nums.length >= 4 ? (Math.abs(nums[3]) / 1e6) : 0;
+      const total = deg + min / 60.0 + (sec + fracSec) / 3600.0;
+      return neg ? -total : total;
+    };
+
+    const geoRef = {
+      refLatitude: null,
+      refLongitude: null,
+      refElevation: null,
+      eastings: null,
+      northings: null,
+      orthogonalHeight: null,
+      xAxisAbscissa: null,
+      xAxisOrdinate: null
+    };
+
     for (const ent of this.entities.values()) {
       if (ent.type === 'IFCPROJECTEDCRS') {
         const args = this.parseArgs(ent.rawArgs).map(a => this.cleanStepArg(a));
         const name = (args[0] && args[0] !== '$') ? args[0] : '';
         const desc = (args[1] && args[1] !== '$') ? args[1] : '';
-        this.gis = name || desc || null;
-        if (this.gis) break;
+        if (!this.gis) this.gis = name || desc || null;
       } else if (ent.type === 'IFCGEOGRAPHICCRS' && !this.gis) {
         const args = this.parseArgs(ent.rawArgs).map(a => this.cleanStepArg(a));
         const name = (args[0] && args[0] !== '$') ? args[0] : '';
         this.gis = name || 'WGS84';
-      } else if (ent.type === 'IFCMAPCONVERSION' && !this.gis) {
-        this.gis = 'Projected CRS';
+      } else if (ent.type === 'IFCMAPCONVERSION') {
+        if (!this.gis) this.gis = 'Projected CRS';
+        const args = this.parseArgs(ent.rawArgs).map(a => this.cleanStepArg(a));
+        const eVal = parseFloat(args[2]);
+        const nVal = parseFloat(args[3]);
+        const hVal = parseFloat(args[4]);
+        const xAb = parseFloat(args[5]);
+        const xOr = parseFloat(args[6]);
+        if (Number.isFinite(eVal)) geoRef.eastings = eVal * (this.unitScale || 1.0);
+        if (Number.isFinite(nVal)) geoRef.northings = nVal * (this.unitScale || 1.0);
+        if (Number.isFinite(hVal)) geoRef.orthogonalHeight = hVal * (this.unitScale || 1.0);
+        if (Number.isFinite(xAb)) geoRef.xAxisAbscissa = xAb;
+        if (Number.isFinite(xOr)) geoRef.xAxisOrdinate = xOr;
+      } else if (ent.type === 'IFCSITE') {
+        const args = this.parseArgs(ent.rawArgs);
+        const lat = parseIfcDmsAngle(args[9]);
+        const lon = parseIfcDmsAngle(args[10]);
+        const elevRaw = args[11] ? parseFloat(this.cleanStepArg(args[11])) : NaN;
+        if (lat !== null && geoRef.refLatitude === null) geoRef.refLatitude = lat;
+        if (lon !== null && geoRef.refLongitude === null) geoRef.refLongitude = lon;
+        if (Number.isFinite(elevRaw) && geoRef.refElevation === null) {
+          geoRef.refElevation = elevRaw * (this.unitScale || 1.0);
+        }
       }
     }
+
+    const hasGeoRef = Object.values(geoRef).some(v => v !== null);
+    this.geoReference = hasGeoRef ? geoRef : null;
 
     this.fileMetadata = {
       headerFileName: this.headerFileName,
@@ -1421,7 +1468,8 @@ class IFCParser {
       projectName: this.projectName,
       projectDescription: this.projectDescription,
       projectPhase: this.projectPhase,
-      gis: this.gis
+      gis: this.gis,
+      geoReference: this.geoReference
     };
   }
   

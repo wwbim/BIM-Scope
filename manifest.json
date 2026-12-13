@@ -1,6 +1,6 @@
 {
-  "name": "BIM Scope",
-  "short_name": "BIM Scope",
+  "name": "WWBIM Scope",
+  "short_name": "WWBIM Scope",
   "description": "High-Performance 3D BIM & Engineering Model Viewer",
   "start_url": "./index.html",
   "scope": "./",
