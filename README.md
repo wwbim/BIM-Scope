@@ -19,6 +19,8 @@
   **BIM & General 3D Formats**: Supports IFC (`2x3` / `4` / `4.3` streaming parsing, property sets, and spatial hierarchy), glTF / GLB, FBX, COLLADA (`.dae`), Wavefront OBJ (`.obj` / `.mtl`), plus a built-in procedural demo model.
 - **点云与实景三维**：支持 Potree 八叉树点云（1M / 2M / 5M / 10M 四档预算）、OGC 3D Tiles（`tileset.json` / `.b3dm` / 内嵌 Draco）与 Bentley ContextCapture 3MX（离线 OpenCTM 动态 LOD 流式加载）。  
   **Point Clouds & Reality Meshes**: Supports Potree octree point clouds (1M / 2M / 5M / 10M budget tiers), OGC 3D Tiles (`tileset.json` / `.b3dm` / embedded Draco), and Bentley ContextCapture 3MX (offline OpenCTM dynamic LOD streaming).
+- **在线 3D Tiles 叠加（WWBIM Scope 专属）**：支持用户自备 API 密钥或 Token 叠加加载 Google Earth Photorealistic 3D Tiles 与 Cesium ion 3D Tiles，限定在新加坡 SVY21 场景锚点范围内流式加载，默认开启 SGeoid09 高程修正与 AOI 半径控制。  
+  **Online 3D Tiles Overlay (WWBIM Scope Exclusive)**: Supports overlaying Google Earth Photorealistic 3D Tiles and Cesium ion 3D Tiles using your own API key or token, strictly scoped to active Singapore SVY21 scene anchors with default SGeoid09 height correction and AOI streaming radius control.
 - **灵活加载与坐标对齐**：支持上下双区拖拽（新场景 / 追加合模）、本地文件夹直选与子目录贴图自动匹配；支持加载后实时调整 `Y-Up` / `Z-Up` 轴向与单位缩放、SVY21（`EPSG:3414`）坐标对齐及新加坡 SGeoid09 高程修正。  
   **Flexible Loading & Coordinate Alignment**: Supports split drag-and-drop (New Scene / Append), local folder picking with automatic subfolder texture matching, post-load `Y-Up` / `Z-Up` axis & scale tuning, SVY21 (`EPSG:3414`) alignment, and Singapore SGeoid09 height correction.
 

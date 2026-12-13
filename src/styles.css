@@ -7753,3 +7753,194 @@ dialog.tiles3d-guidance-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Online 3D Tiles Modal & Attribution */
+dialog.online-tiles3d-dialog {
+  border: none;
+  padding: 0;
+  margin: auto;
+  background: transparent;
+  color: var(--text-primary);
+  max-width: calc(100vw - 32px);
+}
+
+dialog.online-tiles3d-dialog[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+dialog.online-tiles3d-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.online-tiles3d-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.online-t3d-card {
+  width: min(500px, calc(100vw - 32px));
+  transform: none;
+}
+
+.online-t3d-status-banner {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  border: 1px solid var(--border-color);
+}
+
+.online-t3d-status-banner.is-ready {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.38);
+  color: #34d399;
+}
+
+.online-t3d-status-banner.is-missing {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.38);
+  color: #fbbf24;
+}
+
+[data-theme="light"] .online-t3d-status-banner.is-ready {
+  color: #047857;
+}
+
+[data-theme="light"] .online-t3d-status-banner.is-missing {
+  color: #b45309;
+}
+
+.online-t3d-field-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 5px;
+}
+
+.online-t3d-key-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.online-t3d-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: rgba(15, 23, 42, 0.55);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+[data-theme="light"] .online-t3d-input {
+  background: #ffffff;
+}
+
+.online-t3d-eye-btn {
+  padding: 6px 9px;
+  flex-shrink: 0;
+}
+
+.online-t3d-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+.online-t3d-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.online-t3d-preset-lbl {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.online-t3d-preset-btn {
+  font-size: 10.5px;
+  padding: 3px 8px;
+}
+
+.online-t3d-storage-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-color);
+}
+
+.online-t3d-remember-lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.online-t3d-error {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.42);
+  color: #fca5a5;
+}
+
+[data-theme="light"] .online-t3d-error {
+  color: #b91c1c;
+}
+
+.tiles3d-attribution-bar {
+  position: absolute;
+  left: 52px;
+  bottom: 14px;
+  z-index: 120;
+  max-width: min(560px, calc(100% - 140px));
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  line-height: 1.35;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  pointer-events: auto;
+  user-select: text;
+}
+
+[data-theme="light"] .tiles3d-attribution-bar {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.15);
+  color: #1e293b;
+}
+
+.t3d-attr-google {
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.t3d-attr-text {
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

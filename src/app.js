@@ -2507,6 +2507,9 @@ class BIMViewerApp {
     this.ifcParser = new IFCParser();
     this.pointCloudManager = new BIMPointCloudManager(this);
     this.tiles3dManager = typeof BIMTiles3DManager === 'function' ? new BIMTiles3DManager(this) : null;
+    this.onlineTiles3dController = (typeof window !== 'undefined' && window.ENABLE_ONLINE_TILES3D && typeof BIMOnlineTiles3DController === 'function')
+      ? new BIMOnlineTiles3DController(this)
+      : null;
     
     // Raycasting & Interaction
     this.raycaster = new THREE.Raycaster();
@@ -3760,7 +3763,7 @@ class BIMViewerApp {
     }
   }
 
-  clearModel(clearPointClouds = true) {
+  clearModel(clearPointClouds = true, clearTilesets = true) {
     this.revokeActiveBlobUrls();
     const modelsToDispose = (this.loadedModels && this.loadedModels.length > 0) ? [...this.loadedModels] : (this.activeModel ? [this.activeModel] : []);
     modelsToDispose.forEach(m => {
@@ -3806,7 +3809,7 @@ class BIMViewerApp {
     if (clearPointClouds && this.pointCloudManager) {
       this.pointCloudManager.clearPointClouds();
     }
-    if (clearPointClouds && this.tiles3dManager) {
+    if (clearTilesets && this.tiles3dManager) {
       this.tiles3dManager.clearTilesets();
     }
 
@@ -19843,6 +19846,7 @@ class BIMViewerApp {
       this.updateCameraProjUI();
       this.updateViewHistoryUI();
       if (this.snapEngine) this.snapEngine.syncMagnetActiveState();
+      if (this.onlineTiles3dController) this.onlineTiles3dController.applyLocalization();
       if (this.tiles3dManager && this.tiles3dManager.isTilesetSelected) {
         this.tiles3dManager.renderInspectorCard();
       } else if (this.selectedMeshes && this.selectedMeshes.length > 1) {
@@ -19904,6 +19908,15 @@ class BIMViewerApp {
         e.stopPropagation();
         if (openMenu) openMenu.style.display = 'none';
         this.openFolderDialog(true);
+      });
+    }
+
+    const menuOnlineTiles3d = document.getElementById('menu-open-online-tiles3d');
+    if (menuOnlineTiles3d && this.onlineTiles3dController) {
+      menuOnlineTiles3d.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (openMenu) openMenu.style.display = 'none';
+        this.onlineTiles3dController.openModal();
       });
     }
 

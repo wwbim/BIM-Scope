@@ -435,6 +435,9 @@ class BIMPointCloudManager {
     this.pointClouds.push(pco);
     this.activePointCloud = pco;
     this.isPointCloudSelected = true;
+    if (this.app && this.app.tiles3dManager) {
+      this.app.tiles3dManager.isTilesetSelected = false;
+    }
 
     if (this.app && typeof this.app.clearSelection === 'function') {
       this.app.clearSelection(true);
@@ -450,6 +453,9 @@ class BIMPointCloudManager {
     this.updateModelHierarchyTree();
     if (this.app && typeof this.app.updateStats === 'function') {
       this.app.updateStats();
+    }
+    if (this.app && typeof this.app.updateModelSubtitle === 'function') {
+      this.app.updateModelSubtitle();
     }
     if (this.app && typeof this.app.syncTreeSelection === 'function') {
       this.app.syncTreeSelection();
@@ -509,6 +515,9 @@ class BIMPointCloudManager {
     this.updateModelHierarchyTree();
     if (this.app && typeof this.app.updateStats === 'function') {
       this.app.updateStats();
+    }
+    if (this.app && typeof this.app.updateModelSubtitle === 'function') {
+      this.app.updateModelSubtitle();
     }
 
     // Update inspector
@@ -941,6 +950,9 @@ class BIMPointCloudManager {
     if (!pco || !this.app || !this.app.camera) return;
     this.activePointCloud = pco;
     this.isPointCloudSelected = true;
+    if (this.app && this.app.tiles3dManager) {
+      this.app.tiles3dManager.isTilesetSelected = false;
+    }
     if (this.app && typeof this.app.clearSelection === 'function') {
       this.app.clearSelection(true);
     }

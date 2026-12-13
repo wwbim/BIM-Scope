@@ -29,7 +29,8 @@ DEFAULT_CONFIG = {
             "topLogo": "logo_ww_b64.txt",
             "outputHtml": "WWBIMScope.html",
             "projectDir": r"H:\我的云端硬盘\Software Develop\BIM Scope\Project",
-            "deliverablesDir": r"H:\我的云端硬盘\Software Develop\BIM Scope\Deliverables"
+            "deliverablesDir": r"H:\我的云端硬盘\Software Develop\BIM Scope\Deliverables",
+            "enableOnlineTiles3d": True
         },
         "B": {
             "key": "B",
@@ -41,6 +42,7 @@ DEFAULT_CONFIG = {
             "outputHtml": "SWBIMScope.html",
             "projectDir": r"H:\我的云端硬盘\Software Develop\SWBIM Scope\Project",
             "deliverablesDir": r"H:\我的云端硬盘\Software Develop\SWBIM Scope\Deliverables",
+            "enableOnlineTiles3d": False,
             "brandAccent": "#c01825",
             "brandAccentHover": "#d82635",
             "brandAccentGlow": "rgba(192, 24, 37, 0.22)",
@@ -114,6 +116,11 @@ def load_sources(base_dir=BASE_DIR):
         point_cloud_manager_js = f.read()
     with open(os.path.join(src_dir, "tiles3d_manager.js"), "r", encoding="utf-8") as f:
         tiles3d_manager_js = f.read()
+    tiles3d_online_path = os.path.join(src_dir, "tiles3d_online.js")
+    tiles3d_online_js = ""
+    if os.path.exists(tiles3d_online_path):
+        with open(tiles3d_online_path, "r", encoding="utf-8") as f:
+            tiles3d_online_js = f.read()
 
     with open(os.path.join(src_dir, "styles.css"), "r", encoding="utf-8") as f:
         styles_css = f.read()
@@ -156,6 +163,7 @@ def load_sources(base_dir=BASE_DIR):
         "geo_transform_js": geo_transform_js,
         "point_cloud_manager_js": point_cloud_manager_js,
         "tiles3d_manager_js": tiles3d_manager_js,
+        "tiles3d_online_js": tiles3d_online_js,
         "styles_css": styles_css,
         "i18n_js": i18n_js,
         "solar_js": solar_js,
@@ -169,6 +177,91 @@ def load_sources(base_dir=BASE_DIR):
         "logo_ww_b64": logo_ww_b64,
     }
 
+ONLINE_MENU_ITEM_HTML = """
+            <div style="height:1px;background:rgba(255,255,255,0.1);margin:4px 0;"></div>
+            <div class="open-dropdown-item" id="menu-open-online-tiles3d">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <span data-i18n="openOnlineTiles3d">Online 3D Tiles (Cesium / Google)...</span>
+            </div>"""
+
+ONLINE_ATTRIBUTION_HTML = """
+        <!-- Online 3D Tiles Legal Attribution Bar -->
+        <div id="tiles3d-attribution-bar" class="tiles3d-attribution-bar" style="display:none" aria-live="polite"></div>"""
+
+ONLINE_MODAL_HTML = """
+  <!-- ONLINE 3D TILES MODAL -->
+  <dialog id="online-tiles3d-modal" class="online-tiles3d-dialog" closedby="any" aria-labelledby="online-t3d-modal-title">
+    <div class="las-modal-card online-t3d-card">
+      <div class="las-modal-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:20px;">🌐</span>
+          <div>
+            <h1 id="online-t3d-modal-title" class="las-modal-title" style="margin:0;" data-i18n="onlineTilesModalTitle">Online 3D Tiles (Cesium / Google)</h1>
+            <div class="las-modal-subtitle" id="online-t3d-modal-sub" data-i18n="onlineTilesModalSub">Overlay Google Earth or Cesium ion 3D Tiles onto active Singapore SVY21 scene</div>
+          </div>
+        </div>
+        <button type="button" class="las-modal-close" id="btn-online-t3d-close" aria-label="Close">✕</button>
+      </div>
+      <div class="las-modal-body" style="gap:12px;">
+        <div id="online-t3d-svy-status" class="online-t3d-status-banner is-missing"></div>
+
+        <div class="segmented-control" id="online-t3d-source-tabs" style="width:100%;">
+          <button type="button" class="segment-btn active" id="online-t3d-tab-google" data-source="google" style="flex:1;" data-i18n="onlineTilesTabGoogle">Google Earth 3D Tiles</button>
+          <button type="button" class="segment-btn" id="online-t3d-tab-cesium" data-source="cesium" style="flex:1;" data-i18n="onlineTilesTabCesium">Cesium ion</button>
+        </div>
+
+        <div id="online-t3d-pane-google" class="online-t3d-pane">
+          <label class="online-t3d-field-label" for="online-t3d-google-key" data-i18n="onlineTilesGoogleKeyLabel">Google Maps Platform API Key (Map Tiles API)</label>
+          <div class="online-t3d-key-row">
+            <input type="password" id="online-t3d-google-key" class="online-t3d-input" autocomplete="off" spellcheck="false" placeholder="AIza...">
+            <button type="button" class="small-btn online-t3d-eye-btn" id="btn-toggle-google-key" title="Show / Hide Key" aria-label="Toggle visibility">👁</button>
+          </div>
+          <div class="online-t3d-hint" data-i18n="onlineTilesGoogleKeyHint">Requires your own Google Cloud API Key with Map Tiles API enabled. Requests go directly to tile.googleapis.com.</div>
+        </div>
+
+        <div id="online-t3d-pane-cesium" class="online-t3d-pane" style="display:none;">
+          <label class="online-t3d-field-label" for="online-t3d-cesium-token" data-i18n="onlineTilesCesiumTokenLabel">Cesium ion Access Token</label>
+          <div class="online-t3d-key-row">
+            <input type="password" id="online-t3d-cesium-token" class="online-t3d-input" autocomplete="off" spellcheck="false" placeholder="eyJ...">
+            <button type="button" class="small-btn online-t3d-eye-btn" id="btn-toggle-cesium-token" title="Show / Hide Token" aria-label="Toggle visibility">👁</button>
+          </div>
+          <label class="online-t3d-field-label" for="online-t3d-cesium-asset-id" style="margin-top:8px;" data-i18n="onlineTilesCesiumAssetLabel">Cesium ion Asset ID</label>
+          <input type="text" id="online-t3d-cesium-asset-id" class="online-t3d-input" inputmode="numeric" autocomplete="off" value="96188" placeholder="96188">
+          <div class="online-t3d-presets">
+            <span class="online-t3d-preset-lbl" data-i18n="onlineTilesPresetsLabel">Presets:</span>
+            <button type="button" class="small-btn online-t3d-preset-btn" data-asset="96188">96188 · OSM Buildings</button>
+            <button type="button" class="small-btn online-t3d-preset-btn" data-asset="2275207">2275207 · Google 3D Tiles</button>
+          </div>
+        </div>
+
+        <div class="online-t3d-radius-section">
+          <div class="online-t3d-field-label" data-i18n="onlineTilesRadiusLabel">Streaming Radius Around Active Model (Singapore SVY21 Guard)</div>
+          <div class="segmented-control" id="online-t3d-radius-group" style="width:100%;">
+            <button type="button" class="segment-btn" data-radius="500" style="flex:1;">500 m</button>
+            <button type="button" class="segment-btn active" data-radius="1000" style="flex:1;">1 km</button>
+            <button type="button" class="segment-btn" data-radius="2000" style="flex:1;">2 km</button>
+            <button type="button" class="segment-btn" data-radius="3000" style="flex:1;">3 km</button>
+          </div>
+          <div class="online-t3d-hint" data-i18n="onlineTilesRadiusHint">Appends to current SVY21 anchor with SGeoid09 enabled; tiles outside radius or Singapore SVY21 bounds are culled.</div>
+        </div>
+
+        <div class="online-t3d-storage-row">
+          <label class="online-t3d-remember-lbl">
+            <input type="checkbox" id="online-t3d-remember-chk">
+            <span data-i18n="onlineTilesRememberKeys">Remember keys in this browser (localStorage)</span>
+          </label>
+          <button type="button" class="small-btn" id="btn-online-t3d-clear-keys" data-i18n="onlineTilesClearKeys">Clear Saved Keys</button>
+        </div>
+
+        <div id="online-t3d-error" class="online-t3d-error" style="display:none;"></div>
+      </div>
+      <div class="las-modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="small-btn" id="btn-online-t3d-cancel" style="padding:7px 16px;" data-i18n="btnCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-online-t3d-load" style="padding:7px 18px;" data-i18n="onlineTilesLoadBtn" disabled>Overlay Online Tiles</button>
+      </div>
+    </div>
+  </dialog>"""
+
 def generate_html(variant_cfg, sources, app_version=""):
     owner = variant_cfg["owner"]
     author_comment = variant_cfg["authorComment"]
@@ -177,6 +270,18 @@ def generate_html(variant_cfg, sources, app_version=""):
     app_name_json = json.dumps(app_name)
     app_version_json = json.dumps(app_version)
     version_suffix = f" | {app_version}" if app_version else ""
+    enable_online_t3d = bool(variant_cfg.get("enableOnlineTiles3d", False))
+    enable_online_t3d_js = "true" if enable_online_t3d else "false"
+    csp_connect_src = (
+        "'self' blob: data: http://127.0.0.1:* http://localhost:* https:"
+        if enable_online_t3d
+        else "'self' blob: data:"
+    )
+    online_menu_item_html = ONLINE_MENU_ITEM_HTML if enable_online_t3d else ""
+    online_attribution_html = ONLINE_ATTRIBUTION_HTML if enable_online_t3d else ""
+    online_modal_html = ONLINE_MODAL_HTML if enable_online_t3d else ""
+    online_js_code = sources.get("tiles3d_online_js", "") if enable_online_t3d else ""
+    online_script_html = f"\n  <script>\n{online_js_code}\n  </script>" if online_js_code else ""
 
     # Select navbar top logo based on configuration
     top_logo_file = variant_cfg.get("topLogo", "logo_ww_b64.txt")
@@ -246,6 +351,7 @@ def generate_html(variant_cfg, sources, app_version=""):
   <script>
     window.APP_NAME = {app_name_json};
     window.APP_VERSION = {app_version_json};
+    window.ENABLE_ONLINE_TILES3D = {enable_online_t3d_js};
     try {{
       var _savedTheme = localStorage.getItem('bimscope_theme');
       var _csMeta = document.querySelector('meta[name="color-scheme"]');
@@ -264,7 +370,7 @@ def generate_html(variant_cfg, sources, app_version=""):
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* https:; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; connect-src {csp_connect_src}; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
   <meta name="author" content="{owner}">
   <meta name="creator" content="{owner}">
   <meta name="version" content="{app_version}">
@@ -480,7 +586,7 @@ def generate_html(variant_cfg, sources, app_version=""):
             <div class="open-dropdown-item" id="menu-append-folder">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path><line x1="12" y1="11" x2="12" y2="17"></line><line x1="9" y1="14" x2="15" y2="14"></line></svg>
               <span data-i18n="appendFolder">Append Folder to Scene...</span>
-            </div>
+            </div>{online_menu_item_html}
           </div>
         </div>
         <button class="tool-btn icon-circle-btn" id="btn-top-shortcuts-hud" title="Keyboard Shortcuts (?)" data-i18n-title="shortcutsViewHudBtn" aria-label="Shortcuts">
@@ -636,7 +742,7 @@ def generate_html(variant_cfg, sources, app_version=""):
         <div id="sec-box-rot-tooltip" class="sec-box-rot-tooltip" style="display:none">0°</div>
         
         <!-- Viewport Watermark Logo (Bottom-Left) -->
-        <img class="viewport-watermark-logo" src="{logo_ww_b64}" alt="WW Logo" width="32" height="32" draggable="false">
+        <img class="viewport-watermark-logo" src="{logo_ww_b64}" alt="WW Logo" width="32" height="32" draggable="false">{online_attribution_html}
 
         <!-- Compass Orientation Gizmo (True 3D WebGL) -->
         <div id="compass-container" title="3D Compass: Click N/S/E/W/TOP or Drag to Orbit">
@@ -2003,7 +2109,7 @@ def generate_html(variant_cfg, sources, app_version=""):
         <span>{app_name} {app_version}</span>
       </div>
     </div>
-  </div>
+  </div>{online_modal_html}
 
   <!-- EMBEDDED JAVASCRIPT LIBS & APP CODE (100% OFFLINE) -->
   <script>
@@ -2060,7 +2166,7 @@ def generate_html(variant_cfg, sources, app_version=""):
   </script>
   <script>
 {tiles3d_manager_js}
-  </script>
+  </script>{online_script_html}
   <script>
 {ifc_parser_js}
   </script>

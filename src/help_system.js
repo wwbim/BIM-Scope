@@ -10,7 +10,7 @@
 class BIMHelpSystem {
   constructor(app) {
     this.app = app;
-    this.storageKey = 'bimscope_tour_completed';
+    this.storageKey = 'bimscope_tour_v2_completed';
     this.isTourActive = false;
     this.currentTourStep = 0;
     this.isHelpDialogOpen = false;
@@ -29,10 +29,11 @@ class BIMHelpSystem {
   getData(lang = null) {
     const l = lang || (window.I18N ? window.I18N.currentLang : 'zh');
     const appName = (typeof window !== 'undefined' && window.APP_NAME) ? window.APP_NAME : '3D BIM Viewer';
+    const hasOnlineTiles = Boolean(typeof window !== 'undefined' && window.ENABLE_ONLINE_TILES3D);
     if (l === 'en') {
       return {
         welcomeTitle: `Welcome to ${appName}`,
-        welcomeDesc: "Lightweight, ultra-fast 3D BIM & engineering model viewer. We have prepared an interactive guided tour to help you master 3D navigation and core features in 1 minute.",
+        welcomeDesc: "Standalone Web BIM, point cloud & reality mesh viewer running directly in your browser. Take a 1-minute interactive tour to master navigation, multi-format loading, and engineering tools.",
         welcomeStart: "Start Guided Tour",
         welcomeSkip: "Skip Tour",
         welcomeLangLabel: "Language:",
@@ -58,7 +59,8 @@ class BIMHelpSystem {
               "🖱️ <b>Right Mouse Drag</b>: Orbit / rotate camera around cursor surface pivot (Orbit)",
               "🖱️ <b>Shift + Right Drag</b>: Look around in place without moving camera position (Look Around, also supports Left + Right drag)",
               "🖱️ <b>Scroll Wheel</b>: Smooth zoom along cursor ray; scroll at close limit to pass through into interiors",
-              "🖱️ <b>Double-Click on Component</b>: Smoothly approach within 1m; double-click again to pass through behind it"
+              "🖱️ <b>Double-Click on Component</b>: Smoothly approach within 1m; double-click again to pass through behind it",
+              "📥 <b>Split Dropzone</b>: When a scene is loaded, drop files on the <b>top half</b> for a New Scene or <b>bottom half</b> to Append"
             ]
           },
           {
@@ -81,7 +83,7 @@ class BIMHelpSystem {
               "🧰 <b>Tools</b>: Open floating architectural tools (5-Mode Precision Measurement, 3-Axis Sectioning, Singapore Sun & Light)",
               "🌐 <b>Language & Theme</b>: Toggle English / Chinese localization and Dark / Light theme appearances directly in top navbar",
               "⚖️ <b>Compare</b>: Dual-model geometric difference analysis (Added/Deleted/Modified color-coded)",
-              "📂 <b>Open Model</b>: Load local IFC, GLB, FBX, OBJ architectural models directly"
+              "📂 <b>Open Model / Folder</b>: Load IFC, GLB/GLTF, FBX, DAE, OBJ, Potree point clouds, OGC 3D Tiles, and Bentley 3MX" + (hasOnlineTiles ? " — plus Online Google / Cesium 3D Tiles via the dropdown" : "")
             ]
           },
           {
@@ -100,10 +102,9 @@ class BIMHelpSystem {
             title: "Inspector & Properties Panel",
             desc: "Inspect element properties, customize visuals, and fine-tune material styles:",
             items: [
-              "⌨️ <b>Shortcuts Scheme</b>: One-click dual-button [ Single Key | Two Key ] toggle for instant switching between Standard and Revit hotkeys",
+              "🔄 <b>Selection Cycle & Shortcuts</b>: Toggle optional click-through Cycle Selection and switch between [ Single Key | Two Key ] hotkeys",
               "🎨 <b>Selection & Outlines</b>: Customize selection highlight color and silhouette edge intensity",
-              "📋 <b>Model Profile</b>: View IFC Psets, geometric dimensions, elevation levels, and quantities",
-              "🎛️ <b>Object Tuning</b>: Adjust surface color, opacity, and wireframe for selected elements",
+              "📋 <b>Model Profile & Tuning</b>: Inspect IFC Psets, adjust surface color/opacity, or tune Point Cloud (1M–10M) & 3D Tiles (Y/Z-Up, SVY21, SGeoid09) settings",
               "📊 <b>Data Export</b>: Copy summary or export full component properties to JSON"
             ]
           },
@@ -124,7 +125,13 @@ class BIMHelpSystem {
             title: "1. Quick Start & Mouse Controls",
             icon: "🚀",
             content: `
-              <p>BIM Scope runs 100% offline in your browser, delivering high-precision BIM visualization with zero cloud dependency.</p>
+              <p>${appName} runs directly in your browser with zero backend required — keeping local models, point clouds, and reality meshes in client memory${hasOnlineTiles ? ' (with optional user-key Online 3D Tiles)' : ''}.</p>
+              <h4>Multi-Format Loading & Split Dropzone:</h4>
+              <ul>
+                <li><b>Supported Formats</b>: IFC (2x3 / 4 / 4.3), GLB / GLTF, FBX, COLLADA (.dae), OBJ (.obj / .mtl), Potree point clouds, OGC 3D Tiles, and Bentley ContextCapture 3MX.</li>
+                <li><b>Split Drag & Drop</b>: When a scene is open, drop files/folders onto the <b>top half</b> to open as a New Scene, or onto the <b>bottom half</b> to Append & overlay.</li>
+                <li><b>Folder & Subfolder Textures</b>: Pick an entire folder to auto-match textures inside nested FBX/DAE/GLB subfolders, or stream 3MX / 3D Tiles / Potree octrees directly.</li>
+              </ul>
               <h4>Basic Mouse Controls:</h4>
               <ul>
                 <li><b>Right Mouse Drag</b>: Orbit camera around cursor surface pivot.</li>
@@ -173,9 +180,9 @@ class BIMHelpSystem {
             title: "3. Model Hierarchy & Component Tree",
             icon: "🌲",
             content: `
-              <p>The left sidebar offers three complementary perspectives to explore and filter building components:</p>
+              <p>The left sidebar offers three complementary perspectives to explore and filter building components, point clouds, and reality meshes:</p>
               <ul>
-                <li><b>Structures</b>: Shows spatial containment structure (Project → Site → Building → Storey → Components). Equipped with a virtual scrolling engine supporting 10,000+ elements at smooth 60+ FPS.</li>
+                <li><b>Structures</b>: Shows spatial containment structure (Project → Site → Building → Storey → Components) plus loaded Point Clouds and 3MX / 3D Tilesets with per-item visibility toggles. Equipped with a virtual scrolling engine supporting 10,000+ elements at smooth 60+ FPS.</li>
                 <li><b>Levels</b>: Grouped by elevation storeys. Perfect for vertical section inspection.</li>
                 <li><b>Elements</b>: Grouped by IFC building product types (IfcWall, IfcSlab, IfcWindow, etc.).</li>
                 <li><b>Live Filter Search</b>: Type in the search box to filter elements in real-time.</li>
@@ -191,13 +198,45 @@ class BIMHelpSystem {
             `
           },
           {
+            id: "pointcloud-3dtiles",
+            title: "4. Point Clouds & 3D Tiles (3MX / OGC)",
+            icon: "🗺️",
+            content: `
+              <p>Stream massive laser-scanned point clouds and photogrammetry reality meshes directly in the viewport:</p>
+              <h4>Potree Point Clouds:</h4>
+              <ul>
+                <li><b>4-Tier Point Budget</b>: Drag or click the <b>1M / 2M / 5M / 10M</b> tier bar in the Inspector to balance visual density and frame rate.</li>
+                <li><b>Color Modes & Sizing</b>: Switch between RGB, Elevation, Intensity, and Classification, and tune point size or opacity.</li>
+                <li><b>LAS / LAZ Support</b>: Dropping raw <code>.las</code> / <code>.laz</code> files opens a built-in guide for converting to Potree octree format.</li>
+              </ul>
+              <h4>3MX & OGC 3D Tiles:</h4>
+              <ul>
+                <li><b>Local Reality Meshes</b>: Load entire 3MX folders (with <code>metadata.xml</code> or standalone <code>.3mxb</code> tiles) or OGC 3D Tiles (<code>tileset.json</code> / <code>.b3dm</code> / <code>.cmpt</code> with Draco).</li>
+                <li><b>Coordinate & Height Alignment</b>: Toggle <b>Y-Up / Z-Up</b>, switch between <b>Local ENU</b> and <b>SVY21 (EPSG:3414)</b>, enable <b>Singapore SGeoid09</b> height correction, and fine-tune ΔX / ΔN / ΔRL / Heading.</li>
+                <li><b>LOD & Cache Controls</b>: Tune LOD Max SSE, Tile Cache Budget, and Opacity per tileset.</li>
+              </ul>
+              ${hasOnlineTiles ? `
+              <h4>Online 3D Tiles (Google Earth & Cesium ion):</h4>
+              <ul>
+                <li><b>User API Key / Token</b>: Open via the <b>Open</b> dropdown → <b>Online 3D Tiles</b> to overlay Google Photorealistic 3D Tiles or Cesium ion assets using your own credentials.</li>
+                <li><b>Singapore SVY21 Guard</b>: Requires an active Singapore SVY21 anchor in the scene; enables SGeoid09 correction by default and streams within a selectable <b>500m – 3km AOI radius</b>.</li>
+              </ul>` : ''}
+              <div class="help-links-group">
+                <span class="help-target-link" data-target="open-model">Open Model / Folder</span>
+                ${hasOnlineTiles ? '<span class="help-target-link" data-target="open-online-tiles3d">Online 3D Tiles</span>' : ''}
+                <span class="help-target-link" data-target="right-sidebar">Inspector Controls</span>
+              </div>
+            `
+          },
+          {
             id: "tools",
-            title: "4. Precision Measurement & Sectioning Tools",
+            title: "5. Precision Measurement & Sectioning Tools",
             icon: "✂️",
             content: `
               <p>Click the <b>Tools</b> button on the top right to open the floating architectural tools panel:</p>
-              <h4>CAD-Grade 3D Geometric Snapping Engine:</h4>
+              <h4>Context-Aware 3D Geometric Snapping Engine:</h4>
               <ul>
+                <li><b>Auto-Activation</b>: Snapping activates automatically when a measurement tool is enabled and stays in standby during normal navigation to keep browsing uncluttered.</li>
                 <li><b>Smart Feature Snapping</b>: Automatically detects and snaps to Endpoints (□), Midpoints (△), Circle Centers (⨁), and Nearest Points on Edges (⧗).</li>
                 <li><b>Double-Layer Occlusion Culling</b>: Back-facing normal screening + line-of-sight raycast occlusion testing, strictly preventing false snaps to hidden surfaces inside elements.</li>
               </ul>
@@ -213,7 +252,7 @@ class BIMHelpSystem {
               <ul>
                 <li><b>Section Plane</b>: Single plane clipping along X/Y/Z axes with 5° angle snapping, elevation slider, and one-click flip.</li>
                 <li><b>3-Axis Section Box</b>: Free 6-sided cubic slicing with WebGL double-pass Stencil Buffer solid capping (45° golden architectural hatching) and bold charcoal perimeter outlines.</li>
-                <li><b>Context Alignment</b>: Right-click any component in 3D viewport to instantly snap the section plane or section box to it.</li>
+                <li><b>Context Alignment</b>: Right-click in the 3D viewport and choose <b>Enable Section Box Here</b> (prioritizing selected elements if any, or framing the visible view) or align the Section Plane.</li>
               </ul>
               <div class="help-links-group">
                 <span class="help-target-link" data-target="tools-panel">Tools Floating Panel</span>
@@ -224,7 +263,7 @@ class BIMHelpSystem {
           },
           {
             id: "solar",
-            title: "5. Singapore Sun & Lighting Simulation",
+            title: "6. Singapore Sun & Lighting Simulation",
             icon: "☀️",
             content: `
               <p>Realistic astronomical sunlight and shadow simulation powered by the NOAA / PSA solar positioning algorithms:</p>
@@ -242,21 +281,23 @@ class BIMHelpSystem {
           },
           {
             id: "inspector",
-            title: "6. Inspector & Advanced Features",
+            title: "7. Inspector & Advanced Features",
             icon: "🔍",
             content: `
               <p>The right sidebar Inspector provides in-depth component data, visual style customization, and revision comparison:</p>
               <ul>
+                <li><b>Selection Cycle</b>: Optional toggle (off by default) above the Shortcuts switch; when enabled, repeated clicks at the same spot cycle through occluded elements along the sightline.</li>
                 <li><b>Shortcuts Scheme</b>: One-click dual-button <code>[ Single Key | Two Key ]</code> toggle in the Preferences card, with persistent memory.</li>
                 <li><b>Selection Visuals</b>: Pick your favorite selection highlight color (Cyan, Blue, Green, Amber, etc.) and configure component outline silhouette intensity.</li>
-                <li><b>Model Profile</b>: Click any 3D element to inspect its IFC GUID, entity type, dimensions (Length, Width, Height), material layers, and detailed Pset property sets.</li>
-                <li><b>Object Tuning</b>: Fine-tune selected component surface color, opacity, and wireframe overlays in real time.</li>
+                <li><b>Model Profile & Axis/Scale</b>: Click any 3D element to inspect its IFC GUID, entity type, dimensions, material layers, and Psets; adjust Y-Up / Z-Up or scale for mesh formats (FBX/DAE/GLB/OBJ).</li>
+                <li><b>Object Tuning & Animation</b>: Fine-tune selected component color, opacity, and wireframe in real time; DAE / FBX / GLTF animations include a floating playback bar.</li>
                 <li><b>Adaptive Tools Slide</b>: When the Inspector sidebar is collapsed, the Tools floating panel smoothly slides right to 52px, maximizing the 3D canvas while keeping the expand button accessible.</li>
                 <li><b>Model Comparison (Compare)</b>: Compare two IFC models. Added components highlight in Green, Deleted in Red, and Modified in Amber, with automatic geometric drift detection and ghosting.</li>
                 <li><b>Category Legend & Status Bar</b>: Bottom chips provide one-click category filtering and show real-time 3D cursor coordinates and 165 FPS metrics.</li>
               </ul>
               <div class="help-links-group">
                 <span class="help-target-link" data-target="right-sidebar">Inspector Panel</span>
+                <span class="help-target-link" data-target="cycle-pick-toggle">Selection Cycle Toggle</span>
                 <span class="help-target-link" data-target="shortcuts-toggle">Shortcuts Scheme Toggle</span>
                 <span class="help-target-link" data-target="inspector-profile">Component Profile</span>
                 <span class="help-target-link" data-target="inspector-tuning">Object Tuning</span>
@@ -268,7 +309,7 @@ class BIMHelpSystem {
           },
           {
             id: "shortcuts",
-            title: "7. Keyboard Shortcuts & Fast Navigation",
+            title: "8. Keyboard Shortcuts & Fast Navigation",
             icon: "⌨️",
             content: `
               <div class="help-mouse-nav-card">
@@ -315,7 +356,7 @@ class BIMHelpSystem {
     // Default Chinese
     return {
       welcomeTitle: `欢迎使用 ${appName}`,
-      welcomeDesc: "轻量、高精度、免安装的纯前端三维 BIM 与工程模型浏览器。我们为您准备了一分钟的新手互动导览，帮助您快速熟悉视口操作与核心功能。",
+      welcomeDesc: "独立运行于浏览器的三维 BIM、点云与实景三维模型查看器。我们为您准备了一分钟的互动引导，帮助您快速熟悉视口导航、多格式加载与核心工程工具。",
       welcomeStart: "开始新手引导",
       welcomeSkip: "跳过引导",
       welcomeLangLabel: "界面语言：",
@@ -341,7 +382,8 @@ class BIMHelpSystem {
             "🖱️ <b>按住鼠标右键拖拽</b>：围绕光标着手点轨道旋转模型 (Orbit)",
             "🖱️ <b>Shift + 右键拖拽</b>：相机位置不变，原地环顾四周视角 (Look Around，亦支持左右键同时拖拽)",
             "🖱️ <b>滚动鼠标滚轮</b>：平滑缩放；在靠近极限距离继续推轮可直接穿透物体进入室内",
-            "🖱️ <b>双击任意构件</b>：镜头平滑贴近至距该物件 1 米处；再次双击穿透该构件来到后方"
+            "🖱️ <b>双击任意构件</b>：镜头平滑贴近至距该物件 1 米处；再次双击穿透该构件来到后方",
+            "📥 <b>上下双区拖放</b>：已有模型时，拖入视口<b>上半区</b>以新场景打开，拖入<b>下半区</b>以追加合模"
           ]
         },
         {
@@ -364,7 +406,7 @@ class BIMHelpSystem {
             "🧰 <b>Tools 工具</b>：展开五大空间测量模式、三轴实体剖切与新加坡真实日照浮动工具箱",
             "🌐 <b>语言与主题切换</b>：顶栏一键无缝切换中英文与高对比深色/浅色工程外观",
             "⚖️ <b>Compare 模式</b>：双 IFC 模型版本几何差异分析（新增绿、删除红、修改黄）",
-            "📂 <b>Open Model</b>：直接打开并解析本地 IFC、GLB、FBX、OBJ 等格式工程模型"
+            "📂 <b>打开模型 / 文件夹</b>：支持 IFC、GLB/GLTF、FBX、DAE、OBJ、Potree 点云、OGC 3D Tiles 与 Bentley 3MX" + (hasOnlineTiles ? "；点击下拉箭头还可叠加在线 Google / Cesium 3D Tiles" : "")
           ]
         },
         {
@@ -383,10 +425,9 @@ class BIMHelpSystem {
           title: "右侧面板及多种信息显示",
           desc: "属性检查器、样式定制与构件外观微调：",
           items: [
-            "⌨️ <b>快捷键方案切换</b>：检查器顶端配备 [ Single Key | Two Key ] 双按钮一键互切标准单键与 Revit 双键模式",
+            "🔄 <b>穿透选择与快捷键</b>：支持开启可选穿透循环选择开关，并在 [ Single Key | Two Key ] 快捷键方案间一键互切",
             "🎨 <b>高亮与轮廓线</b>：自定义构件选中高亮颜色及外轮廓线 (Outline) 粗细强度",
-            "📋 <b>Model Profile</b>：选中构件后展示 IFC 属性集 (Psets)、空间尺寸、材料与工程量",
-            "🎛️ <b>构件微调 (Object Tuning)</b>：实时微调选中构件的材质颜色、透明度与网格线",
+            "📋 <b>属性与专项控制</b>：查看 IFC 属性集与构件微调，或调节 点云 (1M–10M) 与 3D Tiles / 3MX (Y/Z-Up、SVY21、SGeoid09) 参数",
             "📊 <b>数据导出</b>：支持一键复制摘要或导出构件属性 JSON 结构化数据"
           ]
         },
@@ -407,7 +448,13 @@ class BIMHelpSystem {
           title: "1. 快速入门与基本操作",
           icon: "🚀",
           content: `
-            <p>BIM Scope 采用纯浏览器本地离线运行机制，不上传任何模型数据至云端，提供高安全、高精度的三维工程可视化能力。</p>
+            <p>${appName} 直接运行在浏览器本地内存中，无需后端服务器即可呈现高精度三维工程场景${hasOnlineTiles ? '（并支持自备密钥叠加在线 3D Tiles）' : ''}。</p>
+            <h4>多格式加载与上下双区拖放：</h4>
+            <ul>
+              <li><b>支持格式</b>：IFC（2x3 / 4 / 4.3）、GLB / GLTF、FBX、COLLADA（.dae）、OBJ（.obj / .mtl）、Potree 点云、OGC 3D Tiles 与 Bentley ContextCapture 3MX。</li>
+              <li><b>上下双区拖放</b>：当前已有模型时，拖放到视口<b>上半区</b>将以新场景打开（清空现有内容），拖放到<b>下半区</b>则追加合模。</li>
+              <li><b>文件夹直选</b>：支持直接打开上级文件夹，自动匹配多级子目录内的 FBX / DAE / GLB 贴图，或流式加载 3MX / 3D Tiles / Potree 八叉树。</li>
+            </ul>
             <h4>常用鼠标手势：</h4>
             <ul>
               <li><b>鼠标右键拖拽</b>：围绕光标所指模型表面点轨道旋转。</li>
@@ -456,9 +503,9 @@ class BIMHelpSystem {
           title: "3. 模型层级与构件结构树",
           icon: "🌲",
           content: `
-            <p>左侧边栏提供三种维度的分类管理模式，配备极速虚拟滚动与快速过滤：</p>
+            <p>左侧边栏提供三种维度的分类管理模式，统一纳管 BIM 构件、点云与实景三维模型：</p>
             <ul>
-              <li><b>结构树 (Structures)</b>：按照空间包含体系（项目 → 场地 → 建筑 → 楼层 → 构件）组织。内置虚拟列表，承载万级构件无卡顿。</li>
+              <li><b>结构树 (Structures)</b>：按照空间包含体系（项目 → 场地 → 建筑 → 楼层 → 构件）组织，并同步列出已加载的点云与 3MX / 3D Tileset 支持独立显隐控制。内置虚拟列表，承载万级构件无卡顿。</li>
               <li><b>楼层视图 (Levels)</b>：按建筑标高与楼层划分，方便单独查看地下室、一层或屋面。</li>
               <li><b>类别视图 (Elements)</b>：按 IFC 实体标准（墙、柱、板、门、窗、幕墙等）分类聚合。</li>
               <li><b>快速搜索过滤</b>：在搜索栏输入构件名称、类别或 GUID 即时高亮过滤。</li>
@@ -474,13 +521,45 @@ class BIMHelpSystem {
           `
         },
         {
+          id: "pointcloud-3dtiles",
+          title: "4. 点云与 3D Tiles 实景三维",
+          icon: "🗺️",
+          content: `
+            <p>支持在浏览器中直接流式加载海量激光点云与倾斜摄影实景模型：</p>
+            <h4>Potree 点云：</h4>
+            <ul>
+              <li><b>四档点数预算</b>：检查器提供 <b>1M / 2M / 5M / 10M</b> 四档滑块（支持拖动与直接点击档位），灵活平衡清晰度与帧率。</li>
+              <li><b>着色与尺寸</b>：支持 RGB、高程 (Elevation)、强度 (Intensity) 与分类 (Classification) 着色，并可调节单点大小与不透明度。</li>
+              <li><b>LAS / LAZ 引导</b>：拖入原始 <code>.las</code> / <code>.laz</code> 文件时自动弹出 Potree 格式转换说明。</li>
+            </ul>
+            <h4>3MX 与 OGC 3D Tiles：</h4>
+            <ul>
+              <li><b>本地实景加载</b>：支持加载完整 3MX 文件夹（自动识别 <code>metadata.xml</code> 或独立 <code>.3mxb</code> 瓦片）及 OGC 3D Tiles（<code>tileset.json</code> / <code>.b3dm</code> / <code>.cmpt</code> 与 Draco 压缩）。</li>
+              <li><b>坐标与高程校准</b>：支持 <b>Y-Up / Z-Up</b> 轴向切换、<b>Local ENU</b> 与 <b>SVY21 (EPSG:3414)</b> 对齐模式、新加坡 <b>SGeoid09</b> 高程修正及 ΔX / ΔN / ΔRL / 航向微调。</li>
+              <li><b>LOD 与缓存管理</b>：可按瓦片集独立调节 LOD Max SSE 精细度、瓦片缓存上限（Tile Cache Budget）与模型不透明度。</li>
+            </ul>
+            ${hasOnlineTiles ? `
+            <h4>在线 3D Tiles 叠加（Google Earth & Cesium ion）：</h4>
+            <ul>
+              <li><b>自备密钥直连</b>：通过顶栏 <b>打开</b> 下拉菜单 → <b>在线 3D Tiles</b> 输入您自己的 Google Maps API Key 或 Cesium ion Token 叠加加载。</li>
+              <li><b>新加坡 SVY21 范围守卫</b>：需先在场景中加载新加坡 SVY21 地理参考模型，默认开启 SGeoid09 高程修正并支持 <b>500m – 3km AOI 半径</b> 流式加载。</li>
+            </ul>` : ''}
+            <div class="help-links-group">
+              <span class="help-target-link" data-target="open-model">打开模型 / 文件夹</span>
+              ${hasOnlineTiles ? '<span class="help-target-link" data-target="open-online-tiles3d">在线 3D Tiles</span>' : ''}
+              <span class="help-target-link" data-target="right-sidebar">右侧检查器</span>
+            </div>
+          `
+        },
+        {
           id: "tools",
-          title: "4. 空间高精度测量与三轴剖切盒",
+          title: "5. 空间高精度测量与三轴剖切盒",
           icon: "✂️",
           content: `
             <p>点击右上角 <b>Tools</b> 按钮展开浮动工具面板，集成 AutoCAD 级几何特征捕捉与全能空间量测能力：</p>
-            <h4>AutoCAD 级几何特征对象捕捉引擎：</h4>
+            <h4>场景自适应对象捕捉引擎：</h4>
             <ul>
+              <li><b>按需自动激活</b>：仅在开启测量等需要捕捉的工具时自动激活，平时浏览模型时保持待机，避免光标误吸干扰。</li>
               <li><b>智能特征吸附</b>：鼠标悬停时自动捕获端点（□ Endpoint）、中点（△ Midpoint）、圆心（⨁ Center）及边线上最近点（⧗ Nearest）。</li>
               <li><b>双层背面与遮挡剔除</b>：搭载反向三角面法线剔除与视线光线遮挡测试（<code>isPointOccluded</code>），杜绝吸附到构件内部或背面的隐藏点。</li>
             </ul>
@@ -496,7 +575,7 @@ class BIMHelpSystem {
             <ul>
               <li><b>单剖切面 (Section Plane)</b>：沿 X/Y/Z 轴平移剖切，支持 5° 旋转吸附手柄与一键翻转反向。</li>
               <li><b>三轴剖切盒 (Section Box)</b>：六面自由长方体切削，配备 WebGL 双通道 Stencil Buffer 实时实体斜线封口（45° 金色建筑剖面线，缩放不失真）与深黑外轮廓线圈。</li>
-              <li><b>右键快速剖切对齐</b>：视口构件右键菜单支持一键将剖切面或剖切盒贴合移动至所选构件。</li>
+              <li><b>右键快速剖切对齐</b>：3D 视口右键菜单提供 <b>在此启用剖切盒 (Enable Section Box Here)</b>（若有选中构件则优先包围所选构件，否则贴合当前可见视野）及剖切面快速定位。</li>
             </ul>
             <div class="help-links-group">
               <span class="help-target-link" data-target="tools-panel">Tools 浮动面板</span>
@@ -507,7 +586,7 @@ class BIMHelpSystem {
         },
         {
           id: "solar",
-          title: "5. 真实太阳与光照模拟",
+          title: "6. 真实太阳与光照模拟",
           icon: "☀️",
           content: `
             <p>基于严谨的 NOAA / PSA 天文太阳轨迹算法，模拟高真实感建筑采光与阴影过渡：</p>
@@ -525,21 +604,23 @@ class BIMHelpSystem {
         },
         {
           id: "inspector",
-          title: "6. 属性检查器与高级功能",
+          title: "7. 属性检查器与高级功能",
           icon: "🔍",
           content: `
             <p>右侧检查器提供详尽的构件工程属性、视觉效果定制与双版本几何对比：</p>
             <ul>
+              <li><b>穿透选择开关</b>：位于快捷键开关上方，默认关闭；开启后在同一点连续点击可沿视线方向逐层穿透切换遮挡构件。</li>
               <li><b>快捷键模式切换</b>：在偏好设置卡片顶端提供 <code>[ Single Key | Two Key ]</code> 双按钮一键互切，持久化保存。</li>
               <li><b>视觉表现定制</b>：自定义构件高亮选中色（青、蓝、绿、金等）及构件外边缘轮廓线 (Outline) 强度。</li>
-              <li><b>构件属性 (Model Profile)</b>：选中任意构件后，显示 IFC 全套 Pset 属性集、长宽厚尺寸、所处楼层及所属类别；未选中构件时显示项目总体概览。</li>
-              <li><b>构件微调 (Object Tuning)</b>：实时定制选中构件的表面漫反射颜色、透明度及线框显示。</li>
+              <li><b>构件属性与轴向缩放</b>：选中构件可查看 IFC 全套 Pset 属性集与尺寸；对于 FBX / DAE / GLB / OBJ 支持加载后切换 Y-Up / Z-Up 与单位缩放。</li>
+              <li><b>构件微调与动画控制</b>：实时定制选中构件的颜色、透明度及线框显示；加载含动画的 DAE / FBX / GLTF 模型时底部提供悬浮动画播放控制条。</li>
               <li><b>侧栏折叠与工具栏跟随滑动</b>：折叠右侧面板时，Tools 工具面板自动向右滑动至 52px 贴边，留出边距避免遮挡恢复按钮，最大化视口空间。</li>
               <li><b>双模型几何版本对比 (Compare)</b>：加载新旧两个版本的 IFC 模型，自动高亮新增构件（绿色）、删除构件（红色）与变更构件（黄色），并支持几何位移残影展示。</li>
               <li><b>底栏图例与状态监控</b>：底栏左侧构件胶囊支持一键切换显示或 Alt 独占隔离；右侧显示光标所指位置实时 3D 坐标与稳固的 165 FPS 性能指标。</li>
             </ul>
             <div class="help-links-group">
               <span class="help-target-link" data-target="right-sidebar">检查器面板</span>
+              <span class="help-target-link" data-target="cycle-pick-toggle">穿透选择开关</span>
               <span class="help-target-link" data-target="shortcuts-toggle">快捷键模式切换</span>
               <span class="help-target-link" data-target="inspector-profile">构件属性卡片</span>
               <span class="help-target-link" data-target="inspector-tuning">构件外观微调</span>
@@ -551,7 +632,7 @@ class BIMHelpSystem {
         },
         {
           id: "shortcuts",
-          title: "7. 键盘快捷键系统与极速导航",
+          title: "8. 键盘快捷键系统与极速导航",
           icon: "⌨️",
           content: `
             <div class="help-mouse-nav-card">
@@ -1577,10 +1658,13 @@ class BIMHelpSystem {
       case 'tab-elements':
         app.switchLeftTab('tab-elem-content');
         break;
+      case 'cycle-pick-toggle':
       case 'shortcuts-toggle':
         if (app.toggleInspectorCollapse && document.getElementById('right-sidebar') && document.getElementById('right-sidebar').classList.contains('collapsed')) {
           app.toggleInspectorCollapse(true);
         }
+        break;
+      case 'open-online-tiles3d':
         break;
       case 'shortcuts-hud':
         if (app.toggleShortcutsHud) {
@@ -1626,6 +1710,8 @@ class BIMHelpSystem {
         return document.getElementById('view-history-group');
       case 'open-model':
         return document.getElementById('btn-open-file');
+      case 'open-online-tiles3d':
+        return document.getElementById('open-file-group') || document.getElementById('btn-open-file');
       case 'demo-model':
         return document.getElementById('btn-load-demo');
       case 'lang-toggle':
@@ -1648,6 +1734,10 @@ class BIMHelpSystem {
       case 'tab-elements':
       case 'tree-search':
         return document.getElementById('left-sidebar');
+      case 'cycle-pick-toggle': {
+        const chk = document.getElementById('cycle-pick-toggle-chk');
+        return (chk && chk.closest('.pref-row')) || document.getElementById('right-sidebar');
+      }
       case 'shortcuts-toggle':
         return document.getElementById('shortcuts-mode-toggle-group') || document.querySelector('.shortcuts-mode-dual-btn') || document.getElementById('right-sidebar');
       case 'shortcuts-hud':

@@ -22,15 +22,25 @@ def load_config():
             return json.load(f)
     raise FileNotFoundError(f"Configuration file not found: {CONFIG_PATH}")
 
-def sync_directories(src_dir, dst_dir):
+def sync_directories(src_dir, dst_dir, exclude_files=None):
     """Recursively copies files from src_dir to dst_dir, updating newer/modified files."""
+    excluded = set(exclude_files or [])
     os.makedirs(dst_dir, exist_ok=True)
     count = 0
     for root, dirs, files in os.walk(src_dir):
         rel_path = os.path.relpath(root, src_dir)
         target_root = os.path.join(dst_dir, rel_path) if rel_path != "." else dst_dir
         os.makedirs(target_root, exist_ok=True)
+        for ex in excluded:
+            stale = os.path.join(target_root, ex)
+            if os.path.exists(stale):
+                try:
+                    os.remove(stale)
+                except Exception:
+                    pass
         for f in files:
+            if f in excluded:
+                continue
             src_file = os.path.join(root, f)
             dst_file = os.path.join(target_root, f)
             if not os.path.exists(dst_file) or os.path.getmtime(src_file) != os.path.getmtime(dst_file):
@@ -101,6 +111,9 @@ def generate_swbim_readme(src_readme_path, dst_readme_path):
 
         # Bullet lists: Chinese bullet starts with - **
         if line.strip().startswith('- **') and re.search(r'[\u4e00-\u9fff]', line):
+            continue
+        # Strip WWBIM-exclusive Online 3D Tiles bullets for offline SWBIM Scope
+        if 'Online 3D Tiles Overlay' in line or 'WWBIM Scope Exclusive' in line:
             continue
         if line.startswith('  **') and not re.search(r'[\u4e00-\u9fff]', line):
             out.append('- ' + line.strip())
@@ -319,9 +332,13 @@ def run_sync(do_push=False):
     os.makedirs(target_proj_dir, exist_ok=True)
     os.makedirs(target_deliv_dir, exist_ok=True)
 
-    # 1. Sync src/ and libs/ directories
+    # 1. Sync src/ and libs/ directories (exclude WWBIM-exclusive online 3D Tiles module)
     print("[1/4] Syncing source code & library directories...")
-    synced_src = sync_directories(os.path.join(BASE_DIR, "src"), os.path.join(target_proj_dir, "src"))
+    synced_src = sync_directories(
+        os.path.join(BASE_DIR, "src"),
+        os.path.join(target_proj_dir, "src"),
+        exclude_files={"tiles3d_online.js"}
+    )
     synced_libs = sync_directories(os.path.join(BASE_DIR, "libs"), os.path.join(target_proj_dir, "libs"))
     print(f"  - src/ synced ({synced_src} files updated)")
     print(f"  - libs/ synced ({synced_libs} files updated)")

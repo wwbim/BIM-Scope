@@ -40,6 +40,25 @@
     return idx >= 0 ? posixPath.slice(0, idx) : '';
   }
 
+  function isJsonTilesetUri(uri) {
+    if (!uri) return false;
+    return String(uri).split('?')[0].split('#')[0].toLowerCase().endsWith('.json');
+  }
+
+  function resolveProviderUri(provider, baseDir, relUri) {
+    if (provider && typeof provider.resolveUri === 'function') {
+      return provider.resolveUri(baseDir, relUri);
+    }
+    return joinPosixPath(baseDir, relUri);
+  }
+
+  function getProviderBaseDir(provider, uri) {
+    if (provider && typeof provider.getBaseDir === 'function') {
+      return provider.getBaseDir(uri);
+    }
+    return getDirName(normalizePosixPath(uri));
+  }
+
   function getMimeFromExt(pathStr) {
     const ext = (pathStr || '').split('.').pop().toLowerCase();
     if (ext === 'png') return 'image/png';
@@ -315,6 +334,9 @@
 
       // Streaming / Cache Budgets
       this.maxConcurrentLoads = 6;
+      this.maxOnlineConcurrentLoads = 10;
+      this.activeLocalLoads = 0;
+      this.activeOnlineLoads = 0;
       this.activeLoads = 0;
       this.loadQueue = [];
       this.maxCacheTiles = 360;
@@ -811,6 +833,254 @@
       }
     }
 
+    // --- Online 3D Tiles Support (Singapore SVY21 Guarded) ---
+    detectActiveSvy21Anchor() {
+      const Geo = global.BIMGeoTransform;
+      const app = this.app;
+      if (!Geo || !app) return { valid: false };
+
+      // 1. Check loaded BIM models
+      const models = (app.loadedModels && app.loadedModels.length > 0)
+        ? app.loadedModels
+        : (app.activeModel ? [app.activeModel] : []);
+      for (const m of models) {
+        if (!m) continue;
+        const info = (app.modelInfoMap && app.modelInfoMap.get(m)) || {};
+        const srcName = info.fileName || (m.userData && m.userData.fileName) || m.name || 'BIM Model';
+        const b = new THREE.Box3().setFromObject(m);
+        const c = !b.isEmpty() ? b.getCenter(new THREE.Vector3()) : new THREE.Vector3(0, 0, 0);
+
+        if (!b.isEmpty() && Geo.isPointInSvy21Range(c.x, -c.z)) {
+          const geo = Geo.svy21ToWgs84(c.x, -c.z);
+          const svy = Geo.wgs84ToSvy21(geo.latDeg, geo.lonDeg);
+          return {
+            valid: true,
+            easting: c.x,
+            northing: -c.z,
+            heightM: c.y,
+            latDeg: geo.latDeg,
+            lonDeg: geo.lonDeg,
+            convergenceRad: svy.convergenceRad,
+            placementMode: 'svy21',
+            sceneSiteAnchor: null,
+            anchorWorldPos: c.clone(),
+            sourceName: srcName
+          };
+        }
+
+        const gr = m.userData && m.userData.geoReference;
+        if (gr) {
+          if (gr.eastings != null && gr.northings != null && Geo.isPointInSvy21Range(gr.eastings, gr.northings)) {
+            const sg = Geo.computeSGeoid09(gr.eastings, gr.northings);
+            if (sg.inSingapore) {
+              const geo = Geo.svy21ToWgs84(gr.eastings, gr.northings);
+              const svy = Geo.wgs84ToSvy21(geo.latDeg, geo.lonDeg);
+              const h = Number(gr.orthogonalHeight != null ? gr.orthogonalHeight : gr.refElevation) || 0;
+              return {
+                valid: true,
+                easting: gr.eastings,
+                northing: gr.northings,
+                heightM: h,
+                latDeg: geo.latDeg,
+                lonDeg: geo.lonDeg,
+                convergenceRad: svy.convergenceRad,
+                placementMode: 'local_enu',
+                sceneSiteAnchor: { latDeg: geo.latDeg, lonDeg: geo.lonDeg, heightM: h },
+                anchorWorldPos: c.clone(),
+                sourceName: srcName
+              };
+            }
+          }
+          if (gr.refLatitude != null && gr.refLongitude != null) {
+            const sg = Geo.computeSGeoid09FromLatLon(gr.refLatitude, gr.refLongitude);
+            if (sg.inSingapore && Geo.isPointInSvy21Range(sg.easting, sg.northing)) {
+              const h = Number(gr.refElevation) || 0;
+              return {
+                valid: true,
+                easting: sg.easting,
+                northing: sg.northing,
+                heightM: h,
+                latDeg: gr.refLatitude,
+                lonDeg: gr.refLongitude,
+                convergenceRad: sg.convergenceRad || 0,
+                placementMode: 'local_enu',
+                sceneSiteAnchor: { latDeg: gr.refLatitude, lonDeg: gr.refLongitude, heightM: h },
+                anchorWorldPos: c.clone(),
+                sourceName: srcName
+              };
+            }
+          }
+        }
+      }
+
+      // 2. Check loaded point clouds
+      if (app.pointCloudManager && app.pointCloudManager.pointClouds) {
+        for (const pco of app.pointCloudManager.pointClouds) {
+          const box = app.pointCloudManager.getWorldBoundingBox(pco);
+          if (box && !box.isEmpty()) {
+            const c = box.getCenter(new THREE.Vector3());
+            if (Geo.isPointInSvy21Range(c.x, -c.z)) {
+              const geo = Geo.svy21ToWgs84(c.x, -c.z);
+              const svy = Geo.wgs84ToSvy21(geo.latDeg, geo.lonDeg);
+              return {
+                valid: true,
+                easting: c.x,
+                northing: -c.z,
+                heightM: c.y,
+                latDeg: geo.latDeg,
+                lonDeg: geo.lonDeg,
+                convergenceRad: svy.convergenceRad,
+                placementMode: 'svy21',
+                sceneSiteAnchor: null,
+                anchorWorldPos: c.clone(),
+                sourceName: pco.name || 'Point Cloud'
+              };
+            }
+          }
+        }
+      }
+
+      // 3. Check loaded local 3MX / 3D Tilesets
+      for (const ts of this.tilesets) {
+        if (!ts || ts.isOnline) continue;
+        if (ts.anchorSvy21 && Geo.isPointInSvy21Range(ts.anchorSvy21.easting, ts.anchorSvy21.northing)) {
+          const box = this.getWorldBoundingBox(ts);
+          const c = (box && !box.isEmpty())
+            ? box.getCenter(new THREE.Vector3())
+            : (ts.rootGroup ? ts.rootGroup.position.clone() : new THREE.Vector3());
+          const inWorldSvy = Geo.isPointInSvy21Range(c.x, -c.z);
+          const easting = inWorldSvy ? c.x : ts.anchorSvy21.easting;
+          const northing = inWorldSvy ? -c.z : ts.anchorSvy21.northing;
+          const heightM = ts.anchorGeodetic ? ts.anchorGeodetic.heightM : c.y;
+          const geo = Geo.svy21ToWgs84(easting, northing);
+          const svy = Geo.wgs84ToSvy21(geo.latDeg, geo.lonDeg);
+          return {
+            valid: true,
+            easting,
+            northing,
+            heightM,
+            latDeg: geo.latDeg,
+            lonDeg: geo.lonDeg,
+            convergenceRad: svy.convergenceRad,
+            placementMode: ts.placementMode || (inWorldSvy ? 'svy21' : 'local_enu'),
+            sceneSiteAnchor: ts.sceneSiteAnchor || (ts.placementMode === 'local_enu' ? { latDeg: geo.latDeg, lonDeg: geo.lonDeg, heightM } : null),
+            anchorWorldPos: c.clone(),
+            sourceName: ts.name || 'Local 3D Tiles'
+          };
+        }
+      }
+
+      return { valid: false };
+    }
+
+    _isGlobalTilesetRoot(rawRoot, centerMag) {
+      if (!rawRoot || !rawRoot.boundingVolume) return false;
+      const bv = rawRoot.boundingVolume;
+      if (Array.isArray(bv.region) && bv.region.length >= 4) {
+        const dLon = Math.abs((Number(bv.region[2]) || 0) - (Number(bv.region[0]) || 0));
+        const dLat = Math.abs((Number(bv.region[3]) || 0) - (Number(bv.region[1]) || 0));
+        if (dLon > 0.1 || dLat > 0.1) return true;
+      }
+      if (Array.isArray(bv.sphere) && bv.sphere.length >= 4) {
+        const r = Number(bv.sphere[3]) || 0;
+        if (r > 500000 || (centerMag < 6000000 && r > 50000)) return true;
+      }
+      if (Array.isArray(bv.box) && bv.box.length >= 12) {
+        const b = bv.box;
+        const rx = Math.hypot(Number(b[3]) || 0, Number(b[4]) || 0, Number(b[5]) || 0);
+        const ry = Math.hypot(Number(b[6]) || 0, Number(b[7]) || 0, Number(b[8]) || 0);
+        const rz = Math.hypot(Number(b[9]) || 0, Number(b[10]) || 0, Number(b[11]) || 0);
+        const r = Math.hypot(rx, ry, rz);
+        if (r > 500000 || (centerMag < 6000000 && r > 50000)) return true;
+      }
+      return false;
+    }
+
+    async loadFromOnlineProvider(provider, options = {}) {
+      const Geo = global.BIMGeoTransform;
+      if (!Geo) {
+        throw new Error('BIMGeoTransform engine not loaded');
+      }
+      const sceneAnchor = this.detectActiveSvy21Anchor();
+      if (!sceneAnchor.valid) {
+        throw new Error('NO_SVY21_SCENE');
+      }
+
+      const entryUri = options.entryUrl || (provider && provider.entryUrl) || 'tileset.json';
+      const displayName = options.displayName || 'Online 3D Tiles';
+
+      if (this.app && this.app.showToast) {
+        const msg = global.I18N ? global.I18N.t('tiles3dLoading') : 'Loading Online 3D Tiles...';
+        this.app.showToast(msg, 2500);
+      }
+
+      const rawJsonStr = await provider.readText(entryUri);
+      const tilesetJson = JSON.parse(rawJsonStr);
+      if (!tilesetJson || !tilesetJson.root) {
+        throw new Error('Invalid online tileset.json: missing root node');
+      }
+
+      const tileset = this._createTilesetInstance(tilesetJson, provider, displayName, entryUri, {
+        isOnline: true,
+        onlineSource: options.source || 'cesium',
+        cesiumAssetId: options.assetId || null,
+        attributions: Array.isArray(options.attributions) ? options.attributions : [],
+        aoiRadiusM: Number(options.aoiRadiusM) || 1000,
+        sceneAnchor
+      });
+
+      this.tilesets.push(tileset);
+      this.activeTileset = tileset;
+      this.isTilesetSelected = true;
+
+      if (this.app && this.app.scene) {
+        this.app.scene.add(tileset.rootGroup);
+      }
+      if (this.app && this.app.pointCloudManager) {
+        this.app.pointCloudManager.isPointCloudSelected = false;
+      }
+      if (this.app && typeof this.app.clearSelection === 'function') {
+        this.app.clearSelection(true);
+      }
+
+      await this._ensureRootLoaded(tileset);
+
+      if (this.app && typeof this.app.updateClippingBounds === 'function') {
+        this.app.updateClippingBounds(true);
+      }
+      if (this.app && typeof this.app.buildHierarchyTree === 'function') {
+        this.app.buildHierarchyTree();
+      }
+      if (this.app && typeof this.app.updateStats === 'function') {
+        this.app.updateStats();
+      }
+      if (this.app && typeof this.app.syncTreeSelection === 'function') {
+        this.app.syncTreeSelection();
+      }
+
+      this.renderInspectorCard();
+      if (this.app && typeof this.app.updateModelSubtitle === 'function') {
+        this.app.updateModelSubtitle();
+      }
+      if (this.app && this.app.onlineTiles3dController) {
+        this.app.onlineTiles3dController.updateAttributionBar();
+      }
+      if (this.app && this.app.showToast) {
+        const toastMsg = global.I18N
+          ? global.I18N.t('fileAppendedToast', { name: tileset.name })
+          : `Overlay "${tileset.name}" added to scene.`;
+        this.app.showToast(toastMsg, 3200);
+      }
+      if (this.app && typeof this.app.checkEmptySceneState === 'function') {
+        this.app.checkEmptySceneState();
+      }
+      if (this.app && this.app._wakeRender) {
+        this.app._wakeRender(3000);
+      }
+
+      return tileset;
+    }
+
     _create3mxTilesetInstance(provider, rootUris, meta, displayName) {
       const Geo = global.BIMGeoTransform;
       const id = `tiles3d_${this.nextId++}`;
@@ -866,6 +1136,8 @@
         userOffset: new THREE.Vector3(0, 0, 0),
         headingDeg: 0,
         maxSSE: 16,
+        maxCacheTiles: this.maxCacheTiles,
+        minLoadedDepth: Infinity,
         opacity: 1.0,
         visible: true,
         worldToRootLocal64: Geo.mat4Identity(),
@@ -960,7 +1232,7 @@
     }
 
     // --- Tileset Model & Coordinate Frame Setup ---
-    _createTilesetInstance(tilesetJson, provider, displayName, entryJsonName) {
+    _createTilesetInstance(tilesetJson, provider, displayName, entryJsonName, onlineConfig = null) {
       const Geo = global.BIMGeoTransform;
       const gltfUpAxis = (tilesetJson.asset && tilesetJson.asset.gltfUpAxis)
         ? String(tilesetJson.asset.gltfUpAxis).toUpperCase()
@@ -972,13 +1244,21 @@
       rootGroup.userData.is3DTileRoot = true;
       rootGroup.userData.tilesetId = id;
 
-      const entryDir = getDirName(normalizePosixPath(entryJsonName));
+      const entryDir = getProviderBaseDir(provider, entryJsonName);
+      const isOnline = Boolean(onlineConfig && onlineConfig.isOnline);
       const tileset = {
         id,
         name: displayName || '3D Tiles',
         provider,
         gltfUpAxis,
         version: (tilesetJson.asset && tilesetJson.asset.version) || '1.0',
+        isOnline,
+        isGlobalOnline: false,
+        onlineSource: isOnline ? (onlineConfig.onlineSource || 'cesium') : null,
+        cesiumAssetId: isOnline ? (onlineConfig.cesiumAssetId || null) : null,
+        attributions: isOnline && Array.isArray(onlineConfig.attributions) ? onlineConfig.attributions : [],
+        aoiRadiusM: isOnline ? (Number(onlineConfig.aoiRadiusM) || 1000) : null,
+        anchorWorldPos: null,
         rootGroup,
         rootNode: null,
         coordType: 'local', // 'ecef' | 'svy21_local' | 'local'
@@ -992,6 +1272,8 @@
         userOffset: new THREE.Vector3(0, 0, 0),
         headingDeg: 0,
         maxSSE: 16,
+        maxCacheTiles: this.maxCacheTiles,
+        minLoadedDepth: Infinity,
         opacity: 1.0,
         visible: true,
         worldToRootLocal64: Geo.mat4Identity(),
@@ -1011,8 +1293,17 @@
       const rootWorldCenter = this._getNodeRawWorldCenter64(tileset.rootNode);
       const centerMag = Math.hypot(rootWorldCenter[0], rootWorldCenter[1], rootWorldCenter[2]);
       const hasRegion = Boolean(tilesetJson.root.boundingVolume && tilesetJson.root.boundingVolume.region);
+      const isGlobalOnline = isOnline && this._isGlobalTilesetRoot(tilesetJson.root, centerMag);
+      tileset.isGlobalOnline = isGlobalOnline;
 
-      if (hasRegion || (centerMag >= 6200000 && centerMag <= 6600000)) {
+      if (isGlobalOnline && onlineConfig && onlineConfig.sceneAnchor) {
+        const sa = onlineConfig.sceneAnchor;
+        tileset.coordType = 'ecef';
+        tileset.anchorGeodetic = { latDeg: sa.latDeg, lonDeg: sa.lonDeg, heightM: sa.heightM };
+        tileset.anchorSvy21 = { easting: sa.easting, northing: sa.northing, convergenceRad: sa.convergenceRad || 0 };
+        tileset.sgeoid09 = Geo.computeSGeoid09(sa.easting, sa.northing);
+        tileset.availablePlacementModes = ['local_enu', 'svy21'];
+      } else if (hasRegion || (centerMag >= 6200000 && centerMag <= 6600000)) {
         tileset.coordType = 'ecef';
         const geo = Geo.ecefToGeodetic(rootWorldCenter[0], rootWorldCenter[1], rootWorldCenter[2]);
         tileset.anchorGeodetic = geo;
@@ -1038,8 +1329,27 @@
         tileset.availablePlacementModes = ['local_enu'];
       }
 
-      // Smart Auto-Alignment against existing scene assets
-      this._detectSmartAutoAlignment(tileset);
+      if (isOnline) {
+        const sa = onlineConfig.sceneAnchor;
+        const inSg = Boolean(
+          tileset.sgeoid09 &&
+          tileset.sgeoid09.inSingapore &&
+          tileset.anchorSvy21 &&
+          Geo.isPointInSvy21Range(tileset.anchorSvy21.easting, tileset.anchorSvy21.northing)
+        );
+        if (!inSg) {
+          throw new Error('OUTSIDE_SINGAPORE_SVY21');
+        }
+        tileset.placementMode = sa.placementMode === 'local_enu' ? 'local_enu' : 'svy21';
+        if (tileset.placementMode === 'local_enu') {
+          tileset.sceneSiteAnchor = sa.sceneSiteAnchor || tileset.anchorGeodetic;
+        }
+        tileset.sgeoid09Enabled = Boolean(tileset.coordType === 'ecef' && tileset.sgeoid09.inSingapore);
+        tileset.anchorWorldPos = sa.anchorWorldPos ? sa.anchorWorldPos.clone() : new THREE.Vector3();
+      } else {
+        // Smart Auto-Alignment against existing scene assets
+        this._detectSmartAutoAlignment(tileset);
+      }
       this._rebuildRebasedFrame(tileset);
 
       return tileset;
@@ -1218,16 +1528,17 @@
       if (Array.isArray(rawTile.contents)) {
         for (const c of rawTile.contents) {
           const u = c && (c.uri || c.url);
-          if (u) contentUris.push(joinPosixPath(baseDir, u));
+          if (u) contentUris.push(resolveProviderUri(tileset.provider, baseDir, u));
         }
       } else if (rawTile.content) {
         const u = rawTile.content.uri || rawTile.content.url;
-        if (u) contentUris.push(joinPosixPath(baseDir, u));
+        if (u) contentUris.push(resolveProviderUri(tileset.provider, baseDir, u));
       }
 
       const node = {
         id: `t_${tileset.stats.totalNodes++}`,
         parent,
+        depth: parent ? ((parent.depth || 0) + 1) : 0,
         refine,
         geometricError: typeof rawTile.geometricError === 'number' ? rawTile.geometricError : 0,
         boundingVolume: rawTile.boundingVolume || {},
@@ -1753,8 +2064,8 @@
         await this._loadTileNode(tileset, root);
         root.visible = true;
         if (root.group) root.group.visible = true;
-      } else if (root.children && root.children.length > 0) {
-        // Load first level children immediately so the tileset has visible bounds on initial frame
+      } else if (!tileset.isOnline && root.children && root.children.length > 0) {
+        // Load first level children immediately so local tileset has visible bounds on initial frame
         const promises = [];
         for (const ch of root.children.slice(0, 4)) {
           if (ch.contentUris.length > 0) promises.push(this._loadTileNode(tileset, ch));
@@ -1771,14 +2082,14 @@
       const myGen = (node._loadGen = (node._loadGen || 0) + 1);
       const isStaleLoad = () => node._loadGen !== myGen || !this.tilesets.includes(tileset);
       try {
-        if (node.contentUris.length === 1 && node.contentUris[0].toLowerCase().endsWith('.json')) {
+        if (node.contentUris.length === 1 && isJsonTilesetUri(node.contentUris[0])) {
           // External sub-tileset JSON
           const subUri = node.contentUris[0];
           const text = await tileset.provider.readText(subUri);
           if (isStaleLoad()) return;
           const subJson = JSON.parse(text);
           if (subJson && subJson.root) {
-            const subDir = getDirName(subUri);
+            const subDir = getProviderBaseDir(tileset.provider, subUri);
             const subRoot = this._buildTileNode(
               subJson.root,
               node,
@@ -1789,6 +2100,7 @@
             );
             this._updateSubtreeRebasedBounds(tileset, subRoot);
             node.children.push(subRoot);
+            node._isSubTilesetWrapper = true;
           }
           node.contentUris = [];
           node.state = 'empty';
@@ -1801,10 +2113,10 @@
         let rtcCenter = null;
         let usedUpAxis = global.BIMGeoTransform.mat4Identity();
         let triCount = 0;
+        const copyrightSet = new Set();
 
         for (const uri of node.contentUris) {
-          const lower = uri.toLowerCase();
-          if (lower.endsWith('.json')) {
+          if (isJsonTilesetUri(uri)) {
             const text = await tileset.provider.readText(uri);
             if (isStaleLoad()) {
               disposeObject3D(tileGroup);
@@ -1812,9 +2124,10 @@
             }
             const subJson = JSON.parse(text);
             if (subJson && subJson.root) {
-              const subRoot = this._buildTileNode(subJson.root, node, node.worldTransform64, node.refine, getDirName(uri), tileset);
+              const subRoot = this._buildTileNode(subJson.root, node, node.worldTransform64, node.refine, getProviderBaseDir(tileset.provider, uri), tileset);
               this._updateSubtreeRebasedBounds(tileset, subRoot);
               node.children.push(subRoot);
+              node._isSubTilesetWrapper = true;
             }
             continue;
           }
@@ -1834,6 +2147,9 @@
             if (decoded.rtcCenter && !rtcCenter) rtcCenter = decoded.rtcCenter;
             if (decoded.upAxisMat64) usedUpAxis = decoded.upAxisMat64;
             if (decoded.dracoUsed) tileset.stats.dracoUsed = true;
+            if (Array.isArray(decoded.copyrights)) {
+              for (const cp of decoded.copyrights) copyrightSet.add(cp);
+            }
             triCount += decoded.triangles || 0;
             tileGroup.add(decoded.scene);
           }
@@ -1847,6 +2163,7 @@
         node.rtcCenter = rtcCenter;
         node.upAxisMat64 = usedUpAxis;
         node.triangles = triCount;
+        node.copyrights = Array.from(copyrightSet);
 
         // Tag & configure meshes for GPU clipping, opacity & non-BIM isolation
         tileGroup.traverse((obj) => {
@@ -1867,6 +2184,10 @@
         node.group = tileGroup;
         node.state = 'loaded';
         node.lastUsedFrame = this.frameCounter;
+        const nodeDepth = node.depth || 0;
+        if (!Number.isFinite(tileset.minLoadedDepth) || nodeDepth < tileset.minLoadedDepth) {
+          tileset.minLoadedDepth = nodeDepth;
+        }
         tileset.rootGroup.add(tileGroup);
         this.loadedTileSet.add({ tileset, node });
         tileset.stats.loadedTiles++;
@@ -1926,6 +2247,7 @@
         let triangles = 0;
         let dracoUsed = false;
         let upAxisMat64 = this._getUpAxisMatrix64(tileset.gltfUpAxis);
+        const copyrightSet = new Set();
 
         for (let i = 0; i < tilesLen && offset + 12 <= buffer.byteLength; i++) {
           const innerLen = dv.getUint32(offset + 8, true);
@@ -1937,11 +2259,14 @@
             if (!rtcCenter && innerRes.rtcCenter) rtcCenter = innerRes.rtcCenter;
             if (innerRes.upAxisMat64) upAxisMat64 = innerRes.upAxisMat64;
             if (innerRes.dracoUsed) dracoUsed = true;
+            if (Array.isArray(innerRes.copyrights)) {
+              for (const cp of innerRes.copyrights) copyrightSet.add(cp);
+            }
             triangles += innerRes.triangles || 0;
           }
           offset += innerLen;
         }
-        return { scene: combined, rtcCenter, upAxisMat64, triangles, dracoUsed };
+        return { scene: combined, rtcCenter, upAxisMat64, triangles, dracoUsed, copyrights: Array.from(copyrightSet) };
       }
 
       // Direct GLB ('glTF') or JSON .gltf
@@ -1956,12 +2281,19 @@
 
       let cesiumRtcCenter = null;
       let dracoUsed = false;
+      let copyrights = [];
       let tempUrls = [];
       let resourceMap = null;
       let parseInput = buffer;
 
+      const extractCopyrights = (gltfJson) => {
+        const raw = gltfJson && gltfJson.asset && gltfJson.asset.copyright ? String(gltfJson.asset.copyright) : '';
+        if (!raw) return [];
+        return raw.split(';').map((s) => s.trim()).filter(Boolean);
+      };
+
       if (isGlb) {
-        // Inspect JSON chunk for CESIUM_RTC or KHR_draco_mesh_compression
+        // Inspect JSON chunk for CESIUM_RTC, copyright, or KHR_draco_mesh_compression
         if (bytes.length >= 20) {
           const dv = new DataView(buffer);
           const chunk0Len = dv.getUint32(12, true);
@@ -1973,6 +2305,7 @@
               if (gltfJson.extensions && gltfJson.extensions.CESIUM_RTC && Array.isArray(gltfJson.extensions.CESIUM_RTC.center)) {
                 cesiumRtcCenter = gltfJson.extensions.CESIUM_RTC.center.map(Number);
               }
+              copyrights = extractCopyrights(gltfJson);
               if (Array.isArray(gltfJson.extensionsRequired) && gltfJson.extensionsRequired.includes('KHR_draco_mesh_compression')) {
                 dracoUsed = true;
               } else if (Array.isArray(gltfJson.extensionsUsed) && gltfJson.extensionsUsed.includes('KHR_draco_mesh_compression')) {
@@ -1982,19 +2315,20 @@
           }
         }
       } else {
-        // Unpacked .gltf JSON: pre-resolve external .bin and image Blob URLs from local provider
+        // Unpacked .gltf JSON: pre-resolve external .bin and image Blob URLs from provider
         const text = new TextDecoder('utf-8').decode(bytes);
         const gltfJson = JSON.parse(text);
         if (gltfJson.extensions && gltfJson.extensions.CESIUM_RTC && Array.isArray(gltfJson.extensions.CESIUM_RTC.center)) {
           cesiumRtcCenter = gltfJson.extensions.CESIUM_RTC.center.map(Number);
         }
+        copyrights = extractCopyrights(gltfJson);
         if (
           (Array.isArray(gltfJson.extensionsUsed) && gltfJson.extensionsUsed.includes('KHR_draco_mesh_compression')) ||
           (Array.isArray(gltfJson.extensionsRequired) && gltfJson.extensionsRequired.includes('KHR_draco_mesh_compression'))
         ) {
           dracoUsed = true;
         }
-        const baseDir = getDirName(normalizePosixPath(uri));
+        const baseDir = getProviderBaseDir(tileset.provider, uri);
         resourceMap = new Map();
         const urisToFetch = new Set();
         for (const b of gltfJson.buffers || []) {
@@ -2005,7 +2339,7 @@
         }
         for (const rel of urisToFetch) {
           try {
-            const resPath = joinPosixPath(baseDir, rel);
+            const resPath = resolveProviderUri(tileset.provider, baseDir, rel);
             const resBuf = await tileset.provider.readArrayBuffer(resPath);
             const blobUrl = URL.createObjectURL(new Blob([resBuf], { type: getMimeFromExt(rel) }));
             tempUrls.push(blobUrl);
@@ -2053,7 +2387,8 @@
           rtcCenter: cesiumRtcCenter,
           upAxisMat64: this._getUpAxisMatrix64(tileset.gltfUpAxis),
           triangles,
-          dracoUsed
+          dracoUsed,
+          copyrights
         };
       } finally {
         for (const u of tempUrls) {
@@ -2097,20 +2432,51 @@
         }
       }
 
-      // Process download queue prioritized by highest SSE
-      if (this.loadQueue.length > 0 && this.activeLoads < this.maxConcurrentLoads) {
-        this.loadQueue.sort((a, b) => b.priority - a.priority);
-        while (this.activeLoads < this.maxConcurrentLoads && this.loadQueue.length > 0) {
-          const job = this.loadQueue.shift();
-          if (job.node.state !== 'unloaded') continue;
-          this.activeLoads++;
-          const loadPromise = job.tileset.format === '3mx'
-            ? this._load3mxFileNode(job.tileset, job.node, false)
-            : this._loadTileNode(job.tileset, job.node);
-          loadPromise.finally(() => {
-            this.activeLoads = Math.max(0, this.activeLoads - 1);
-            if (this.app && this.app._wakeRender) this.app._wakeRender(250);
-          });
+      // Process download queue partitioned by local vs online pools, prioritizing JSON sub-tilesets then highest SSE
+      if (this.loadQueue.length > 0) {
+        const localJobs = [];
+        const onlineJobs = [];
+        for (const job of this.loadQueue) {
+          if (job && job.tileset && job.tileset.isOnline) {
+            onlineJobs.push(job);
+          } else {
+            localJobs.push(job);
+          }
+        }
+        const sortJobs = (a, b) => ((b.isJson ? 1 : 0) - (a.isJson ? 1 : 0)) || (b.priority - a.priority);
+
+        if (localJobs.length > 0 && this.activeLocalLoads < this.maxConcurrentLoads) {
+          localJobs.sort(sortJobs);
+          while (this.activeLocalLoads < this.maxConcurrentLoads && localJobs.length > 0) {
+            const job = localJobs.shift();
+            if (!job || !job.node || job.node.state !== 'unloaded') continue;
+            this.activeLocalLoads++;
+            this.activeLoads = this.activeLocalLoads + this.activeOnlineLoads;
+            const loadPromise = job.tileset.format === '3mx'
+              ? this._load3mxFileNode(job.tileset, job.node, false)
+              : this._loadTileNode(job.tileset, job.node);
+            loadPromise.finally(() => {
+              this.activeLocalLoads = Math.max(0, this.activeLocalLoads - 1);
+              this.activeLoads = this.activeLocalLoads + this.activeOnlineLoads;
+              if (this.app && this.app._wakeRender) this.app._wakeRender(250);
+            });
+          }
+        }
+
+        if (onlineJobs.length > 0 && this.activeOnlineLoads < this.maxOnlineConcurrentLoads) {
+          onlineJobs.sort(sortJobs);
+          while (this.activeOnlineLoads < this.maxOnlineConcurrentLoads && onlineJobs.length > 0) {
+            const job = onlineJobs.shift();
+            if (!job || !job.node || job.node.state !== 'unloaded') continue;
+            this.activeOnlineLoads++;
+            this.activeLoads = this.activeLocalLoads + this.activeOnlineLoads;
+            const loadPromise = this._loadTileNode(job.tileset, job.node);
+            loadPromise.finally(() => {
+              this.activeOnlineLoads = Math.max(0, this.activeOnlineLoads - 1);
+              this.activeLoads = this.activeLocalLoads + this.activeOnlineLoads;
+              if (this.app && this.app._wakeRender) this.app._wakeRender(250);
+            });
+          }
         }
       }
 
@@ -2131,19 +2497,87 @@
           statsEl.textContent = `${s.visibleTiles} vis / ${s.loadedTiles} cached (${(s.triangles || 0).toLocaleString()} tris)${missingNote}`;
         }
       }
+
+      if (this.app && this.app.onlineTiles3dController && (visibilityChanged || (this.frameCounter % 15 === 0))) {
+        this.app.onlineTiles3dController.scheduleAttributionUpdate();
+      }
     }
 
-    _isChildReadyForReplace(ch) {
-      if (!ch) return true;
-      if (ch.state === 'unloaded' || ch.state === 'loading') return false;
-      if (ch.state === 'loaded') return true;
-      if (ch.state === 'empty') {
-        if (ch.is3mxContainer) {
-          return Boolean(ch.children && ch.children.length > 0);
+    _isNodeWithinOnlineBounds(tileset, worldSphere) {
+      if (!tileset || !tileset.isOnline || !worldSphere) return true;
+      const anchor = tileset.anchorWorldPos || tileset.rootGroup.position;
+      const aoiRadius = tileset.aoiRadiusM || 1000;
+      if (worldSphere.center.distanceTo(anchor) - worldSphere.radius > aoiRadius) {
+        return false;
+      }
+
+      if (worldSphere.radius < 50000) {
+        const r = worldSphere.radius;
+        let e, n;
+        if (tileset.placementMode === 'svy21') {
+          e = worldSphere.center.x;
+          n = -worldSphere.center.z;
+        } else {
+          const svy0 = tileset.anchorSvy21;
+          if (!svy0) return false;
+          e = svy0.easting + (worldSphere.center.x - anchor.x);
+          n = svy0.northing - (worldSphere.center.z - anchor.z);
         }
+        if (e + r < 1000.0 || e - r > 65000.0 || n + r < 15000.0 || n - r > 60000.0) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    _enqueueTileLoad(tileset, node, priority) {
+      if (!node || node.state !== 'unloaded') return;
+      const isJson = Boolean(
+        tileset &&
+        tileset.format !== '3mx' &&
+        node.contentUris &&
+        node.contentUris.length === 1 &&
+        isJsonTilesetUri(node.contentUris[0])
+      );
+      this.loadQueue.push({
+        tileset,
+        node,
+        priority: priority || 1,
+        isJson
+      });
+    }
+
+    _isSubtreeReadyForReplace(tileset, node, parentSphere, priority) {
+      if (!node) return true;
+      const nodeSphere = node.localSphere
+        ? node.localSphere.clone().applyMatrix4(tileset.rootGroup.matrixWorld)
+        : parentSphere;
+      if (!this._tmpFrustum.intersectsSphere(nodeSphere) || !this._isNodeWithinOnlineBounds(tileset, nodeSphere)) {
+        this._setSubtreeVisible(node, false);
         return true;
       }
-      return ch.state === 'missing' || ch.state === 'error';
+      if (node.state === 'loaded') return true;
+      if (node.state === 'unloaded') {
+        this._enqueueTileLoad(tileset, node, priority);
+        return false;
+      }
+      if (node.state === 'loading') return false;
+      if (node.state === 'missing' || node.state === 'error') return true;
+      if (node.state === 'empty') {
+        node.lastUsedFrame = this.frameCounter;
+        if (!node.children || node.children.length === 0) {
+          return !(node.is3mxContainer || node._isSubTilesetWrapper);
+        }
+        // Check all visible descendants recursively so sub-tileset JSONs and empty grouping nodes do not prematurely hide parent geometry
+        let allDescReady = true;
+        for (const gc of node.children) {
+          if (!this._isSubtreeReadyForReplace(tileset, gc, nodeSphere, priority)) {
+            allDescReady = false;
+          }
+        }
+        return allDescReady;
+      }
+      return true;
     }
 
     _traverseNode(tileset, node, sseDenom, viewportHeight, isOrtho) {
@@ -2157,7 +2591,7 @@
         sphere.set(tileset.rootGroup.position, 100);
       }
 
-      if (!this._tmpFrustum.intersectsSphere(sphere)) {
+      if (!this._tmpFrustum.intersectsSphere(sphere) || !this._isNodeWithinOnlineBounds(tileset, sphere)) {
         if (this._setSubtreeVisible(node, false)) changed = true;
         return changed;
       }
@@ -2191,30 +2625,29 @@
           : (node.geometricError * viewportHeight) / (dist * sseDenom);
         const baseSSE = tileset.maxSSE || 16;
         const effectiveSSE = node._wasRefined ? baseSSE * 0.80 : baseSSE;
-        wantsRefine = Boolean(node.children && node.children.length > 0 && sse > effectiveSSE);
+        wantsRefine = Boolean(
+          node.children &&
+          node.children.length > 0 &&
+          (node._isSubTilesetWrapper || node.state === 'empty' || sse > effectiveSSE)
+        );
       }
 
       if (wantsRefine) {
-        if (node.is3mxContainer) {
+        if (node.is3mxContainer || node._isSubTilesetWrapper) {
           node.lastUsedFrame = this.frameCounter;
         }
-        if (node.refine === 'ADD') {
+        if (node.refine === 'ADD' || node.state === 'empty') {
           node._wasRefined = true;
-          if (this._showNodeSelf(tileset, node, sse)) changed = true;
+          if (node.state !== 'empty' && this._showNodeSelf(tileset, node, sse)) changed = true;
           for (const ch of node.children) {
             if (this._traverseNode(tileset, ch, sseDenom, viewportHeight, isOrtho)) changed = true;
           }
         } else {
-          // REPLACE refinement: keep parent visible until all in-frustum children are ready
+          // REPLACE refinement: keep parent visible until all in-frustum & in-bounds descendant meshes are ready
           let allVisibleChildrenReady = true;
           for (const ch of node.children) {
-            const chSphere = ch.localSphere ? ch.localSphere.clone().applyMatrix4(tileset.rootGroup.matrixWorld) : sphere;
-            if (!this._tmpFrustum.intersectsSphere(chSphere)) continue;
-            if (!this._isChildReadyForReplace(ch)) {
+            if (!this._isSubtreeReadyForReplace(tileset, ch, sphere, sse + 10)) {
               allVisibleChildrenReady = false;
-              if (ch.state === 'unloaded') {
-                this.loadQueue.push({ tileset, node: ch, priority: sse + 10 });
-              }
             }
           }
 
@@ -2226,7 +2659,7 @@
               if (this._traverseNode(tileset, ch, sseDenom, viewportHeight, isOrtho)) changed = true;
             }
           } else {
-            // Hold parent while visible children finish streaming
+            // Hold parent while visible children (including sub-tilesets & empty containers) finish streaming
             if (this._showNodeSelf(tileset, node, sse + 50)) changed = true;
             for (const ch of node.children) {
               if (this._setSubtreeVisible(ch, false)) changed = true;
@@ -2243,7 +2676,7 @@
         } else if (node.children && node.children.length > 0 && this._isSubtreeAnyVisible(node)) {
           // If coarsening back to an unloaded parent (e.g. after LRU eviction), hold visible children until parent reloads
           if (node.state === 'unloaded') {
-            this.loadQueue.push({ tileset, node, priority: (sse || 1) + 60 });
+            this._enqueueTileLoad(tileset, node, (sse || 1) + 60);
           }
           for (const ch of node.children) {
             if (this._traverseNode(tileset, ch, sseDenom, viewportHeight, isOrtho)) changed = true;
@@ -2263,7 +2696,7 @@
     _showNodeSelf(tileset, node, priority) {
       node.lastUsedFrame = this.frameCounter;
       if (node.state === 'unloaded') {
-        this.loadQueue.push({ tileset, node, priority: priority || 1 });
+        this._enqueueTileLoad(tileset, node, priority || 1);
         return false;
       }
       if (node.state === 'loaded' && node.group) {
@@ -2341,8 +2774,12 @@
       } else {
         node.is3mxContainer = false;
         if (node.contentUris && node.contentUris.length > 0) {
-          node.is3mxFileNode = tileset && tileset.format === '3mx';
-          node.refine = 'REPLACE';
+          if (tileset && tileset.format === '3mx') {
+            node.is3mxFileNode = true;
+            node.refine = 'REPLACE';
+          } else {
+            node.is3mxFileNode = false;
+          }
           node.state = 'unloaded';
         } else {
           node.state = 'empty';
@@ -2351,51 +2788,95 @@
     }
 
     _runLruEviction() {
-      if (this.loadedTileSet.size <= this.maxCacheTiles) return;
-      const candidates = [];
+      if (this.loadedTileSet.size === 0) return;
+      const byTileset = new Map();
       for (const entry of this.loadedTileSet) {
-        const { tileset, node } = entry;
-        // Protect coarse 3MX anchor tiles (depth <= 3) so zooming out never hits evicted parents
-        if (tileset && tileset.format === '3mx' && (node.depth || 0) <= 3) {
-          continue;
+        if (!entry || !entry.tileset || !entry.node) continue;
+        let list = byTileset.get(entry.tileset);
+        if (!list) {
+          list = [];
+          byTileset.set(entry.tileset, list);
         }
-        if (this._isSubtreeAnyVisible(node)) {
-          continue;
-        }
-        if (node.parent && node.parent._wasRefined && !node.parent.visible) {
-          continue;
-        }
-        if (node.lastUsedFrame < this.frameCounter - 180) {
-          candidates.push(entry);
-        }
+        list.push(entry);
       }
-      candidates.sort((a, b) => a.node.lastUsedFrame - b.node.lastUsedFrame);
 
-      while (this.loadedTileSet.size > this.maxCacheTiles && candidates.length > 0) {
-        const victim = candidates.shift();
-        if (!this.loadedTileSet.has(victim)) continue;
-        const { tileset, node } = victim;
-        this._disposeSubtreeResources(tileset, node);
+      for (const [tileset, entries] of byTileset.entries()) {
+        const budget = (tileset && tileset.maxCacheTiles) || this.maxCacheTiles || 360;
+        if (entries.length <= budget) continue;
+        const graceFrames = (tileset && tileset.isOnline) ? 600 : 180;
+        const candidates = [];
+
+        for (const entry of entries) {
+          const { node } = entry;
+          // Protect coarse anchor tiles so zooming out or panning back does not re-download over network/disk
+          if (tileset.format === '3mx') {
+            if ((node.depth || 0) <= 3) continue;
+          } else if (Number.isFinite(tileset.minLoadedDepth) && (node.depth || 0) <= tileset.minLoadedDepth + 2) {
+            continue;
+          }
+          if (this._isSubtreeAnyVisible(node)) {
+            continue;
+          }
+          if (node.parent && node.parent._wasRefined && !node.parent.visible) {
+            continue;
+          }
+          if (node.lastUsedFrame < this.frameCounter - graceFrames) {
+            candidates.push(entry);
+          }
+        }
+        candidates.sort((a, b) => a.node.lastUsedFrame - b.node.lastUsedFrame);
+
+        const countTilesetLoaded = () => {
+          let n = 0;
+          for (const e of this.loadedTileSet) {
+            if (e.tileset === tileset) n++;
+          }
+          return n;
+        };
+
+        while (countTilesetLoaded() > budget && candidates.length > 0) {
+          const victim = candidates.shift();
+          if (!this.loadedTileSet.has(victim)) continue;
+          this._disposeSubtreeResources(tileset, victim.node);
+        }
       }
     }
 
     // --- Material, Clipping & Visibility ---
+    _getTilesetTransparentRenderOrder(tileset) {
+      const idx = Math.max(0, this.tilesets.indexOf(tileset));
+      if (tileset && tileset.isOnline) {
+        return Math.min(-11, -20 + idx);
+      }
+      return Math.min(-1, -10 + idx);
+    }
+
     _applyMaterialSettingsToMesh(mesh, tileset) {
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const opacity = tileset.opacity !== undefined ? tileset.opacity : 1.0;
+      const isTranslucent = opacity < 0.999;
 
+      let anyTransparent = false;
       for (const mat of mats) {
         if (!mat) continue;
         if (mat.userData._origTransparent === undefined) {
           mat.userData._origTransparent = Boolean(mat.transparent);
           mat.userData._origOpacity = mat.opacity !== undefined ? mat.opacity : 1.0;
+          mat.userData._origDepthWrite = mat.depthWrite !== undefined ? Boolean(mat.depthWrite) : true;
         }
         const effectiveOpacity = mat.userData._origOpacity * opacity;
+        const shouldBeTransparent = mat.userData._origTransparent || isTranslucent;
         mat.opacity = effectiveOpacity;
-        mat.transparent = mat.userData._origTransparent || opacity < 0.999;
+        mat.transparent = shouldBeTransparent;
+        mat.depthWrite = isTranslucent ? false : mat.userData._origDepthWrite;
         mat.clippingPlanes = this.activeClippingPlanes;
         mat.clipShadows = true;
         mat.needsUpdate = true;
+        if (shouldBeTransparent) anyTransparent = true;
+      }
+
+      if (mesh) {
+        mesh.renderOrder = anyTransparent ? this._getTilesetTransparentRenderOrder(tileset) : 0;
       }
     }
 
@@ -2434,7 +2915,50 @@
       if (this.app && typeof this.app.updateClippingBounds === 'function') {
         this.app.updateClippingBounds(true);
       }
+      if (this.app && this.app.onlineTiles3dController) {
+        this.app.onlineTiles3dController.updateAttributionBar();
+      }
       if (this.app && this.app._wakeRender) this.app._wakeRender(200);
+    }
+
+    getVisibleAttributions() {
+      let hasOnline = false;
+      let hasGoogle = false;
+      const items = new Set();
+
+      const stripHtml = (html) => {
+        if (!html) return '';
+        const div = document.createElement('div');
+        div.innerHTML = String(html);
+        return (div.textContent || div.innerText || '').trim();
+      };
+
+      const collectCopyrights = (node) => {
+        if (!node) return;
+        if (node.visible && Array.isArray(node.copyrights)) {
+          for (const cp of node.copyrights) {
+            if (cp) items.add(cp);
+          }
+        }
+        if (node.children) {
+          for (const ch of node.children) collectCopyrights(ch);
+        }
+      };
+
+      for (const ts of this.tilesets) {
+        if (!ts || !ts.isOnline || ts.visible === false) continue;
+        hasOnline = true;
+        if (ts.onlineSource === 'google') hasGoogle = true;
+        if (Array.isArray(ts.attributions)) {
+          for (const a of ts.attributions) {
+            const txt = typeof a === 'string' ? a : stripHtml(a && (a.html || a.text));
+            if (txt) items.add(txt);
+          }
+        }
+        collectCopyrights(ts.rootNode);
+      }
+
+      return { hasOnline, hasGoogle, items: Array.from(items) };
     }
 
     // --- Bounding Box, Camera Framing & Raycast ---
@@ -2580,6 +3104,9 @@
       const idx = this.tilesets.indexOf(tileset);
       if (idx < 0) return;
 
+      if (tileset.provider && typeof tileset.provider.abortAll === 'function') {
+        try { tileset.provider.abortAll(); } catch (e) {}
+      }
       for (const entry of Array.from(this.loadedTileSet)) {
         if (entry.tileset === tileset) {
           this.loadedTileSet.delete(entry);
@@ -2590,6 +3117,9 @@
         disposeObject3D(tileset.rootGroup);
       }
       this.tilesets.splice(idx, 1);
+      for (const remTs of this.tilesets) {
+        if (remTs && remTs.opacity < 0.999) this.applyOpacity(remTs);
+      }
 
       if (this.activeTileset === tileset) {
         this.activeTileset = this.tilesets[0] || null;
@@ -2603,12 +3133,16 @@
       if (this.app && typeof this.app.buildHierarchyTree === 'function') this.app.buildHierarchyTree();
       if (this.app && typeof this.app.updateStats === 'function') this.app.updateStats();
       if (this.app && typeof this.app.updateModelSubtitle === 'function') this.app.updateModelSubtitle();
+      if (this.app && this.app.onlineTiles3dController) this.app.onlineTiles3dController.updateAttributionBar();
       if (this.app && typeof this.app.checkEmptySceneState === 'function') this.app.checkEmptySceneState();
       if (this.app && this.app._wakeRender) this.app._wakeRender(200);
     }
 
     clearTilesets() {
       for (const ts of this.tilesets) {
+        if (ts.provider && typeof ts.provider.abortAll === 'function') {
+          try { ts.provider.abortAll(); } catch (e) {}
+        }
         if (ts.rootGroup) {
           if (ts.rootGroup.parent) ts.rootGroup.parent.remove(ts.rootGroup);
           disposeObject3D(ts.rootGroup);
@@ -2621,6 +3155,7 @@
       this.loadedTileSet.clear();
       const card = document.getElementById('tiles3d-inspector-card');
       if (card) card.remove();
+      if (this.app && this.app.onlineTiles3dController) this.app.onlineTiles3dController.updateAttributionBar();
     }
 
     renderInspectorCard() {
@@ -2723,14 +3258,34 @@
         ? ` · ${ts.stats.totalRootTiles - ts.stats.missingRootTiles}/${ts.stats.totalRootTiles} tiles`
         : '';
 
-      const cacheSliderHtml = is3mx
+      const onlineBadge = ts.isOnline
+        ? (ts.onlineSource === 'google' ? 'Google 3D' : `Cesium #${ts.cesiumAssetId || ''}`)
+        : (is3mx ? `3MX v${ts.version}` : `v${ts.version}`);
+
+      const aoiRadiusHtml = ts.isOnline
+        ? `
+          <div class="tiles3d-control-block">
+            <div class="tiles3d-label">${isZh ? '加载范围半径 (AOI)' : 'AOI Streaming Radius'}</div>
+            <div class="segmented-control" id="t3d-aoi-group" style="width:100%;">
+              ${[500, 1000, 2000, 3000].map((r) => `
+                <button type="button" class="segment-btn ${ts.aoiRadiusM === r ? 'active' : ''}" data-aoi="${r}" style="flex:1;">
+                  ${r >= 1000 ? `${r / 1000} km` : `${r} m`}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `
+        : '';
+
+      const cacheBudget = ts.maxCacheTiles || this.maxCacheTiles || 360;
+      const cacheSliderHtml = (is3mx || ts.isOnline)
         ? `
           <div class="tiles3d-control-block">
             <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;">
               <span>${isZh ? '瓦片缓存上限 (Cache)' : 'Tile Cache Budget'}</span>
-              <span id="t3d-val-cache" class="tiles3d-mono" style="color:var(--accent);font-weight:700;">${this.maxCacheTiles}</span>
+              <span id="t3d-val-cache" class="tiles3d-mono" style="color:var(--accent);font-weight:700;">${cacheBudget}</span>
             </div>
-            <input type="range" id="t3d-slider-cache" class="tiles3d-range" min="100" max="600" step="20" value="${this.maxCacheTiles}">
+            <input type="range" id="t3d-slider-cache" class="tiles3d-range" min="100" max="600" step="20" value="${cacheBudget}">
           </div>
         `
         : '';
@@ -2743,7 +3298,7 @@
               ${is3mx ? (isZh ? '3MX 实景模型' : '3MX Mesh Pyramid') : (isZh ? '3D Tiles 实景模型' : '3D Tiles Properties')}
             </span>
           </div>
-          <span class="tiles3d-badge">${is3mx ? `3MX v${ts.version}` : `v${ts.version}`}</span>
+          <span class="tiles3d-badge">${onlineBadge}</span>
         </div>
 
         <div style="font-size:12px;font-weight:600;color:var(--text-bright);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${ts.name}">
@@ -2775,6 +3330,7 @@
         </div>
 
         ${upAxisSwitchHtml}
+        ${aoiRadiusHtml}
         ${coordSwitchHtml}
         ${sgeoidControlHtml}
 
@@ -2826,13 +3382,14 @@
       const sliderCache = card.querySelector('#t3d-slider-cache');
       const valCache = card.querySelector('#t3d-val-cache');
       if (sliderCache) {
+        const curCache = ts.maxCacheTiles || this.maxCacheTiles || 360;
         sliderCache.addEventListener('input', (e) => {
-          this.maxCacheTiles = parseInt(e.target.value, 10) || 360;
-          if (valCache) valCache.textContent = String(this.maxCacheTiles);
-          e.target.style.setProperty('--progress', `${((this.maxCacheTiles - 100) / 500) * 100}%`);
+          ts.maxCacheTiles = parseInt(e.target.value, 10) || 360;
+          if (valCache) valCache.textContent = String(ts.maxCacheTiles);
+          e.target.style.setProperty('--progress', `${((ts.maxCacheTiles - 100) / 500) * 100}%`);
           if (this.app._wakeRender) this.app._wakeRender(250);
         });
-        sliderCache.style.setProperty('--progress', `${((this.maxCacheTiles - 100) / 500) * 100}%`);
+        sliderCache.style.setProperty('--progress', `${((curCache - 100) / 500) * 100}%`);
       }
       const btnZoom = card.querySelector('#btn-t3d-zoom-fit');
       if (btnZoom) btnZoom.addEventListener('click', () => this.fitTilesetView(ts, false));
@@ -2861,6 +3418,16 @@
       };
       if (btnEnu) btnEnu.addEventListener('click', () => setMode('local_enu'));
       if (btnSvy) btnSvy.addEventListener('click', () => setMode('svy21'));
+
+      card.querySelectorAll('#t3d-aoi-group [data-aoi]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = parseInt(btn.getAttribute('data-aoi'), 10);
+          if (!Number.isFinite(r) || ts.aoiRadiusM === r) return;
+          ts.aoiRadiusM = r;
+          this.renderInspectorCard();
+          if (this.app._wakeRender) this.app._wakeRender(500);
+        });
+      });
 
       const chkGeoid = card.querySelector('#t3d-sgeoid09-chk');
       if (chkGeoid) {
