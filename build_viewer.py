@@ -1,11 +1,7 @@
 # -*- coding: utf-8 -*-
 r"""
-Build script to compile everything into a single-file, 100% offline HTML viewer.
+Build script to compile everything into a single-file standalone HTML viewer.
 Author: WWBIM
-Supports editions:
-  --variant=A: WWBIM Scope (Owner: WWBIM, Logo: WW logo, Folder: BIM Scope)
-  --variant=B: SWBIM Scope (Owner: Samwoh Corporation, Wang Wei, Logo: Samwoh logo, Folder: SWBIM Scope)
-  --variant=all: Builds both variants
 """
 import os
 import sys
@@ -28,37 +24,9 @@ DEFAULT_CONFIG = {
             "authorComment": "Author: WWBIM | WWBIM Scope 3D Viewer",
             "topLogo": "logo_ww_b64.txt",
             "outputHtml": "WWBIMScope.html",
-            "projectDir": r"H:\我的云端硬盘\Software Develop\BIM Scope\Project",
-            "deliverablesDir": r"H:\我的云端硬盘\Software Develop\BIM Scope\Deliverables",
+            "projectDir": BASE_DIR,
+            "deliverablesDir": os.path.abspath(os.path.join(BASE_DIR, "..", "Deliverables")),
             "enableOnlineTiles3d": True
-        },
-        "B": {
-            "key": "B",
-            "appName": "SWBIM Scope",
-            "htmlTitle": "SWBIM Scope - 3D BIM Viewer",
-            "owner": "Samwoh Corporation, Wang Wei",
-            "authorComment": "Author: Samwoh Corporation, Wang Wei | SWBIM Scope 3D Viewer",
-            "topLogo": "icon_red_b64.txt",
-            "outputHtml": "SWBIMScope.html",
-            "projectDir": r"H:\我的云端硬盘\Software Develop\SWBIM Scope\Project",
-            "deliverablesDir": r"H:\我的云端硬盘\Software Develop\SWBIM Scope\Deliverables",
-            "enableOnlineTiles3d": False,
-            "brandAccent": "#c01825",
-            "brandAccentHover": "#d82635",
-            "brandAccentGlow": "rgba(192, 24, 37, 0.22)",
-            "brandAccentLight": "#9e111d",
-            "brandAccentLightHover": "#7f0a14",
-            "brandAccentLightGlow": "rgba(158, 17, 29, 0.18)",
-            "brandPrimary": "#501F2F",
-            "brandPrimaryHover": "#68293e",
-            "brandPrimaryLight": "#501F2F",
-            "brandPrimaryLightHover": "#68293e",
-            "brandTabActiveBorderDark": "rgba(192, 24, 37, 0.45)",
-            "brandTabActiveBorderLight": "rgba(158, 17, 29, 0.65)",
-            "modelInfoBannerBgDark": "#1c2638",
-            "modelInfoBannerBorderDark": "#28374e",
-            "modelInfoBannerBgLight": "#eaeff5",
-            "modelInfoBannerBorderLight": "#cbd5e1"
         }
     }
 }
@@ -141,12 +109,11 @@ def load_sources(base_dir=BASE_DIR):
     with open(os.path.join(src_dir, "app.js"), "r", encoding="utf-8") as f:
         app_js = f.read()
 
-    with open(os.path.join(src_dir, "icon_red_b64.txt"), "r", encoding="utf-8") as f:
-        icon_red_b64 = f.read().strip()
     with open(os.path.join(src_dir, "logo_ww_b64.txt"), "r", encoding="utf-8") as f:
         logo_ww_b64 = f.read().strip()
 
     return {
+        "src_dir": src_dir,
         "three_js": three_js,
         "orbit_controls_js": orbit_controls_js,
         "gltf_loader_js": gltf_loader_js,
@@ -173,7 +140,6 @@ def load_sources(base_dir=BASE_DIR):
         "demo_model_js": demo_model_js,
         "help_system_js": help_system_js,
         "app_js": app_js,
-        "icon_red_b64": icon_red_b64,
         "logo_ww_b64": logo_ww_b64,
     }
 
@@ -285,8 +251,10 @@ def generate_html(variant_cfg, sources, app_version=""):
 
     # Select navbar top logo based on configuration
     top_logo_file = variant_cfg.get("topLogo", "logo_ww_b64.txt")
-    if "icon_red" in top_logo_file:
-        top_logo_b64 = sources["icon_red_b64"]
+    top_logo_path = os.path.join(sources.get("src_dir", SRC_DIR), top_logo_file)
+    if top_logo_file != "logo_ww_b64.txt" and os.path.exists(top_logo_path):
+        with open(top_logo_path, "r", encoding="utf-8") as f:
+            top_logo_b64 = f.read().strip()
     else:
         top_logo_b64 = sources["logo_ww_b64"]
 
@@ -2272,17 +2240,19 @@ def build_variant(variant_key, cfg=None, custom_project_dir=None, custom_deliver
         if not os.path.exists(asset_src):
             asset_src = os.path.join(BASE_DIR, asset_name)
         if os.path.exists(asset_src):
-            if asset_name == "sw.js" and variant_key == "B":
+            if asset_name == "sw.js" and variant_key != "A":
+                app_name = v_info.get("appName", "BIM Viewer")
+                slug = app_name.lower().replace(" ", "")
                 with open(asset_src, "r", encoding="utf-8") as sf:
                     sw_code = (
                         sf.read()
-                        .replace("wwbimscope-cache-v2", "swbimscope-cache-v2")
-                        .replace("bimscope-cache-v2", "swbimscope-cache-v2")
-                        .replace("bimscope-cache-v1", "swbimscope-cache-v1")
-                        .replace("WWBIMScope.html", "SWBIMScope.html")
-                        .replace("BIMScope.html", "SWBIMScope.html")
-                        .replace("WWBIM Scope", "SWBIM Scope")
-                        .replace("BIM Scope", "SWBIM Scope")
+                        .replace("wwbimscope-cache-v2", f"{slug}-cache-v2")
+                        .replace("bimscope-cache-v2", f"{slug}-cache-v2")
+                        .replace("bimscope-cache-v1", f"{slug}-cache-v1")
+                        .replace("WWBIMScope.html", output_html_name)
+                        .replace("BIMScope.html", output_html_name)
+                        .replace("WWBIM Scope", app_name)
+                        .replace("BIM Scope", app_name)
                     )
                 with open(os.path.join(proj_dir, "sw.js"), "w", encoding="utf-8") as tf:
                     tf.write(sw_code)
@@ -2342,17 +2312,26 @@ def build_variant(variant_key, cfg=None, custom_project_dir=None, custom_deliver
         "sizeMb": size_mb
     }
 
+def _detect_default_variant(cfg):
+    abs_base = os.path.abspath(BASE_DIR)
+    for k, v in cfg.get("variants", {}).items():
+        pdir = v.get("projectDir")
+        if pdir and os.path.abspath(pdir) == abs_base:
+            return k
+    return "A"
+
 def main():
-    default_variant = "B" if "SWBIM Scope" in BASE_DIR else "A"
+    cfg = load_config()
+    default_variant = _detect_default_variant(cfg)
+    avail_variants = list(cfg.get("variants", {}).keys()) or ["A"]
 
     parser = argparse.ArgumentParser(description="Compile standalone single-file BIM viewer.")
-    parser.add_argument("--variant", choices=["A", "B", "all"], default=default_variant,
-                        help=f"Variant edition to build (default: {default_variant})")
+    parser.add_argument("--variant", choices=avail_variants + ["all"], default=default_variant,
+                        help=f"Edition to build (default: {default_variant})")
     parser.add_argument("--project-dir", default=None, help="Custom project output directory")
     parser.add_argument("--deliverables-dir", default=None, help="Custom deliverables output directory")
     args = parser.parse_args()
 
-    cfg = load_config()
     sources = load_sources(BASE_DIR)
 
     if args.variant == "all":

@@ -22,7 +22,7 @@ MILESTONES_A = {
     "2026-10-03": "墙体门窗洞口 CSG 布尔减运算、栏杆几何修正、检查器手风琴与层级树重构 / Wall CSG void cutouts, railing fixes, inspector accordions & tree refactor",
     "2026-10-04": "正交/透视切换、NSEW立面图、50步视图撤销重做、右键菜单保留选择、10%微光悬停 / Ortho/Persp toggle, NSEW views, 50-step view history, context menu fix, 10% hover",
     "2026-10-05": "左右面板原地折叠、纯度高亮、CAD标准双向框选、光标轴心环视、底部栏内阴影 / Stationary panels, pure highlight, CAD box selection, pivot orbit, bottom shadow",
-    "2026-10-06": "双版本参数化构建系统（BIM Scope / SWBIM Scope）、品牌所有权隔离、多格式元数据档案联动 / Dual-variant parametric build, branding isolation, multi-format metadata sync",
+    "2026-10-06": "多格式模型副标题与元数据档案全局联动、FBX加载与双语切换加固 / Multi-format subtitle & metadata sync, FBX robust loader",
     "2026-10-07": "多版本 IFC 深度对比模式研发、四色工程着色与幽灵体叠加 / Multi-version IFC comparison engine, 4-color diff & ghost mesh",
     "2026-10-08": "模型对比双态差异树、属性差异表与边界熔断优化 / Difference tree, property diff table & comparison safety guards",
     "2026-10-09": "IFC 几何解析优化、复杂构件平滑折角法线重构 / IFC geometry optimizations & smooth creased normal reconstruction",
@@ -33,13 +33,15 @@ MILESTONES_A = {
     "2026-10-25": "智能半径/圆弧/球面测量体系与 CAD 级尺寸箭头、单点测量与最大坡度 / Smart radius, arc & sphere measurement, CAD-grade badges, 3D point & slope",
     "2026-10-26": "开发规程沉淀与 3D 几何防错准则确立 / Development guidelines & 3D geometry snapping invariants established",
     "2026-10-27": "空间两点测距（ΔX, ΔY, ΔZ, 俯仰角/方位角）、三点空间夹角与水平投影角测量 / 3D distance & angle measurement, XYZ offsets, pitch/yaw/bearing",
-    "2026-10-28": "多点连续折线测量与闭合多边形面积解算（自相交猩红警示与 Earcut 剖分）、3方多仓库隔离发布管线确立 / Multipoint polyline & 3D polygon area measurement, self-intersection scarlet alert, 3-way multi-repo publishing pipeline",
+    "2026-10-28": "多点连续折线测量与闭合多边形面积解算（自相交猩红警示与 Earcut 剖分） / Multipoint polyline & 3D polygon area measurement, self-intersection scarlet alert",
     "2026-11-05": "双模式快捷键系统（单键/Revit双键）、动态候选列表、平滑飞入导航与帮助手册重构 / Dual-scheme hotkeys, candidate popup, smooth zoom navigation & help manual refactor",
     "2026-11-06": "变更记录与工时计量引擎全量审计重构 / Changelog comprehensive update & metrics engine overhaul",
     "2026-11-07": "原地环视/极限穿透/穿墙漫游，海量点云渲染与工程分析引擎 (v2 架构确立) / In-place look-around, wheel zoom interior pass-through, massive point cloud engine & PotreeCore integration (v2 architecture established)",
     "2026-11-08": "视口边缘离屏指示雷达指针与测距提示 / Off-screen selection radar indicator & distance tracking",
     "2026-11-09": "点云着色模型微调与构建管线优化 / Point cloud shader tuning & build pipeline optimization",
-    "2026-11-11": "双区拖拽追加加载、国际化、多次点击穿透选择与点云 10M 4 档预算滑条 / Dual-zone split drag loading, i18n, cycle pick & point cloud 10M stepped budget"
+    "2026-11-11": "双区拖拽追加加载、国际化、多次点击穿透选择与点云 10M 4 档预算滑条 / Dual-zone split drag loading, i18n, cycle pick & point cloud 10M stepped budget",
+    "2026-12-13": "OGC 3D Tiles 与 3MX 实景引擎、ContextCapture FBX 递归目录加载、SVY21 与 SGeoid09 高程修正 / OGC 3D Tiles & 3MX streaming, subfolder FBX, SVY21 & SGeoid09 datum",
+    "2026-12-14": "Blender FBX 骨骼动画修复、3D Tiles 流式稳定优化与帮助引导更新 / Blender FBX skeletal animation fix, 3D Tiles streaming polish & updated guide"
 }
 
 MILESTONES_B = {
@@ -47,8 +49,21 @@ MILESTONES_B = {
 }
 MILESTONES_B["2026-10-06"] = "Multi-format subtitle & metadata sync, FBX robust loader, bilingual toggle sync"
 
+def _is_english_edition(target_path, content_sample=""):
+    abs_dir = os.path.dirname(os.path.abspath(target_path))
+    if os.path.basename(os.path.dirname(abs_dir)) != "BIM Scope" and os.path.exists(os.path.join(abs_dir, "variant_config.json")):
+        try:
+            with open(os.path.join(abs_dir, "variant_config.json"), "r", encoding="utf-8") as cf:
+                cfg = json.load(cf)
+            v_a = cfg.get("variants", {}).get("A", {})
+            if v_a.get("projectDir") and os.path.abspath(v_a["projectDir"]) != abs_dir:
+                return True
+        except Exception:
+            pass
+    return "This document records all formal version iterations" in content_sample[:300] and not re.search(r"[\u4e00-\u9fff]", content_sample[:300])
+
 def get_milestones(base_dir=BASE_DIR):
-    if "SWBIM Scope" in base_dir:
+    if os.path.basename(os.path.dirname(os.path.abspath(base_dir))) != "BIM Scope":
         return MILESTONES_B
     return MILESTONES_A
 
@@ -177,8 +192,8 @@ def calculate_time_metrics(base_dir=BASE_DIR):
         "breakdown": breakdown
     }
 
-def format_metrics_markdown(metrics, is_swbim=False):
-    if is_swbim:
+def format_metrics_markdown(metrics, is_english_only=False):
+    if is_english_only:
         rows = []
         for b in metrics["breakdown"]:
             ms = b['milestone']
@@ -230,8 +245,8 @@ def update_changelog(changelog_path=None):
     with open(target_path, "r", encoding="utf-8") as f:
         content = f.read()
 
-    is_swbim = "SWBIM Scope" in target_dir
-    new_section = format_metrics_markdown(metrics, is_swbim=is_swbim)
+    is_english_only = _is_english_edition(target_path, content)
+    new_section = format_metrics_markdown(metrics, is_english_only=is_english_only)
 
     # Check if section already exists in CHANGELOG.md
     pattern = r"## (项目开发耗时统计 / )?Development Time Metrics.*?(?=\n---\n\n## \[(?:v1|v2)\.|\Z)"
@@ -293,8 +308,8 @@ def generate_change_release(src_changelog_path, dst_change_release_path):
     content = re.sub(metrics_pattern, "", content, flags=re.DOTALL)
 
     # 2. Update top versioning convention note to public 6-digit YYMMDD rule
-    is_swbim = ("SWBIM Scope" in os.path.abspath(dst_change_release_path)) or ("SWBIM Scope" in content[:400])
-    if is_swbim:
+    is_english_only = _is_english_edition(dst_change_release_path, content)
+    if is_english_only:
         public_conv = (
             "> **Versioning Convention**:  \n"
             "> - Major version formally upgraded to `v2` starting from massive point cloud support (previously `v1`, displayed as `v2` / `v1` in everyday usage);  \n"
@@ -355,6 +370,22 @@ def generate_change_release(src_changelog_path, dst_change_release_path):
         result = f"{prefix}\n\n" + "\n\n---\n\n".join(blocks) + "\n"
         result = to_public_version(result)
         result = re.sub(r"\n{3,}", "\n\n", result)
+
+    if not is_english_only:
+        # Exclude internal multi-edition / partner references from public Edition A release notes
+        result = re.sub(
+            r"\n### 双版本参数化构建系统与品牌所有权隔离.*?(?=\n### |\n---|\Z)",
+            "",
+            result,
+            flags=re.DOTALL,
+        )
+        result = re.sub(
+            r"\n- \*\*三方远端多仓库自动化隔离发布管线.*?(?=\n- \*\*|\n### |\n---|\Z)",
+            "",
+            result,
+            flags=re.DOTALL,
+        )
+        result = re.sub(r"\n{3,}", "\n\n", result).strip() + "\n"
 
     with open(dst_change_release_path, "w", encoding="utf-8") as f:
         f.write(result)

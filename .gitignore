@@ -58,3 +58,12 @@ AI_HANDOVER.md
 
 # Local-only development logs and telemetry metrics (DO NOT PUBLISH; use ChangeRelease.md for release)
 CHANGELOG.md
+
+# Local sample reality mesh & photogrammetry datasets (DO NOT PUBLISH)
+Sample 3D Tiles/
+
+# Local multi-variant build, synchronization & publishing helpers/assets (DO NOT PUBLISH)
+variant_config.json
+sync_variant_b.py
+publish_all.py
+src/icon_red_b64.txt

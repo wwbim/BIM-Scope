@@ -68,11 +68,8 @@ Double-click `WWBIMScope.html` or `index.html` in any modern browser (Chrome, Ed
 
 ### 从源码构建 / Building from Source
 ```bash
-# 编译默认版本 / Build default edition
+# 编译离线单文件查看器 / Build standalone viewer
 python build_viewer.py
-
-# 编译全部版本 / Build all editions
-python build_viewer.py --variant=all
 ```
 
 ---

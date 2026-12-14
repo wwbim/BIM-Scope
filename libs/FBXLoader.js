@@ -2416,6 +2416,7 @@
 
 												node.transform = child.matrix;
 												if ( child.userData.transformData ) node.eulerOrder = child.userData.transformData.eulerOrder;
+												if ( child.uuid ) node.modelName = child.uuid;
 
 											}
 

@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <script>
     window.APP_NAME = "WWBIM Scope";
-    window.APP_VERSION = "v2.261213";
+    window.APP_VERSION = "v2.261214";
     window.ENABLE_ONLINE_TILES3D = true;
     try {
       var _savedTheme = localStorage.getItem('bimscope_theme');
@@ -29,8 +29,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* https:; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
   <meta name="author" content="WWBIM">
   <meta name="creator" content="WWBIM">
-  <meta name="version" content="v2.261213">
-  <!-- Author: WWBIM | WWBIM Scope 3D Viewer | v2.261213 -->
+  <meta name="version" content="v2.261214">
+  <!-- Author: WWBIM | WWBIM Scope 3D Viewer | v2.261214 -->
   <title>WWBIM Scope - 3D BIM Viewer</title>
   <!-- Favicon & Bookmarks -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='12' fill='%230a0d14'/><circle cx='12' cy='12' r='9.6' stroke='%2338bdf8' stroke-width='1.6' fill='none'/><circle cx='12' cy='12' r='7.2' stroke='%2338bdf8' stroke-width='1.1' stroke-opacity='0.8' fill='none'/><circle cx='12' cy='12' r='4.8' stroke='%2338bdf8' stroke-width='1.4' fill='rgba(0,229,255,0.18)'/><path d='M 6.6 8.4 A 6.2 6.2 0 0 1 12 5.8' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' fill='none'/><path d='M 8.2 9.6 A 4.8 4.8 0 0 1 11.6 7.4' stroke='%2338bdf8' stroke-width='1.0' stroke-linecap='round' stroke-opacity='0.6' fill='none'/><line x1='12' y1='1.8' x2='12' y2='4.2' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><line x1='12' y1='19.8' x2='12' y2='22.2' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><line x1='1.8' y1='12' x2='4.2' y2='12' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><line x1='19.8' y1='12' x2='22.2' y2='12' stroke='%2338bdf8' stroke-width='1.5' stroke-linecap='round'/><circle cx='12' cy='12' r='1.2' fill='%2338bdf8'/></svg>">
@@ -8048,7 +8048,7 @@ dialog.online-tiles3d-dialog::backdrop {
             <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
           </svg>
           <span class="brand-name">WWBIM Scope</span>
-          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v2.261213">v2.261213</span>
+          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v2.261214">v2.261214</span>
         </div>
         <div class="project-title-box">
           <div class="project-title">
@@ -9715,7 +9715,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
       <div class="shortcuts-hud-footer">
         <span>Tip: Configure default shortcuts in Inspector &gt; Preferences. Press '?' or Esc to dismiss.</span>
-        <span>WWBIM Scope v2.261213</span>
+        <span>WWBIM Scope v2.261214</span>
       </div>
     </div>
   </div>
@@ -17986,6 +17986,7 @@ version 0.6.9
 
 												node.transform = child.matrix;
 												if ( child.userData.transformData ) node.eulerOrder = child.userData.transformData.eulerOrder;
+												if ( child.uuid ) node.modelName = child.uuid;
 
 											}
 

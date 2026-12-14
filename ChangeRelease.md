@@ -11,6 +11,27 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v2.261214] - 2026-12-14
+
+### Blender FBX 骨骼动画修复、3D Tiles 流畅调度优化与引导手册更新 / Blender FBX Skeletal Animation Fix, 3D Tiles Streaming Stability & Updated User Guide
+- **Blender 导出的骨骼与同名子网格 FBX 动画修复 / Blender FBX Rigged & Duplicate-Name Mesh Animation Fix**
+  1. **按节点唯一 UUID 精确绑定动画轨道**: 修复 `FBXLoader.js` 在解析 Blender 导出含骨骼与同名子网格（如吊车伸缩臂、支腿）的 FBX 文件时，因仅按节点名绑定导致网格局部变换覆盖父级骨骼轨道的缺陷，改用 `child.uuid` 绑定变换动画，消除加载瞬间扇形散开与姿态偏移。
+  1. **UUID-Based Transform Track Binding**: Fixed `FBXLoader.js` resolving animation targets solely by `node.name` when Blender-exported FBX rigs share names between `Bone` nodes and child meshes, binding transform tracks by unique `child.uuid` so rigged cranes and machinery animate accurately from frame zero.
+
+- **3D Tiles 流式调度防闪烁、半透明排序与场景重置修正 / 3D Tiles Streaming Anti-Flicker, Translucency & Scene Reset Fixes**
+  1. **递归子树就绪判断与独立并发调度**: 优化 `REPLACE` 细化阶段对子瓦片索引与空结构节点的就绪校验，保持粗模父级可见直到网格就绪后再切换；拆分子请求调度与在线粗模锚点缓存保护，避免视角旋转与远近缩放时出现空白闪烁。
+  2. **双层半透明深度排序与点云新建场景清理**: 调整半透明 3MX / 3D Tiles `depthWrite` 与分层 `renderOrder`，消除多模型半透明叠加时的视角闪烁；修复从上半区拖入点云以新场景打开时未同步清空已有 3MX / 3D Tileset 的问题。
+  1. **Recursive Subtree Readiness & Coarse Cache Protection**: Replaced shallow child readiness checks so coarse parents remain visible until nested sub-tilesets and mesh geometry finish streaming, paired with prioritized JSON index scheduling and coarse-anchor LRU protection.
+  2. **Translucent Depth Ordering & New-Scene Reset**: Normalized `depthWrite` and layered `renderOrder` for multi-tileset translucency, and ensured dropping a point cloud into the top half (New Scene) cleanly clears loaded 3MX / 3D Tilesets.
+
+- **在线 Google Earth / Cesium 3D Tiles 叠加与引导手册更新 / Online 3D Tiles Overlay & Updated Onboarding Guide**
+  1. **在线 3D Tiles 叠加（WWBIM Scope 专属）**: 支持自备 Google Maps API Key 或 Cesium ion Token 叠加 Google Earth 与 Cesium ion 3D Tiles，限定在新加坡 SVY21 场景锚点与可选 AOI 半径内加载并默认开启 SGeoid09 高程修正。
+  2. **新版引导与使用手册同步**: 更新 `README.md`、v2 首次打开 6 步交互引导与 8 节内置帮助文档，覆盖多格式加载、点云 1M–10M 预算、3MX / 3D Tiles 坐标校准及穿透选择开关。
+  1. **Online 3D Tiles Overlay (WWBIM Scope Exclusive)**: Added user-key overlay support for Google Photorealistic 3D Tiles and Cesium ion 3D Tiles constrained to active Singapore SVY21 anchors with SGeoid09 correction and selectable AOI radius.
+  2. **Updated Onboarding Tour & Help Manual**: Refreshed `README.md`, the 6-step interactive tour (`v2`), and the 8-section User Guide covering Point Cloud 1M–10M tiers, 3MX / 3D Tiles SVY21 controls, split dropzone, and Selection Cycle.
+
+---
+
 ## [v2.261213] - 2026-12-13
 
 ### OGC 3D Tiles 与 3MX 实景三维引擎、ContextCapture FBX 增强及双粒度版本规范 / OGC 3D Tiles & 3MX Reality Mesh Engine, ContextCapture FBX Enhancements & Dual-Granularity Versioning
@@ -210,12 +231,6 @@ This document records all formal version iterations and major changes of BIMScop
   1. **Real-Time Boundary Intersection Detection**: Continuously monitors boundary edge segments during drawing to detect non-endpoint intersection crossovers (e.g. figure-eight or overlapping loop topologies).
   2. **Instant Scarlet Alert Styling**: Flips polygon fill mesh and boundary contour lines from calm cyan to vivid Scarlet Red (`#ef4444`) upon intersection detection, displaying cautionary feedback on the HUD badge to prevent erroneous area interpretations.
 
-- **三方远端多仓库自动化隔离发布管线 / Plan A Multi-Repo Synchronized Publishing Pipeline**
-  1. **一键三方同步发布脚本 (`publish_all.py`)**: 建立完整的多仓库自动化发布流水线，严格遵循 Windows 凭据管理器账号隔离规范（Plan A）：主工程 Variant A 发布至 `wwbim/BIM-Scope.git` (main)；交付物 Variant B 发布至 `samwoh/SWBIM-Scope.git` (main)；源码库 Variant B 发布至 `Samwoh-WW/SWBIM-Scope.git` (main)。
-  2. **编译校验与 SHA 清单对齐**: 自动执行 A/B 双版本单文件编译、CHANGELOG 工时精算更新、Git 暂存区检查与远端推送，最终输出三方仓库 Commit SHA 校验清单。
-  1. **Unified Multi-Repo Publishing Pipeline (`publish_all.py`)**: Established an automated multi-repository publishing suite adhering to Windows Credential Manager account isolation (Plan A): Variant A to `wwbim/BIM-Scope.git` (main), Variant B Deliverables to `samwoh/SWBIM-Scope.git` (main), and Variant B Source to `Samwoh-WW/SWBIM-Scope.git` (main).
-  2. **Compilation Verification & SHA Matrix Summary**: Automates dual-variant single-file compilation, telemetry updates, working tree sanitation, and git push across all remotes, printing a verified 3-way commit SHA summary.
-
 ---
 
 ## [v1.261028] - 2026-10-28
@@ -339,19 +354,6 @@ ec{BC}$ 所在三维平面动态绘制柔和半透明圆弧标注扇区与角中
 ---
 
 ## [v1.261006] - 2026-10-06
-
-### 双版本参数化构建系统与品牌所有权隔离 / Dual-Variant Parametric Build System & Ownership Isolation
-- **一式两份构建发布架构 / Single Source of Truth Dual-Edition Architecture**
-  1. **A/B 双版本独立配置与参数化注入**: 构建系统全面重构，支持通过 `variant_config.json` 集中管理 Variant A (`BIM Scope`) 与 Variant B (`SWBIM Scope`) 的品牌标识、所有权元数据、文件名称及输出路径。
-  2. **版本 A (BIM Scope)**: 所有者设为 `WWBIM`（注入至 HTML `<meta name="author">`、`<meta name="creator">` 与注释中，界面无侵入）；顶部导航栏 Logo 切换为专属 WW Logo（`logo_ww_b64`）；软件名称为 `BIM Scope`；生成独立 `BIMScope.html` 及镜像 `index.html`。
-  3. **版本 B (SWBIM Scope)**: 所有者设为 `Samwoh Corporation, Wang Wei`（注入至 HTML 元数据与注释中）；顶部导航栏保留原红色 Samwoh Logo（`icon_red_b64`）；软件名称设为 `SWBIM Scope`；生成独立 `SWBIMScope.html` 及镜像 `index.html`。
-  4. **3D 视口水印统一保护**: 两个版本的 3D 视口左下角半透明水印图标均统一保持为 WW Logo，所有 3D 渲染核心、解析引擎与交互功能 100% 保持一致与零差异同步。
-  5. **一键同步与构建脚本 (`sync_variant_b.py`)**: 提供一键脚本自动将源项目（`BIM Scope/Project`）的代码、依赖库、文档自动同步至对等目录（`SWBIM Scope/Project`），并在目标目录独立编译 Variant B 单文件发行版至工程根目录及 `Deliverables` 文件夹，附带 Account B Git 仓库就绪初始化指令。
-  1. **Centralized A/B Variant Parametric Configuration**: Fully modularized build architecture governed by `variant_config.json`, maintaining a single source of truth for Variant A (`BIM Scope`) and Variant B (`SWBIM Scope`).
-  2. **Edition A (BIM Scope)**: Owned by `WWBIM` (injected in `<meta name="author">`, `<meta name="creator">`, comments; hidden from UI); top navbar displays WW Logo (`logo_ww_b64`); brand name set to `BIM Scope`; outputs `BIMScope.html` and root mirror `index.html`.
-  3. **Edition B (SWBIM Scope)**: Owned by `Samwoh Corporation, Wang Wei`; top navbar retains original Samwoh logo (`icon_red_b64`); brand name set to `SWBIM Scope`; outputs `SWBIMScope.html` and root mirror `index.html`.
-  4. **Unified Viewport Watermark Protection**: Both editions preserve the WW logo watermark at the bottom-left of the 3D viewport, while 100% sharing identical Three.js engines, parser modules, shaders, and features.
-  5. **Automated One-Click Sync & Build (`sync_variant_b.py`)**: One-click synchronization utility mirroring sources, libraries, and docs from `BIM Scope/Project` to `SWBIM Scope/Project`, automatically compiling Variant B deliverables and providing Git setup guidelines for Account B.
 
 ### 多格式模型副标题与元数据档案全局联动、FBX加载与双语切换加固 / Multi-Format Model Subtitle & Inspector Metadata Profile Sync
 - **标题栏副标题统一工程规范与检查器模型档案对齐 / Unified Title Bar Engineering Subtitle & Inspector Alignment**
