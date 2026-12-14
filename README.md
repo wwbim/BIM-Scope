@@ -83,9 +83,6 @@ python build_viewer.py --variant=all
 ├── src/                 # 应用主逻辑、剖切、对比、IFC/点云/3D Tiles 解析与样式 / App logic, engines & styles
 ├── libs/                # Three.js、格式加载器、PotreeCore、Draco 与 OpenCTM 解码器 / 3D libs & decoders
 ├── build_viewer.py      # 单文件打包编译器 / Single-file HTML compiler
-├── sync_variant_b.py    # 变体版本同步脚本 / Variant B synchronizer
-├── publish_all.py       # 多仓库发布脚本 / Multi-repo publisher
-├── variant_config.json  # 多版本参数配置 / Variant build configuration
 ├── ChangeRelease.md     # 对外发布日志 / Public release notes
 ├── FEATURES.md          # 功能矩阵表 / Features matrix
 └── WWBIMScope.html      # 编译输出的离线单文件查看器 / Compiled standalone viewer
