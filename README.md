@@ -70,8 +70,8 @@ Double-click `WWBIMScope.html` or `index.html` in any modern browser (Chrome, Ed
 
 ## 版权与许可 / Copyright & License
 
-**WWBIM Scope** 版权归 `WWBIM` 所有，保留所有权利（`Copyright (c) WWBIM. All rights reserved.`）。本程序以编译后的独立单文件形式免费提供预览使用，源码不对外公开发布。  
-**WWBIM Scope** is proprietary software (`Copyright (c) WWBIM. All rights reserved.`). The compiled standalone viewer is provided free for end-user viewing; source code is not publicly distributed.
+**WWBIM Scope** 版权归 `WWBIM` 所有，保留所有权利（`Copyright (c) WWBIM. All rights reserved.`）。本程序以编译后的独立单文件 HTML 形式免费提供使用；内部开发工程、构建脚本与工具链不对外公开发布。  
+**WWBIM Scope** is proprietary software (`Copyright (c) WWBIM. All rights reserved.`). The compiled standalone HTML distribution is provided free for end-user viewing; the internal development project, build scripts, and tooling are kept private.
 
 本打包产物内嵌使用了以下开源组件（完整版权声明与许可条款亦随单文件 HTML 一并内嵌）：  
 This standalone distribution bundles the following open-source libraries (with full copyright & license notices embedded in the compiled HTML):
