@@ -66,28 +66,16 @@
 双击打开 `WWBIMScope.html` 或 `index.html` 即可在现代浏览器（Chrome、Edge、Firefox、Safari）中本地离线运行。  
 Double-click `WWBIMScope.html` or `index.html` in any modern browser (Chrome, Edge, Firefox, Safari) to run offline.
 
-### 从源码构建 / Building from Source
-```bash
-# 编译离线单文件查看器 / Build standalone viewer
-python build_viewer.py
-```
-
 ---
 
-## 目录概览 / Directory Overview
+## 版权与许可 / Copyright & License
 
-```text
-├── src/                 # 应用主逻辑、剖切、对比、IFC/点云/3D Tiles 解析与样式 / App logic, engines & styles
-├── libs/                # Three.js、格式加载器、PotreeCore、Draco 与 OpenCTM 解码器 / 3D libs & decoders
-├── build_viewer.py      # 单文件打包编译器 / Single-file HTML compiler
-├── ChangeRelease.md     # 对外发布日志 / Public release notes
-├── FEATURES.md          # 功能矩阵表 / Features matrix
-└── WWBIMScope.html      # 编译输出的离线单文件查看器 / Compiled standalone viewer
-```
+**WWBIM Scope** 版权归 `WWBIM` 所有，保留所有权利（`Copyright (c) WWBIM. All rights reserved.`）。本程序以编译后的独立单文件形式免费提供预览使用，源码不对外公开发布。  
+**WWBIM Scope** is proprietary software (`Copyright (c) WWBIM. All rights reserved.`). The compiled standalone viewer is provided free for end-user viewing; source code is not publicly distributed.
 
----
-
-## 许可证 / License
-
-本项目遵循 MIT 开源许可证。  
-This project is licensed under the MIT License.
+本打包产物内嵌使用了以下开源组件（完整版权声明与许可条款亦随单文件 HTML 一并内嵌）：  
+This standalone distribution bundles the following open-source libraries (with full copyright & license notices embedded in the compiled HTML):
+- **Three.js (r128)** & Three.js Loaders/Controls — MIT License (`Copyright 2010-2021 Three.js Authors`)
+- **fflate** — MIT License (`Copyright (c) 2020 Arjun Barrett`)
+- **Potree / potree-core** — BSD 2-Clause License (`Copyright (c) 2011-2020, Markus Schütz`)
+- **Google Draco** — Apache License 2.0 (`Copyright 2017 The Draco Authors`)
