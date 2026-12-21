@@ -1238,7 +1238,7 @@ svg.help-btn-svg {
   position: absolute;
   top: 12px;
   right: 12px;
-  width: 340px;
+  width: 380px;
   max-width: calc(100% - 24px);
   max-height: calc(100% - 24px);
   background: var(--bg-panel);
@@ -8084,6 +8084,408 @@ dialog.online-tiles3d-dialog::backdrop {
   text-overflow: ellipsis;
 }
 
+/* =========================================================================
+   TOUCH GESTURES, TOOLS SETTINGS TAB & RESPONSIVE LAYOUT (TABLET / PHONE)
+   ========================================================================= */
+#viewer-canvas,
+#viewport-container {
+  touch-action: none;
+}
+
+.tools-settings-card {
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  margin: 0;
+  box-shadow: none;
+}
+
+/* Desktop-hidden mobile helpers */
+#btn-mobile-more,
+.mobile-more-menu,
+.mobile-bottom-nav,
+.mobile-sheet-backdrop,
+.mobile-views-sheet,
+.sheet-drag-handle,
+.touch-box-select-fab {
+  display: none;
+}
+
+/* Touch Box Select Toggle FAB (bottom-left of 3D viewport) */
+.touch-box-select-fab {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: rgba(15, 23, 42, 0.85);
+  color: var(--text-primary);
+  align-items: center;
+  justify-content: center;
+  z-index: 360;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+[data-theme="light"] .touch-box-select-fab {
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f172a;
+}
+
+.touch-box-select-fab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #08121f;
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.25), 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+@media (pointer: coarse) {
+  .touch-box-select-fab {
+    display: flex;
+  }
+}
+
+/* Sheet Drag Handle (visible on mobile Bottom Sheets) */
+.sheet-drag-handle {
+  width: 100%;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet-grab-bar {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.55;
+}
+
+/* Mobile More Menu Popover */
+.mobile-more-menu {
+  position: fixed;
+  top: 52px;
+  right: 10px;
+  min-width: 170px;
+  padding: 6px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 980;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mobile-more-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-more-item:hover,
+.mobile-more-item:active {
+  background: var(--bg-hover);
+}
+
+/* TABLET (641px - 1024px): overlay slide-out sidebars */
+@media (max-width: 1024px) and (min-width: 641px) {
+  .touch-box-select-fab {
+    display: flex;
+  }
+
+  #left-sidebar,
+  #right-sidebar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 420;
+    max-width: 340px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  #left-sidebar {
+    left: 0;
+  }
+
+  #right-sidebar {
+    right: 0;
+  }
+
+  #left-sidebar.collapsed,
+  #right-sidebar.collapsed {
+    display: none;
+  }
+
+  #top-navbar .project-subtitle {
+    display: none;
+  }
+
+  #top-navbar .nav-center-views {
+    position: static;
+    transform: none;
+  }
+
+  #top-navbar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* PHONE (<= 640px): simplified top bar + 4-tab bottom nav + Bottom Sheets */
+@media (max-width: 640px) {
+  .touch-box-select-fab {
+    display: flex;
+    left: 12px;
+    bottom: 12px;
+  }
+
+  /* Simplified single-row mobile top bar */
+  #top-navbar {
+    height: 48px;
+    padding: 0 10px;
+    gap: 8px;
+    justify-content: space-between;
+  }
+
+  #top-navbar .brand-version,
+  #top-navbar .project-subtitle,
+  #top-navbar .nav-center-views,
+  #top-navbar .divider,
+  #top-navbar #snap-toolbar-container,
+  #top-navbar #btn-tool-tools,
+  #top-navbar #btn-lang-toggle,
+  #top-navbar #btn-theme-toggle,
+  #top-navbar #btn-load-demo,
+  #top-navbar #btn-tool-compare,
+  #top-navbar #btn-top-shortcuts-hud,
+  #top-navbar #btn-help-guide,
+  #top-navbar #btn-open-dropdown,
+  #top-navbar #btn-open-file span {
+    display: none !important;
+  }
+
+  #top-navbar .nav-left {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  #top-navbar .brand-name {
+    display: none;
+  }
+
+  #top-navbar .project-title-box {
+    min-width: 0;
+    flex: 1;
+  }
+
+  #top-navbar .project-title {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #top-navbar .nav-right {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  #top-navbar #btn-open-file {
+    padding: 6px 10px;
+    border-radius: 8px;
+  }
+
+  #btn-mobile-more {
+    display: inline-flex !important;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Hide desktop bottom legend bar; leave room for 56px mobile bottom nav */
+  #bottom-bar {
+    display: none !important;
+  }
+
+  #workspace {
+    height: calc(100vh - 48px - 56px);
+    height: calc(100dvh - 48px - 56px);
+    position: relative;
+  }
+
+  #viewport-container {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* Hide desktop resize handles */
+  .sidebar-resizer {
+    display: none !important;
+  }
+
+  /* Mobile Backdrop */
+  .mobile-sheet-backdrop {
+    position: fixed;
+    inset: 48px 0 56px 0;
+    background: rgba(2, 6, 23, 0.42);
+    z-index: 500;
+  }
+
+  /* Bottom Sheet presentation for Left Sidebar, Right Sidebar, Tools & Quick Views */
+  #left-sidebar,
+  #right-sidebar,
+  #floating-tools-panel,
+  #mobile-views-sheet {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 56px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 50vh;
+    height: 50dvh;
+    max-height: 85vh;
+    max-height: 85dvh;
+    border-radius: 16px 16px 0 0 !important;
+    border: 1px solid var(--border-color) !important;
+    border-bottom: none !important;
+    background: var(--bg-panel) !important;
+    box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.45) !important;
+    z-index: 520 !important;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    transition: height 0.18s ease;
+  }
+
+  #left-sidebar.mobile-sheet-open,
+  #right-sidebar.mobile-sheet-open,
+  #floating-tools-panel.mobile-sheet-open,
+  #mobile-views-sheet.mobile-sheet-open {
+    display: flex !important;
+  }
+
+  .sheet-drag-handle {
+    display: flex !important;
+  }
+
+  #left-sidebar .sidebar-header,
+  #right-sidebar .inspector-header {
+    padding: 4px 14px 8px;
+  }
+
+  #btn-tree-collapse,
+  #btn-inspector-collapse {
+    display: none !important;
+  }
+
+  /* Quick Views Sheet */
+  .mobile-views-header {
+    padding: 2px 14px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-bright);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .mobile-views-grid {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .mobile-views-grid .tool-btn {
+    height: 40px;
+    justify-content: center;
+    font-size: 12.5px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+  }
+
+  /* 4-Tab Mobile Bottom Navigation Bar */
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 56px;
+    background: var(--bg-panel-header);
+    border-top: 1px solid var(--border-color);
+    display: flex !important;
+    align-items: stretch;
+    justify-content: space-around;
+    z-index: 600;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+
+  .mob-nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 0;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+
+  .mob-nav-btn.active {
+    color: var(--accent);
+    background: rgba(0, 229, 255, 0.08);
+  }
+
+  /* Compact 3D compass on phone */
+  #compass-container,
+  .compass-3d-widget {
+    transform: scale(0.76);
+    transform-origin: bottom right;
+  }
+
+  /* Better scroll/touch spacing inside Tools body on phone */
+  .floating-tools-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .inspector-content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
   </style>
   <style id="variant-brand-tokens">
     :root,
@@ -8309,6 +8711,20 @@ dialog.online-tiles3d-dialog::backdrop {
             <circle class="help-question-dot" cx="12" cy="17" r="0.9" fill="currentColor" stroke="none"></circle>
           </svg>
         </button>
+        <button class="tool-btn icon-circle-btn" id="btn-mobile-more" title="More" data-i18n-title="mobileMoreMenu" aria-label="More">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <circle cx="12" cy="5" r="2"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+            <circle cx="12" cy="19" r="2"></circle>
+          </svg>
+        </button>
+        <div id="mobile-more-menu" class="mobile-more-menu" style="display:none">
+          <button type="button" class="mobile-more-item" id="mob-menu-compare">⚖️ <span data-i18n="toolCompare">Compare</span></button>
+          <button type="button" class="mobile-more-item" id="mob-menu-theme">🌓 <span data-i18n="themeToggleTitle">Switch Theme</span></button>
+          <button type="button" class="mobile-more-item" id="mob-menu-lang">🌐 <span id="mob-menu-lang-text">中文 / EN</span></button>
+          <button type="button" class="mobile-more-item" id="mob-menu-demo">🏠 <span data-i18n="loadDemo">Demo</span></button>
+          <button type="button" class="mobile-more-item" id="mob-menu-help">❓ <span data-i18n="helpGuideTitle">Help &amp; Guide</span></button>
+        </div>
         <input type="file" id="file-input" accept=".ifc,.glb,.gltf,.fbx,.dae,.obj,.mtl,.kml,.kmz,.dxf,.geojson,.xml,.shp,.dbf,.prj,.cpg,.zip,.json,.bin,.b3dm,.cmpt,.3mx,.3mxb,.las,.laz,.png,.jpg,.jpeg,.webp,.bmp,.tga" multiple style="display:none">
         <input type="file" id="folder-input" webkitdirectory directory multiple style="display:none">
       </div>
@@ -8336,6 +8752,7 @@ dialog.online-tiles3d-dialog::backdrop {
     <main id="workspace">
       <!-- LEFT SIDEBAR: Model Hierarchy, Sectioning & Lighting -->
       <aside class="sidebar" id="left-sidebar">
+        <div class="sheet-drag-handle" data-sheet-target="left-sidebar"><span class="sheet-grab-bar"></span></div>
         <!-- Drag-to-Resize Handle on Right Edge -->
         <div class="sidebar-resizer" id="left-sidebar-resizer" title="Drag to resize panel"></div>
 
@@ -8475,15 +8892,17 @@ dialog.online-tiles3d-dialog::backdrop {
           </div>
         </div>
 
-        <!-- FLOATING TOOLS PANEL (Sectioning, Sun & Light, Camera, Measure) -->
+        <!-- FLOATING TOOLS PANEL (Sectioning, Sun & Light, Camera, Measure, Settings) -->
         <div id="floating-tools-panel" class="floating-tools-panel" style="display:none">
-          <!-- Floating Tools Header with 4 Tabs and Close Button -->
+          <div class="sheet-drag-handle" data-sheet-target="floating-tools-panel"><span class="sheet-grab-bar"></span></div>
+          <!-- Floating Tools Header with 5 Tabs and Close Button -->
           <div class="floating-tools-header">
             <div class="floating-tools-tabs-nav" id="floating-tools-tabs-nav">
               <button class="tool-tab-btn active" data-tool-tab="tab-section-content" data-i18n="tabSection">Sectioning</button>
               <button class="tool-tab-btn" data-tool-tab="tab-light-content" data-i18n="tabLighting">Sun &amp; Light</button>
               <button class="tool-tab-btn" data-tool-tab="tab-camera-content" data-i18n="tabCamera">Camera</button>
               <button class="tool-tab-btn" data-tool-tab="tab-measure-content" data-i18n="tabMeasure">Measure</button>
+              <button class="tool-tab-btn" data-tool-tab="tab-settings-content" data-i18n="tabSettings">Settings</button>
             </div>
             <button class="floating-tools-close-btn" id="btn-floating-tools-close" title="Close Tools Panel" data-i18n-title="closeTools">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -9092,6 +9511,85 @@ dialog.online-tiles3d-dialog::backdrop {
                 </div>
               </div>
             </div>
+
+            <!-- TAB 5: Viewer Settings (moved from right Inspector header) -->
+            <div class="tool-tab-content" id="tab-settings-content">
+              <div class="inspector-pref-card tools-settings-card">
+                <!-- Selection Highlight Settings (Color & Opacity) -->
+                <div class="pref-subgroup">
+                  <div class="control-title" style="margin-bottom:8px;font-size:11px" data-i18n="highlightSettings">Selection Highlight</div>
+                  <div class="pref-inline-row" style="margin-bottom:6px">
+                    <span class="pref-inline-label" data-i18n="highlightColor">Highlight Color</span>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <input type="color" id="highlight-color-picker" value="#00e5ff" class="color-picker-input">
+                      <span id="highlight-color-hex" style="font-family:var(--font-mono);font-size:11px;color:var(--text-bright)">#00e5ff</span>
+                    </div>
+                  </div>
+                  <div class="pref-inline-row">
+                    <span class="pref-inline-label" data-i18n="highlightOpacity">Opacity</span>
+                    <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-fixed-slider" id="highlight-opacity-slider">
+                    <span class="pref-inline-val" id="highlight-opacity-val">65%</span>
+                  </div>
+                </div>
+
+                <div class="pref-divider"></div>
+
+                <!-- Object Edge Lines (Outline) -->
+                <div class="pref-subgroup">
+                  <div class="pref-inline-row" style="margin-bottom:6px">
+                    <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="edgeLinesToggle">Edge Lines (Outline)</span>
+                    <label class="toggle-switch" style="margin-left:auto">
+                      <input type="checkbox" id="edge-lines-toggle-chk" checked>
+                      <span class="slider-switch"></span>
+                    </label>
+                  </div>
+                  <div class="pref-inline-row">
+                    <span class="pref-inline-label" data-i18n="edgeOpacity">Edge Intensity</span>
+                    <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-fixed-slider" id="edge-opacity-slider">
+                    <span class="pref-inline-val" id="edge-opacity-val">65%</span>
+                  </div>
+                </div>
+
+                <div class="pref-divider"></div>
+
+                <!-- Selection Cycle (Penetrate Selection) -->
+                <div class="pref-subgroup">
+                  <div class="pref-inline-row">
+                    <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="cyclePickToggle" data-i18n-title="cyclePickTooltip" title="连续在同处点击时沿视线方向逐层穿透循环选择重叠构件">Selection Cycle</span>
+                    <label class="toggle-switch" style="margin-left:auto" data-i18n-title="cyclePickTooltip" title="连续在同处点击时沿视线方向逐层穿透循环选择重叠构件">
+                      <input type="checkbox" id="cycle-pick-toggle-chk">
+                      <span class="slider-switch"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="pref-divider"></div>
+
+                <!-- Viewport Grid -->
+                <div class="pref-subgroup">
+                  <div class="pref-inline-row">
+                    <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="gridToggle" data-i18n-title="gridTooltip" title="显示或隐藏三维视口地面参考网格">Viewport Grid</span>
+                    <label class="toggle-switch" style="margin-left:auto" data-i18n-title="gridTooltip" title="显示或隐藏三维视口地面参考网格">
+                      <input type="checkbox" id="grid-toggle-chk" checked>
+                      <span class="slider-switch"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="pref-divider"></div>
+
+                <!-- Keyboard Shortcuts -->
+                <div class="pref-subgroup">
+                  <div class="pref-inline-row">
+                    <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="shortcutsTitle">Shortcuts</span>
+                    <div class="segmented-control" id="pref-shortcuts-segmented" style="max-width:145px;margin-left:auto;padding:2px;gap:2px;">
+                      <button type="button" class="segment-btn active" id="pref-shortcuts-btn-single" style="padding:2px 8px;font-size:10.5px;">Single Key</button>
+                      <button type="button" class="segment-btn" id="pref-shortcuts-btn-two" style="padding:2px 8px;font-size:10.5px;">Two Key</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -9231,12 +9729,20 @@ dialog.online-tiles3d-dialog::backdrop {
           </div>
         </div>
 
+        <!-- Touch Box Select Toggle FAB (Bottom-left of 3D Viewport on Touch / Tablet / Mobile) -->
+        <button type="button" id="btn-touch-box-select" class="touch-box-select-fab" title="Box Select Mode" data-i18n-title="boxSelectToggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          </svg>
+        </button>
+
         <!-- Toast Notifications -->
         <div id="toast-container"></div>
       </section>
 
       <!-- RIGHT SIDEBAR: INSPECTOR -->
       <aside class="sidebar" id="right-sidebar">
+        <div class="sheet-drag-handle" data-sheet-target="right-sidebar"><span class="sheet-grab-bar"></span></div>
         <!-- Drag-to-Resize Handle on Left Edge -->
         <div class="sidebar-resizer" id="right-sidebar-resizer" title="Drag to resize panel"></div>
 
@@ -9249,89 +9755,6 @@ dialog.online-tiles3d-dialog::backdrop {
               <polyline points="6 6 8 8 6 10" />
             </svg>
           </button>
-        </div>
-
-        <!-- Unified Preferences Card (Theme, Selection Highlight & Edge Lines) -->
-        <div class="inspector-pref-card">
-
-
-          <!-- Selection Highlight Settings (Color & Opacity) -->
-          <div class="pref-subgroup">
-            <div class="control-title" style="margin-bottom:8px;font-size:11px" data-i18n="highlightSettings">Selection Highlight</div>
-            <div class="pref-inline-row" style="margin-bottom:6px">
-              <span class="pref-inline-label" data-i18n="highlightColor">Highlight Color</span>
-              <div style="display:flex;align-items:center;gap:8px">
-                <input type="color" id="highlight-color-picker" value="#00e5ff" class="color-picker-input">
-                <span id="highlight-color-hex" style="font-family:var(--font-mono);font-size:11px;color:var(--text-bright)">#00e5ff</span>
-              </div>
-            </div>
-            <div class="pref-inline-row">
-              <span class="pref-inline-label" data-i18n="highlightOpacity">Opacity</span>
-              <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-fixed-slider" id="highlight-opacity-slider">
-              <span class="pref-inline-val" id="highlight-opacity-val">65%</span>
-            </div>
-          </div>
-
-          <!-- Subtle Divider -->
-          <div class="pref-divider"></div>
-
-          <!-- Object Edge Lines (Outline) -->
-          <div class="pref-subgroup">
-            <div class="pref-inline-row" style="margin-bottom:6px">
-              <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="edgeLinesToggle">Edge Lines (Outline)</span>
-              <label class="toggle-switch" style="margin-left:auto">
-                <input type="checkbox" id="edge-lines-toggle-chk" checked>
-                <span class="slider-switch"></span>
-              </label>
-            </div>
-            <div class="pref-inline-row">
-              <span class="pref-inline-label" data-i18n="edgeOpacity">Edge Intensity</span>
-              <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-fixed-slider" id="edge-opacity-slider">
-              <span class="pref-inline-val" id="edge-opacity-val">65%</span>
-            </div>
-          </div>
-
-          <!-- Subtle Divider -->
-          <div class="pref-divider"></div>
-
-          <!-- Selection Cycle (Penetrate Selection) -->
-          <div class="pref-subgroup">
-            <div class="pref-inline-row">
-              <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="cyclePickToggle" data-i18n-title="cyclePickTooltip" title="连续在同处点击时沿视线方向逐层穿透循环选择重叠构件">Selection Cycle</span>
-              <label class="toggle-switch" style="margin-left:auto" data-i18n-title="cyclePickTooltip" title="连续在同处点击时沿视线方向逐层穿透循环选择重叠构件">
-                <input type="checkbox" id="cycle-pick-toggle-chk">
-                <span class="slider-switch"></span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Subtle Divider -->
-          <div class="pref-divider"></div>
-
-          <!-- Viewport Grid -->
-          <div class="pref-subgroup">
-            <div class="pref-inline-row">
-              <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="gridToggle" data-i18n-title="gridTooltip" title="显示或隐藏三维视口地面参考网格">Viewport Grid</span>
-              <label class="toggle-switch" style="margin-left:auto" data-i18n-title="gridTooltip" title="显示或隐藏三维视口地面参考网格">
-                <input type="checkbox" id="grid-toggle-chk" checked>
-                <span class="slider-switch"></span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Subtle Divider -->
-          <div class="pref-divider"></div>
-
-          <!-- Keyboard Shortcuts -->
-          <div class="pref-subgroup">
-            <div class="pref-inline-row">
-              <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="shortcutsTitle">Shortcuts</span>
-              <div class="segmented-control" id="pref-shortcuts-segmented" style="max-width:145px;margin-left:auto;padding:2px;gap:2px;">
-                <button type="button" class="segment-btn active" id="pref-shortcuts-btn-single" style="padding:2px 8px;font-size:10.5px;">Single Key</button>
-                <button type="button" class="segment-btn" id="pref-shortcuts-btn-two" style="padding:2px 8px;font-size:10.5px;">Two Key</button>
-              </div>
-            </div>
-          </div>
         </div>
 
         <div class="inspector-content" id="inspector-content">
@@ -9368,6 +9791,47 @@ dialog.online-tiles3d-dialog::backdrop {
         <div class="status-metric" data-i18n-title="statFpsTitle"><span data-i18n="statFps">FPS</span>: <span id="stat-fps-val" style="color:var(--success)">60</span></div>
       </div>
     </footer>
+
+    <!-- Mobile Backdrop & Views Bottom Sheet (<= 640px) -->
+    <div id="mobile-sheet-backdrop" class="mobile-sheet-backdrop" style="display:none"></div>
+    <div id="mobile-views-sheet" class="mobile-views-sheet" style="display:none">
+      <div class="sheet-drag-handle" data-sheet-target="mobile-views-sheet"><span class="sheet-grab-bar"></span></div>
+      <div class="mobile-views-header">
+        <span data-i18n="sheetQuickViews">Quick Views &amp; Projection</span>
+      </div>
+      <div class="mobile-views-grid">
+        <button type="button" class="tool-btn" data-mob-view="iso" data-i18n="viewIso">Iso</button>
+        <button type="button" class="tool-btn" data-mob-view="plan" data-i18n="viewPlan">Plan</button>
+        <button type="button" class="tool-btn" data-mob-view="north" data-i18n="viewNorth">N</button>
+        <button type="button" class="tool-btn" data-mob-view="south" data-i18n="viewSouth">S</button>
+        <button type="button" class="tool-btn" data-mob-view="east" data-i18n="viewEast">E</button>
+        <button type="button" class="tool-btn" data-mob-view="west" data-i18n="viewWest">W</button>
+        <button type="button" class="tool-btn" id="mob-btn-proj" data-i18n="camProjPersp">Persp / Ortho</button>
+        <button type="button" class="tool-btn" id="mob-btn-fit" data-i18n="menuZoomGlobal">Fit View</button>
+        <button type="button" class="tool-btn" id="mob-btn-undo">↶ Undo</button>
+        <button type="button" class="tool-btn" id="mob-btn-redo">↷ Redo</button>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom 4-Tab Navigation Bar (<= 640px) -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="mob-nav-btn" data-mob-sheet="left-sidebar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h12M3 18h8"/></svg>
+        <span data-i18n="navTree">Tree</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mob-sheet="right-sidebar">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span data-i18n="navInspector">Inspect</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mob-sheet="floating-tools-panel">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <span data-i18n="navTools">Tools</span>
+      </button>
+      <button type="button" class="mob-nav-btn" data-mob-sheet="mobile-views-sheet">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 20.5 6 12 10 3.5 6 12 2"/><polyline points="3.5 6 3.5 15 12 20 20.5 15 20.5 6"/></svg>
+        <span data-i18n="navViews">Views</span>
+      </button>
+    </nav>
   </div>
 
   <!-- SAFETY / PERFORMANCE WARNING MODAL -->
@@ -26390,6 +26854,14 @@ const I18N = {
       landxmlWireframe: "TIN Wireframe Overlay",
       landxmlAxisSwappedNote: "Auto-detected (E, N, Z) coordinate order",
       zipNoSupportedFiles: "No supported .shp or .kml files found inside this ZIP archive.",
+      tabSettings: "Settings",
+      navTree: "Tree",
+      navInspector: "Inspect",
+      navTools: "Tools",
+      navViews: "Views",
+      boxSelectToggle: "Box Select Mode",
+      mobileMoreMenu: "More",
+      sheetQuickViews: "Quick Views & Projection",
       dxfEmptyError: "No supported CAD entities found in this DXF file.",
       collapseInspector: "Collapse Inspector",
       expandInspector: "Expand Inspector",
@@ -27079,6 +27551,14 @@ const I18N = {
       landxmlWireframe: "TIN 三角网线框",
       landxmlAxisSwappedNote: "已自动识别并纠正为 (E, N, Z) 坐标顺序",
       zipNoSupportedFiles: "此 ZIP 压缩包内未找到受支持的 .shp 或 .kml 文件。",
+      tabSettings: "设置",
+      navTree: "层级",
+      navInspector: "属性",
+      navTools: "工具",
+      navViews: "视图",
+      boxSelectToggle: "框选模式",
+      mobileMoreMenu: "更多",
+      sheetQuickViews: "快速视图与投影",
       dxfEmptyError: "未在 DXF 文件中找到可解析的图元。",
       collapseInspector: "折叠检查器",
       expandInspector: "展开检查器",
@@ -54040,6 +54520,7 @@ class BIMViewerApp {
     this.initUI();
     this.initShortcutsSystem();
     this.handleWindowAdaptiveLayout();
+    this.initTouchAndResponsiveUI();
     
     // Load default CR301 West Depot model
     this.loadDemoModel();
@@ -62567,6 +63048,7 @@ class BIMViewerApp {
     // Window & Viewport Container Resize Handling
     window.addEventListener('resize', () => {
       this.handleWindowAdaptiveLayout();
+    this.initTouchAndResponsiveUI();
       this.onContainerResize();
     });
 
@@ -62931,9 +63413,134 @@ class BIMViewerApp {
       }
     });
 
+    // Native multi-touch gesture state (1-finger Orbit / Box Select, 2-finger Pan + Pinch Zoom, 3-finger Look Around, 500ms Long Press)
+    this.touchPointers = new Map();
+    this.touchState = {
+      mode: 'none', // 'none' | 'one' | 'two' | 'three'
+      startX: 0, startY: 0,
+      lastX: 0, lastY: 0,
+      moved: false,
+      startTime: 0,
+      longPressFired: false,
+      longPressTimer: null,
+      lastTapTime: 0,
+      lastTapX: 0, lastTapY: 0,
+      pinchDist: 0,
+      midX: 0, midY: 0,
+      centroidX: 0, centroidY: 0
+    };
+    const clearTouchLongPress = () => {
+      if (this.touchState.longPressTimer) {
+        clearTimeout(this.touchState.longPressTimer);
+        this.touchState.longPressTimer = null;
+      }
+    };
+    const getTouchMetrics = () => {
+      const pts = Array.from(this.touchPointers.values());
+      if (pts.length === 2) {
+        const dx = pts[1].x - pts[0].x;
+        const dy = pts[1].y - pts[0].y;
+        return {
+          dist: Math.max(1, Math.hypot(dx, dy)),
+          midX: (pts[0].x + pts[1].x) * 0.5,
+          midY: (pts[0].y + pts[1].y) * 0.5
+        };
+      }
+      if (pts.length >= 3) {
+        let sx = 0, sy = 0;
+        for (let i = 0; i < pts.length; i++) { sx += pts[i].x; sy += pts[i].y; }
+        return {
+          cx: sx / pts.length,
+          cy: sy / pts.length
+        };
+      }
+      return null;
+    };
+
     // Pointer events: Left click (select/clear) & Left drag (box select)
     // Middle drag (pan) | Right click (context menu) & Right drag (orbit around pointed surface)
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') {
+        this.clearHoverOverlay();
+        if (this.cameraTweenRaf) {
+          cancelAnimationFrame(this.cameraTweenRaf);
+          this.cameraTweenRaf = null;
+          this.isNavigatingViewHistory = false;
+        }
+        try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        this.touchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const count = this.touchPointers.size;
+
+        if (count === 1) {
+          // Allow Section Gizmo or Measure Point dragging on single finger first
+          const rect = this.canvas.getBoundingClientRect();
+          this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          this.raycaster.setFromCamera(this.mouse, this.camera);
+          if (this.clippingEngine && this.clippingEngine.enabled) {
+            this.clippingEngine.updateHover(this.raycaster, false, false);
+            const gizmoHits = this.clippingEngine.intersectGizmos(this.raycaster);
+            if (gizmoHits.length > 0) {
+              this.isGizmoDragging = true;
+              this.clippingEngine.startDrag(gizmoHits[0].object, this.raycaster, this.camera, e);
+              return;
+            }
+          }
+          if (this.measureMarkers && this.measureMarkers.length > 0) {
+            const markerHits = this.intersectMeasureMarkers(this.raycaster);
+            if (markerHits.length > 0) {
+              const hitMarker = markerHits[0].marker;
+              this.setActiveMeasurePoint(hitMarker.id);
+              this.isDraggingMeasurePoint = true;
+              this.syncSnapAvailability();
+              this.draggingMeasureMarker = hitMarker;
+              this.setMeasureMarkerDragging(hitMarker, true);
+              return;
+            }
+          }
+
+          this.touchState.mode = 'one';
+          this.touchState.startX = e.clientX;
+          this.touchState.startY = e.clientY;
+          this.touchState.lastX = e.clientX;
+          this.touchState.lastY = e.clientY;
+          this.touchState.moved = false;
+          this.touchState.startTime = performance.now();
+          this.touchState.longPressFired = false;
+          this.boxSelectStartPos = { x: e.clientX, y: e.clientY };
+          clearTouchLongPress();
+          this.touchState.longPressTimer = setTimeout(() => {
+            if (this.touchState.mode === 'one' && !this.touchState.moved && this.touchPointers.size === 1) {
+              this.touchState.longPressFired = true;
+              if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
+              this.handleContextMenu(e);
+            }
+          }, 500);
+        } else if (count === 2) {
+          clearTouchLongPress();
+          if (this.isBoxSelecting) {
+            this.isBoxSelecting = false;
+            this.hideMarqueeBox();
+          }
+          this.isGizmoDragging = false;
+          this.isDraggingMeasurePoint = false;
+          const m = getTouchMetrics();
+          this.touchState.mode = 'two';
+          this.touchState.moved = true;
+          this.touchState.pinchDist = m.dist;
+          this.touchState.midX = m.midX;
+          this.touchState.midY = m.midY;
+        } else if (count >= 3) {
+          clearTouchLongPress();
+          const m = getTouchMetrics();
+          this.touchState.mode = 'three';
+          this.touchState.moved = true;
+          this.touchState.centroidX = m.cx;
+          this.touchState.centroidY = m.cy;
+        }
+        return;
+      }
+
       const isBoth = ((e.buttons & 1) !== 0) && ((e.buttons & 2) !== 0);
       const isShiftRight = e.shiftKey && (((e.buttons & 2) !== 0) || e.button === 2);
       if (isBoth || isShiftRight) {
@@ -63086,6 +63693,59 @@ class BIMViewerApp {
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' && this.touchPointers && this.touchPointers.has(e.pointerId)) {
+        this.touchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (!this.isGizmoDragging && !this.isDraggingMeasurePoint) {
+          const ts = this.touchState;
+          if (ts.mode === 'one' && this.touchPointers.size === 1) {
+            const totalMove = Math.hypot(e.clientX - ts.startX, e.clientY - ts.startY);
+            if (!ts.moved && totalMove > 6) {
+              ts.moved = true;
+              clearTouchLongPress();
+            }
+            if (ts.moved && !ts.longPressFired) {
+              if (this.touchBoxSelectMode && !this.isMeasureMode) {
+                this.isBoxSelecting = true;
+                this.updateMarqueeBox(this.boxSelectStartPos.x, this.boxSelectStartPos.y, e.clientX, e.clientY);
+              } else {
+                const dx = e.clientX - ts.lastX;
+                const dy = e.clientY - ts.lastY;
+                ts.lastX = e.clientX;
+                ts.lastY = e.clientY;
+                this.rotateAroundPivot(dx, dy);
+              }
+            }
+          } else if (ts.mode === 'two' && this.touchPointers.size === 2) {
+            const m = getTouchMetrics();
+            const mdx = m.midX - ts.midX;
+            const mdy = m.midY - ts.midY;
+            if (Math.hypot(mdx, mdy) > 0.5) {
+              this.panCamera(mdx, mdy);
+            }
+            if (ts.pinchDist > 8 && m.dist > 8) {
+              const ratio = m.dist / ts.pinchDist;
+              if (Math.abs(ratio - 1.0) > 0.008) {
+                this.touchZoomByFactor(ratio, m.midX, m.midY);
+              }
+            }
+            ts.pinchDist = m.dist;
+            ts.midX = m.midX;
+            ts.midY = m.midY;
+          } else if (ts.mode === 'three' && this.touchPointers.size >= 3) {
+            const m = getTouchMetrics();
+            const dx = m.cx - ts.centroidX;
+            const dy = m.cy - ts.centroidY;
+            if (Math.hypot(dx, dy) > 0.5) {
+              this.lookAround(dx, dy);
+            }
+            ts.centroidX = m.cx;
+            ts.centroidY = m.cy;
+          }
+          if (this._wakeRender) this._wakeRender(120);
+          return;
+        }
+      }
+
       if (this.isGizmoDragging) {
         const rect = this.canvas.getBoundingClientRect();
         this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -63250,6 +63910,69 @@ class BIMViewerApp {
     });
 
     const handlePointerOrMouseUp = (e) => {
+      if (e && e.pointerType === 'touch' && this.touchPointers && this.touchPointers.has(e.pointerId)) {
+        this.touchPointers.delete(e.pointerId);
+        const remaining = this.touchPointers.size;
+        const ts = this.touchState;
+        clearTouchLongPress();
+
+        if (!this.isGizmoDragging && !this.isDraggingMeasurePoint) {
+          if (ts.mode === 'one' && remaining === 0) {
+            if (ts.longPressFired) {
+              ts.longPressFired = false;
+            } else if (this.isBoxSelecting && ts.moved) {
+              this.isBoxSelecting = false;
+              this.hideMarqueeBox();
+              this.finishBoxSelection(e, this.boxSelectStartPos.x, this.boxSelectStartPos.y, e.clientX, e.clientY);
+            } else if (ts.moved) {
+              this.pushViewSnapshot();
+            } else {
+              // Short tap vs double tap
+              const now = performance.now();
+              const isDoubleTap = (now - ts.lastTapTime < 320) && Math.hypot(e.clientX - ts.lastTapX, e.clientY - ts.lastTapY) < 28;
+              if (isDoubleTap) {
+                ts.lastTapTime = 0;
+                if (this.measureMode === 'multipoint' && this.multiPointState && this.multiPointState.isDrawing) {
+                  this.finishMultiPointMeasurement();
+                } else {
+                  this.handleDoubleClickedComponent(e);
+                }
+              } else {
+                ts.lastTapTime = now;
+                ts.lastTapX = e.clientX;
+                ts.lastTapY = e.clientY;
+                this.handleCanvasClick(e);
+              }
+            }
+            ts.mode = 'none';
+            ts.moved = false;
+            return;
+          }
+          if (remaining === 0) {
+            if (ts.mode !== 'none') this.pushViewSnapshot();
+            ts.mode = 'none';
+            ts.moved = false;
+            return;
+          }
+          if (remaining === 1 && (ts.mode === 'two' || ts.mode === 'three')) {
+            const p = this.touchPointers.values().next().value;
+            ts.mode = 'one';
+            ts.lastX = p.x;
+            ts.lastY = p.y;
+            ts.moved = true; // prevent accidental tap after pinch release
+            return;
+          }
+          if (remaining === 2 && ts.mode === 'three') {
+            const m = getTouchMetrics();
+            ts.mode = 'two';
+            ts.pinchDist = m.dist;
+            ts.midX = m.midX;
+            ts.midY = m.midY;
+            return;
+          }
+        }
+      }
+
       if (this.isGizmoDragging) {
         this.isGizmoDragging = false;
         this.clippingEngine.endDrag();
@@ -66230,6 +66953,45 @@ class BIMViewerApp {
     if (badge && badge.classList.contains('visible')) {
       badge.classList.remove('visible');
     }
+  }
+
+  touchZoomByFactor(pinchRatio, clientX, clientY) {
+    if (!this.camera || !Number.isFinite(pinchRatio) || pinchRatio <= 0) return;
+    const clampedRatio = THREE.MathUtils.clamp(pinchRatio, 0.75, 1.35);
+    const rect = this.canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+
+    const camDir = new THREE.Vector3();
+    this.camera.getWorldDirection(camDir);
+    let pivotRef = this.pivotPoint || this.controls.target;
+    const toPiv = new THREE.Vector3().subVectors(pivotRef, this.camera.position);
+    if (toPiv.dot(camDir) < 0.5) pivotRef = this.camera.position.clone().addScaledVector(camDir, 15.0);
+    const refPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir.clone().negate(), pivotRef);
+    const hitPoint = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(refPlane, hitPoint)) hitPoint.copy(pivotRef);
+
+    if (this.camera.isOrthographicCamera) {
+      const oldZoom = this.camera.zoom || 1.0;
+      const newZoom = THREE.MathUtils.clamp(oldZoom * clampedRatio, 0.005, 500);
+      this.camera.zoom = newZoom;
+      this.camera.updateProjectionMatrix();
+    } else {
+      const factor = 1.0 / clampedRatio;
+      const offset = new THREE.Vector3().subVectors(this.camera.position, hitPoint);
+      const newLen = THREE.MathUtils.clamp(offset.length() * factor, 0.4, 25000);
+      offset.setLength(newLen);
+      this.camera.position.copy(hitPoint).add(offset);
+      if (this.controls && this.controls.target) {
+        const tgtOff = new THREE.Vector3().subVectors(this.controls.target, hitPoint);
+        tgtOff.multiplyScalar(factor);
+        this.controls.target.copy(hitPoint).add(tgtOff);
+      }
+    }
+    if (this.compass3d) this.compass3d.update();
+    this.camera.updateMatrixWorld();
+    if (this._wakeRender) this._wakeRender(120);
   }
 
   handleWheelZoom(e) {
@@ -73314,8 +74076,180 @@ class BIMViewerApp {
     this.renderMeasurementResults();
   }
 
+  initTouchAndResponsiveUI() {
+    this.touchBoxSelectMode = false;
+    const boxFab = document.getElementById('btn-touch-box-select');
+    if (boxFab) {
+      boxFab.onclick = () => {
+        this.touchBoxSelectMode = !this.touchBoxSelectMode;
+        boxFab.classList.toggle('active', this.touchBoxSelectMode);
+        boxFab.setAttribute('aria-pressed', String(this.touchBoxSelectMode));
+      };
+    }
+
+    // Mobile More Menu popover
+    const btnMore = document.getElementById('btn-mobile-more');
+    const moreMenu = document.getElementById('mobile-more-menu');
+    const hideMore = () => { if (moreMenu) moreMenu.style.display = 'none'; };
+    if (btnMore && moreMenu) {
+      btnMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        moreMenu.style.display = moreMenu.style.display === 'flex' ? 'none' : 'flex';
+      });
+      document.addEventListener('click', (e) => {
+        if (!moreMenu.contains(e.target) && e.target !== btnMore) hideMore();
+      });
+      const bindForward = (mobId, targetId) => {
+        const b = document.getElementById(mobId);
+        if (b) b.addEventListener('click', () => {
+          hideMore();
+          const t = document.getElementById(targetId);
+          if (t) t.click();
+        });
+      };
+      bindForward('mob-menu-compare', 'btn-tool-compare');
+      bindForward('mob-menu-theme', 'btn-theme-toggle');
+      bindForward('mob-menu-lang', 'btn-lang-toggle');
+      bindForward('mob-menu-demo', 'btn-load-demo');
+      bindForward('mob-menu-help', 'btn-help-guide');
+    }
+
+    // Mobile Bottom Sheets & 4-Tab Nav
+    const backdrop = document.getElementById('mobile-sheet-backdrop');
+    const sheetIds = ['left-sidebar', 'right-sidebar', 'floating-tools-panel', 'mobile-views-sheet'];
+    const closeAllSheets = () => {
+      sheetIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('mobile-sheet-open');
+        if (window.innerWidth <= 640 && (id === 'floating-tools-panel' || id === 'mobile-views-sheet')) {
+          el.style.display = 'none';
+        }
+        el.style.height = '';
+      });
+      if (backdrop) backdrop.style.display = 'none';
+      document.querySelectorAll('.mob-nav-btn').forEach((b) => b.classList.remove('active'));
+    };
+    const openSheet = (targetId) => {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      const alreadyOpen = target.classList.contains('mobile-sheet-open');
+      closeAllSheets();
+      if (alreadyOpen) return;
+      target.classList.remove('collapsed', 'hidden');
+      target.style.height = '50dvh';
+      target.classList.add('mobile-sheet-open');
+      if (targetId === 'floating-tools-panel') {
+        target.style.display = 'flex';
+        this.isFloatingToolsOpen = true;
+      } else if (targetId === 'mobile-views-sheet') {
+        target.style.display = 'flex';
+      }
+      if (backdrop) backdrop.style.display = 'block';
+      document.querySelectorAll('.mob-nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-mob-sheet') === targetId);
+      });
+      if (targetId === 'left-sidebar' && this.virtualStructTree) {
+        setTimeout(() => this.virtualStructTree.onResize(), 60);
+      }
+    };
+    if (backdrop) backdrop.addEventListener('click', closeAllSheets);
+    document.querySelectorAll('.mob-nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => openSheet(btn.getAttribute('data-mob-sheet')));
+    });
+
+    // Quick Views sheet actions
+    document.querySelectorAll('#mobile-views-sheet [data-mob-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.setView(btn.getAttribute('data-mob-view'));
+        closeAllSheets();
+      });
+    });
+    const mobProj = document.getElementById('mob-btn-proj');
+    if (mobProj) mobProj.addEventListener('click', () => { this.toggleCameraProjection(); });
+    const mobFit = document.getElementById('mob-btn-fit');
+    if (mobFit) mobFit.addEventListener('click', () => { this.fitView(false); closeAllSheets(); });
+    const mobUndo = document.getElementById('mob-btn-undo');
+    if (mobUndo) mobUndo.addEventListener('click', () => { if (this.undoView) this.undoView(); });
+    const mobRedo = document.getElementById('mob-btn-redo');
+    if (mobRedo) mobRedo.addEventListener('click', () => { if (this.redoView) this.redoView(); });
+
+    // Draggable Bottom Sheet grab handles (50% <-> 85% / swipe down to close)
+    document.querySelectorAll('.sheet-drag-handle').forEach((handle) => {
+      let dragging = false;
+      let startY = 0;
+      let startH = 0;
+      const targetId = handle.getAttribute('data-sheet-target');
+      const getSheet = () => document.getElementById(targetId);
+
+      handle.addEventListener('pointerdown', (e) => {
+        const sheet = getSheet();
+        if (!sheet || window.innerWidth > 640) return;
+        dragging = true;
+        startY = e.clientY;
+        startH = sheet.getBoundingClientRect().height;
+        sheet.style.transition = 'none';
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const sheet = getSheet();
+        if (!sheet) return;
+        const dy = startY - e.clientY;
+        const newH = Math.max(120, Math.min(window.innerHeight * 0.88, startH + dy));
+        sheet.style.height = `${newH}px`;
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        const sheet = getSheet();
+        if (!sheet) return;
+        sheet.style.transition = '';
+        const hRatio = sheet.getBoundingClientRect().height / Math.max(1, window.innerHeight);
+        if (hRatio < 0.30) {
+          closeAllSheets();
+        } else if (hRatio > 0.66) {
+          sheet.style.height = '85dvh';
+        } else {
+          sheet.style.height = '50dvh';
+        }
+      };
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+    });
+
+    // Responsive initial auto-collapse for Tablet (<= 1024px) & Phone (<= 640px)
+    const applyResponsiveMode = () => {
+      const w = window.innerWidth;
+      if (w <= 640) {
+        document.body.classList.add('is-mobile-layout');
+        document.body.classList.remove('is-tablet-layout');
+      } else if (w <= 1024) {
+        closeAllSheets();
+        document.body.classList.add('is-tablet-layout');
+        document.body.classList.remove('is-mobile-layout');
+        if (!this._tabletAutoCollapsedOnce) {
+          this._tabletAutoCollapsedOnce = true;
+          if (this.toggleTreeCollapse) this.toggleTreeCollapse(false);
+          if (this.toggleInspectorCollapse) this.toggleInspectorCollapse(false);
+        }
+      } else {
+        closeAllSheets();
+        document.body.classList.remove('is-mobile-layout', 'is-tablet-layout');
+        this._tabletAutoCollapsedOnce = false;
+        const lsb = document.getElementById('left-sidebar');
+        const rsb = document.getElementById('right-sidebar');
+        if (lsb) lsb.style.height = '';
+        if (rsb) rsb.style.height = '';
+      }
+      if (this.onContainerResize) this.onContainerResize();
+    };
+    window.addEventListener('resize', applyResponsiveMode);
+    applyResponsiveMode();
+  }
+
   switchLeftTab(tabContentId) {
-    if (['tab-section-content', 'tab-light-content', 'tab-camera-content', 'tab-measure-content'].includes(tabContentId)) {
+    if (['tab-section-content', 'tab-light-content', 'tab-camera-content', 'tab-measure-content', 'tab-settings-content'].includes(tabContentId)) {
       this.openFloatingTools(tabContentId);
       return;
     }
