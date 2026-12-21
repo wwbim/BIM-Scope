@@ -11,6 +11,27 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v2.261221] - 2026-12-21
+
+### 点云半透明过曝修复与 Google 3D Tiles 云端代理口令模式 / Point Cloud Translucency Fix & Google 3D Tiles Cloud Proxy Mode
+- **Potree 点云透明度混合与深度测试修正 / Potree Point Cloud Blending & Depth Testing Fix**
+  1. **消除降低透明度时的画面过曝发白**: 修正 `potree-core` 在未启用 EDL 且 `opacity < 1` 时默认切换为 `AdditiveBlending` 并关闭 `depthTest` 导致的重叠点云累加过曝问题；在 `PointCloudMaterial` 着色器更新钩子中改为标准 `NormalBlending` 并保持 `depthTest` 与 `depthWrite` 开启，使点云在 10% \~ 95% 任意透明度下保留真实色彩明度与前后遮挡关系。
+  1. **Fixed Translucent Overexposure & Depth Culling**: Overrode `potree-core`'s `AdditiveBlending` and disabled `depthTest` fallback when `opacity < 1` (without EDL) inside `PointCloudMaterial.prototype.updateShaderSource`, restoring `THREE.NormalBlending` with `depthTest: true` and `depthWrite: true` so translucent point clouds (10% \~ 95%) preserve true colors and proper depth occlusion against BIM/reality models.
+
+- **Google Earth 3D Tiles 云端代理口令鉴权支持（WWBIM Scope 专属） / Google Earth 3D Tiles Cloud Proxy & Passcode Auth (WWBIM Scope Exclusive)**
+  1. **云端反向代理架构与口令模式**: 新增配套 Cloudflare Workers 反向代理源码（`Project/cloudflare-worker/`），将真实 Google API Key 隔离于云端 Secret，客户端先通过 `POST /auth` 校验团队访问口令换取 3.5 小时有效的 HMAC-SHA256 临时令牌（免除瓦片 `OPTIONS` 预检并严格遵循零跨用户缓存条款）。
+  2. **双模式加载弹窗与配置联动**: 在线 3D Tiles 弹窗支持切换「云端代理（访问口令）」与「自备 API Key」，默认内置云端代理端点（只需输入口令），同时兼容 `https://` 网页与本地 `file://` 双击使用。
+  1. **Serverless Reverse Proxy & Passcode Mode**: Added a companion Cloudflare Worker proxy (`Project/cloudflare-worker/`) keeping `GOOGLE_MAPS_API_KEY` and `PROXY_PASSCODE` exclusively in server-side secrets; clients authenticate once via `POST /auth` for a 3.5h HMAC-SHA256 ephemeral token enabling zero-preflight tile `GET` forwarding with zero cross-user caching.
+  2. **Dual-Mode Modal & Config Wiring**: Updated the Google Earth 3D Tiles modal to switch between Cloud Proxy (Passcode) and Own API Key with a built-in proxy endpoint (passcode-only UX) across both hosted web and local `file://` usage.
+
+- **视口参考网格开关与 SHD 高程修正文案统一 / Viewport Grid Toggle & SHD Correction Naming**
+  1. **新增视口参考网格开关**: 在右侧检查器 `Shortcuts` 上一行新增默认开启的「视口参考网格 / Viewport Grid」开关，方便在浏览实景 3D Tiles 或点云时随时隐藏默认地面网格。
+  2. **统一更名为 SHD 高程修正**: 将界面、在线 3D Tiles 弹窗、内置帮助手册与 `README.md` 中对用户可见的 `SGeoid09 Height Correction` / `SGeoid09` 文案统一调整为更直观的 `SHD Correction` / `SHD 高程修正`（内部计算函数名保持不变）。
+  1. **Added Viewport Grid Toggle**: Added a default-ON `Viewport Grid` toggle above `Shortcuts` in the right Inspector panel to hide or show the default 3D ground grid on demand.
+  2. **Unified SHD Correction Naming**: Renamed all user-facing `SGeoid09 Height Correction` / `SGeoid09` labels across the UI, online 3D Tiles modal, help guide, and `README.md` to `SHD Correction` / `SHD 高程修正` while keeping internal math identifiers unchanged.
+
+---
+
 ## [v2.261214] - 2026-12-14
 
 ### Blender FBX 骨骼动画修复、3D Tiles 流畅调度优化与引导手册更新 / Blender FBX Skeletal Animation Fix, 3D Tiles Streaming Stability & Updated User Guide

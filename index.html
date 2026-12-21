@@ -6,8 +6,9 @@
   <meta name="color-scheme" content="light dark">
   <script>
     window.APP_NAME = "WWBIM Scope";
-    window.APP_VERSION = "v2.261214";
+    window.APP_VERSION = "v2.261221";
     window.ENABLE_ONLINE_TILES3D = true;
+    window.GOOGLE_TILES_PROXY_URL = "https://3dtiles-proxy.wwbim.workers.dev";
     try {
       var _savedTheme = localStorage.getItem('bimscope_theme');
       var _csMeta = document.querySelector('meta[name="color-scheme"]');
@@ -29,9 +30,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* https:; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
   <meta name="author" content="WWBIM">
   <meta name="creator" content="WWBIM">
-  <meta name="version" content="v2.261214">
+  <meta name="version" content="v2.261221">
   <!--
-    Author: WWBIM | WWBIM Scope 3D Viewer | v2.261214
+    Author: WWBIM | WWBIM Scope 3D Viewer | v2.261221
     Copyright (c) WWBIM. All rights reserved.
     Standalone single-file HTML distribution provided free for end-user viewing; internal build project and scripts are kept private.
 
@@ -8027,6 +8028,10 @@ dialog.online-tiles3d-dialog::backdrop {
   color: #b91c1c;
 }
 
+.online-t3d-submode {
+  margin-bottom: 10px;
+}
+
 .tiles3d-attribution-bar {
   position: absolute;
   left: 52px;
@@ -8123,7 +8128,7 @@ dialog.online-tiles3d-dialog::backdrop {
             <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
           </svg>
           <span class="brand-name">WWBIM Scope</span>
-          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v2.261214">v2.261214</span>
+          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v2.261221">v2.261221</span>
         </div>
         <div class="project-title-box">
           <div class="project-title">
@@ -9290,6 +9295,20 @@ dialog.online-tiles3d-dialog::backdrop {
           <!-- Subtle Divider -->
           <div class="pref-divider"></div>
 
+          <!-- Viewport Grid -->
+          <div class="pref-subgroup">
+            <div class="pref-inline-row">
+              <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="gridToggle" data-i18n-title="gridTooltip" title="显示或隐藏三维视口地面参考网格">Viewport Grid</span>
+              <label class="toggle-switch" style="margin-left:auto" data-i18n-title="gridTooltip" title="显示或隐藏三维视口地面参考网格">
+                <input type="checkbox" id="grid-toggle-chk" checked>
+                <span class="slider-switch"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Subtle Divider -->
+          <div class="pref-divider"></div>
+
           <!-- Keyboard Shortcuts -->
           <div class="pref-subgroup">
             <div class="pref-inline-row">
@@ -9790,7 +9809,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
       <div class="shortcuts-hud-footer">
         <span>Tip: Configure default shortcuts in Inspector &gt; Preferences. Press '?' or Esc to dismiss.</span>
-        <span>WWBIM Scope v2.261214</span>
+        <span>WWBIM Scope v2.261221</span>
       </div>
     </div>
   </div>
@@ -9816,12 +9835,28 @@ dialog.online-tiles3d-dialog::backdrop {
         </div>
 
         <div id="online-t3d-pane-google" class="online-t3d-pane">
-          <label class="online-t3d-field-label" for="online-t3d-google-key" data-i18n="onlineTilesGoogleKeyLabel">Google Maps Platform API Key (Map Tiles API)</label>
-          <div class="online-t3d-key-row">
-            <input type="password" id="online-t3d-google-key" class="online-t3d-input" autocomplete="off" spellcheck="false" placeholder="AIza...">
-            <button type="button" class="small-btn online-t3d-eye-btn" id="btn-toggle-google-key" title="Show / Hide Key" aria-label="Toggle visibility">👁</button>
+          <div class="segmented-control online-t3d-submode" id="online-t3d-google-mode-tabs" style="width:100%;">
+            <button type="button" class="segment-btn active" id="online-t3d-gmode-proxy" data-gmode="proxy" style="flex:1;" data-i18n="onlineTilesGModeProxy">Cloud Proxy (Passcode)</button>
+            <button type="button" class="segment-btn" id="online-t3d-gmode-direct" data-gmode="direct" style="flex:1;" data-i18n="onlineTilesGModeDirect">Own API Key</button>
           </div>
-          <div class="online-t3d-hint" data-i18n="onlineTilesGoogleKeyHint">Requires your own Google Cloud API Key with Map Tiles API enabled. Requests go directly to tile.googleapis.com.</div>
+
+          <div id="online-t3d-google-proxy-fields">
+            <label class="online-t3d-field-label" for="online-t3d-google-passcode" data-i18n="onlineTilesProxyPasscodeLabel">Access Passcode</label>
+            <div class="online-t3d-key-row">
+              <input type="password" id="online-t3d-google-passcode" class="online-t3d-input" autocomplete="off" spellcheck="false" placeholder="••••••••">
+              <button type="button" class="small-btn online-t3d-eye-btn" id="btn-toggle-google-passcode" title="Show / Hide Passcode" aria-label="Toggle visibility">👁</button>
+            </div>
+            <div class="online-t3d-hint" data-i18n="onlineTilesProxyPasscodeHint">Authenticates via Cloudflare Worker; the Google API key stays hidden on the server.</div>
+          </div>
+
+          <div id="online-t3d-google-direct-fields" style="display:none;">
+            <label class="online-t3d-field-label" for="online-t3d-google-key" data-i18n="onlineTilesGoogleKeyLabel">Google Maps Platform API Key (Map Tiles API)</label>
+            <div class="online-t3d-key-row">
+              <input type="password" id="online-t3d-google-key" class="online-t3d-input" autocomplete="off" spellcheck="false" placeholder="AIza...">
+              <button type="button" class="small-btn online-t3d-eye-btn" id="btn-toggle-google-key" title="Show / Hide Key" aria-label="Toggle visibility">👁</button>
+            </div>
+            <div class="online-t3d-hint" data-i18n="onlineTilesGoogleKeyHint">Requires your own Google Cloud API Key with Map Tiles API enabled. Requests go directly to tile.googleapis.com.</div>
+          </div>
         </div>
 
         <div id="online-t3d-pane-cesium" class="online-t3d-pane" style="display:none;">
@@ -9847,7 +9882,7 @@ dialog.online-tiles3d-dialog::backdrop {
             <button type="button" class="segment-btn" data-radius="2000" style="flex:1;">2 km</button>
             <button type="button" class="segment-btn" data-radius="3000" style="flex:1;">3 km</button>
           </div>
-          <div class="online-t3d-hint" data-i18n="onlineTilesRadiusHint">Appends to current SVY21 anchor with SGeoid09 enabled; tiles outside radius or Singapore SVY21 bounds are culled.</div>
+          <div class="online-t3d-hint" data-i18n="onlineTilesRadiusHint">Appends to current SVY21 anchor with SHD Correction enabled; tiles outside radius or Singapore SVY21 bounds are culled.</div>
         </div>
 
         <div class="online-t3d-storage-row">
@@ -26312,6 +26347,8 @@ const I18N = {
       edgeOpacity: "Edge Intensity",
       cyclePickToggle: "Selection Cycle",
       cyclePickTooltip: "Cycle through occluded components sequentially along the line of sight on consecutive clicks",
+      gridToggle: "Viewport Grid",
+      gridTooltip: "Show or hide the default 3D viewport ground grid",
       collapseInspector: "Collapse Inspector",
       expandInspector: "Expand Inspector",
       multiSelectTitle: "{count} Elements Selected",
@@ -26970,6 +27007,8 @@ const I18N = {
       edgeOpacity: "轮廓线浓度",
       cyclePickToggle: "穿透循环选择",
       cyclePickTooltip: "连续在同处点击时沿视线方向逐层穿透循环选择重叠构件",
+      gridToggle: "视口参考网格",
+      gridTooltip: "显示或隐藏三维视口地面参考网格",
       collapseInspector: "折叠检查器",
       expandInspector: "展开检查器",
       multiSelectTitle: "已选中 {count} 个构件",
@@ -31091,6 +31130,19 @@ class BIMPointCloudManager {
     const origUpdateShaderSource = proto.updateShaderSource;
     proto.updateShaderSource = function() {
       origUpdateShaderSource.call(this);
+
+      // Fix potree-core white blowout when opacity < 1 without EDL:
+      // replace AdditiveBlending + depthTest:false with standard NormalBlending + depthTest/depthWrite
+      if (this.opacity < 0.999 && !this.useEDL && !this.weighted) {
+        if (typeof THREE !== 'undefined') {
+          this.blending = THREE.NormalBlending;
+          this.depthFunc = THREE.LessEqualDepth;
+        }
+        this.transparent = true;
+        this.depthTest = true;
+        this.depthWrite = true;
+      }
+
       if (!this.vertexShader) return;
 
       // 1. Declare uniform clipEdgeThreshold in vertex shader if not present
@@ -36635,7 +36687,7 @@ self.onmessage = function(e) {
           <div class="tiles3d-geoid-row">
             <div>
               <div style="font-size:11.5px;font-weight:600;color:var(--text-primary);">
-                ${isZh ? 'SGeoid09 水准面修正' : 'SGeoid09 Height Correction'}
+                ${isZh ? 'SHD 高程修正' : 'SHD Correction'}
               </div>
               <div style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">
                 GM = -${sg.gm.toFixed(3)} m (H<sub>SHD</sub> = h - GM)
@@ -36651,7 +36703,7 @@ self.onmessage = function(e) {
         : `
           <div class="tiles3d-geoid-row tiles3d-geoid-disabled">
             <span style="font-size:11px;color:var(--text-muted);">
-              ${isZh ? 'SGeoid09：坐标在新加坡域外（已禁用）' : 'SGeoid09: Outside Singapore bounds (Disabled)'}
+              ${isZh ? 'SHD 高程修正：坐标在新加坡域外（已禁用）' : 'SHD Correction: Outside Singapore bounds (Disabled)'}
             </span>
           </div>
         `;
@@ -37035,15 +37087,19 @@ self.onmessage = function(e) {
       onlineTilesModalSub: "Overlay Google Earth or Cesium ion 3D Tiles onto active Singapore SVY21 scene",
       onlineTilesTabGoogle: "Google Earth 3D Tiles",
       onlineTilesTabCesium: "Cesium ion",
-      onlineTilesSvyReady: "Ready: anchored at \"{source}\" (SVY21 E {e}, N {n}, SGeoid09 ON)",
+      onlineTilesSvyReady: "Ready: anchored at \"{source}\" (SVY21 E {e}, N {n}, SHD Correction ON)",
       onlineTilesSvyMissing: "Singapore SVY21 model required: load a georeferenced IFC/model, SVY21 point cloud, or local 3MX/3D Tiles first.",
       onlineTilesGoogleKeyLabel: "Google Maps Platform API Key (Map Tiles API)",
       onlineTilesGoogleKeyHint: "Requires your own Google Cloud API Key with Map Tiles API enabled. Requests go directly to tile.googleapis.com.",
+      onlineTilesGModeProxy: "Cloud Proxy (Passcode)",
+      onlineTilesGModeDirect: "Own API Key",
+      onlineTilesProxyPasscodeLabel: "Access Passcode",
+      onlineTilesProxyPasscodeHint: "Authenticates via Cloudflare Worker; the Google API key stays hidden on the server.",
       onlineTilesCesiumTokenLabel: "Cesium ion Access Token",
       onlineTilesCesiumAssetLabel: "Cesium ion Asset ID",
       onlineTilesPresetsLabel: "Presets:",
       onlineTilesRadiusLabel: "Streaming Radius Around Active Model (Singapore SVY21 Guard)",
-      onlineTilesRadiusHint: "Appends to current SVY21 anchor with SGeoid09 enabled; tiles outside radius or Singapore SVY21 bounds are culled.",
+      onlineTilesRadiusHint: "Appends to current SVY21 anchor with SHD Correction enabled; tiles outside radius or Singapore SVY21 bounds are culled.",
       onlineTilesRememberKeys: "Remember keys in this browser (localStorage)",
       onlineTilesClearKeys: "Clear Saved Keys",
       onlineTilesKeysCleared: "Saved API credentials cleared.",
@@ -37056,6 +37112,10 @@ self.onmessage = function(e) {
       onlineTilesNoSvySceneError: "Please load a Singapore SVY21 georeferenced model, point cloud, or 3MX before adding online tiles.",
       onlineTilesNot3dTilesError: "The selected Cesium ion asset is not a 3D Tiles dataset.",
       onlineTilesKeyRequiredError: "Please enter your Google Maps API Key.",
+      onlineTilesPasscodeRequiredError: "Please enter the Cloud Proxy Access Passcode.",
+      onlineTilesProxyUrlRequiredError: "Cloud Proxy endpoint is not configured in this build.",
+      onlineTilesProxyPasscodeInvalidError: "Proxy authentication failed (HTTP 401): invalid passcode or expired session.",
+      onlineTilesProxyNotConfiguredError: "Cloud Proxy server secrets (GOOGLE_MAPS_API_KEY / PROXY_PASSCODE) are not configured.",
       onlineTilesCesiumInputError: "Please enter a valid Cesium ion Access Token and numeric Asset ID."
     },
     zh: {
@@ -37064,15 +37124,19 @@ self.onmessage = function(e) {
       onlineTilesModalSub: "基于当前新加坡 SVY21 场景叠加 Google Earth 或 Cesium ion 实景瓦片",
       onlineTilesTabGoogle: "Google Earth 3D Tiles",
       onlineTilesTabCesium: "Cesium ion",
-      onlineTilesSvyReady: "已就绪：以「{source}」为锚点 (SVY21 E {e}, N {n}，默认开启 SGeoid09)",
+      onlineTilesSvyReady: "已就绪：以「{source}」为锚点 (SVY21 E {e}, N {n}，默认开启 SHD 高程修正)",
       onlineTilesSvyMissing: "需先加载新加坡 SVY21 地理参考的 BIM 模型、点云或本地 3MX/3D Tiles。",
       onlineTilesGoogleKeyLabel: "Google Maps Platform API Key（需开启 Map Tiles API）",
       onlineTilesGoogleKeyHint: "需使用您自己的 Google Cloud API 密钥，请求将直接发送至 tile.googleapis.com。",
+      onlineTilesGModeProxy: "云端代理（访问口令）",
+      onlineTilesGModeDirect: "自备 API Key",
+      onlineTilesProxyPasscodeLabel: "访问口令",
+      onlineTilesProxyPasscodeHint: "通过 Cloudflare Worker 鉴权转发，真实 Google API Key 仅保存在云端，不暴露于前端。",
       onlineTilesCesiumTokenLabel: "Cesium ion Access Token",
       onlineTilesCesiumAssetLabel: "Cesium ion Asset ID",
       onlineTilesPresetsLabel: "常用预设：",
       onlineTilesRadiusLabel: "围绕当前模型的流式加载半径（限定新加坡 SVY21 范围）",
-      onlineTilesRadiusHint: "以追加方式叠加于当前 SVY21 锚点并默认开启 SGeoid09 修正；超出半径或新加坡范围的瓦片将自动剔除。",
+      onlineTilesRadiusHint: "以追加方式叠加于当前 SVY21 锚点并默认开启 SHD 高程修正；超出半径或新加坡范围的瓦片将自动剔除。",
       onlineTilesRememberKeys: "在此浏览器中记住密钥 (localStorage)",
       onlineTilesClearKeys: "清除已保存密钥",
       onlineTilesKeysCleared: "已清除本地保存的 API 密钥。",
@@ -37085,6 +37149,10 @@ self.onmessage = function(e) {
       onlineTilesNoSvySceneError: "请先加载带有新加坡 SVY21 地理参考的模型、点云或本地 3MX。",
       onlineTilesNot3dTilesError: "所选 Cesium ion 资产不是 3D Tiles 数据集。",
       onlineTilesKeyRequiredError: "请输入 Google Maps API Key。",
+      onlineTilesPasscodeRequiredError: "请输入云端代理访问口令。",
+      onlineTilesProxyUrlRequiredError: "当前构建尚未配置云端代理服务地址。",
+      onlineTilesProxyPasscodeInvalidError: "云端代理鉴权失败 (HTTP 401)：访问口令错误或会话已过期。",
+      onlineTilesProxyNotConfiguredError: "云端代理服务端尚未配置密钥环境变量（GOOGLE_MAPS_API_KEY / PROXY_PASSCODE）。",
       onlineTilesCesiumInputError: "请输入有效的 Cesium ion Access Token 及数字 Asset ID。"
     }
   };
@@ -37119,17 +37187,90 @@ self.onmessage = function(e) {
     return `${providerName} HTTP ${code}`;
   }
 
-  // --- Provider 1: Google Maps Photorealistic 3D Tiles ---
+  // --- Provider 1: Google Maps Photorealistic 3D Tiles (Proxy or Direct Key) ---
   class GoogleTilesHttpProvider {
-    constructor(apiKey, options = {}) {
-      this.apiKey = String(apiKey || '').trim();
-      this.entryUrl = options.entryUrl || 'https://tile.googleapis.com/v1/3dtiles/root.json';
+    constructor(configOrApiKey, options = {}) {
+      const cfg = (typeof configOrApiKey === 'object' && configOrApiKey !== null)
+        ? configOrApiKey
+        : { mode: 'direct', apiKey: configOrApiKey, ...options };
+      this.mode = cfg.mode === 'proxy' ? 'proxy' : 'direct';
+      this.apiKey = String(cfg.apiKey || '').trim();
+      this.passcode = String(cfg.passcode || '').trim();
+      this.proxyBaseUrl = String(cfg.proxyBaseUrl || '').trim().replace(/\/+$/, '');
+      this.proxyToken = null;
+      this.proxyTokenExp = 0;
+      this._authPromise = null;
+
+      if (this.mode === 'proxy' && this.proxyBaseUrl) {
+        this.entryUrl = `${this.proxyBaseUrl}/v1/3dtiles/root.json`;
+      } else {
+        this.entryUrl = cfg.entryUrl || options.entryUrl || 'https://tile.googleapis.com/v1/3dtiles/root.json';
+      }
       this.session = null;
       this.controllers = new Set();
     }
 
+    get isProxyMode() {
+      return this.mode === 'proxy';
+    }
+
+    async authenticate() {
+      if (!this.isProxyMode) return null;
+      if (this._authPromise) return this._authPromise;
+
+      this._authPromise = (async () => {
+        if (!this.proxyBaseUrl) throw new Error('MISSING_PROXY_URL');
+        if (!this.passcode) throw new Error('MISSING_PASSCODE');
+
+        const ctrl = new AbortController();
+        this.controllers.add(ctrl);
+        try {
+          const resp = await fetch(`${this.proxyBaseUrl}/auth`, {
+            method: 'POST',
+            mode: 'cors',
+            credentials: 'omit',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ passcode: this.passcode }),
+            signal: ctrl.signal
+          });
+          if (!resp.ok) {
+            let errCode = '';
+            try {
+              const payload = await resp.json();
+              errCode = payload && payload.error ? String(payload.error) : '';
+            } catch (e) {}
+            if (resp.status === 401 || errCode === 'INVALID_PASSCODE') {
+              throw new Error('PROXY_INVALID_PASSCODE');
+            }
+            if (resp.status === 503 || errCode === 'PROXY_NOT_CONFIGURED') {
+              throw new Error('PROXY_NOT_CONFIGURED');
+            }
+            throw new Error(formatHttpError(resp.status, 'Google 3D Tiles Proxy'));
+          }
+          const data = await resp.json();
+          if (!data || !data.token) {
+            throw new Error('Invalid proxy authentication response');
+          }
+          this.proxyToken = String(data.token);
+          this.proxyTokenExp = Number(data.expiresAt) || (Date.now() + 3.5 * 3600 * 1000);
+          return this.proxyToken;
+        } finally {
+          this.controllers.delete(ctrl);
+          this._authPromise = null;
+        }
+      })();
+
+      return this._authPromise;
+    }
+
     resolveUri(baseDir, relUri) {
       const url = new URL(String(relUri || ''), baseDir || this.entryUrl);
+      if (this.isProxyMode && this.proxyBaseUrl && url.hostname === 'tile.googleapis.com') {
+        const rewritten = new URL(`${this.proxyBaseUrl}${url.pathname}${url.search}`);
+        const sess = rewritten.searchParams.get('session');
+        if (sess) this.session = sess;
+        return rewritten.toString();
+      }
       const sess = url.searchParams.get('session');
       if (sess) this.session = sess;
       return url.toString();
@@ -37141,19 +37282,35 @@ self.onmessage = function(e) {
 
     _decorateUrl(rawUrl) {
       const url = new URL(String(rawUrl || this.entryUrl), this.entryUrl);
+      if (this.isProxyMode && this.proxyBaseUrl && url.hostname === 'tile.googleapis.com') {
+        const base = new URL(this.proxyBaseUrl);
+        url.protocol = base.protocol;
+        url.host = base.host;
+      }
       const existingSess = url.searchParams.get('session');
       if (existingSess) {
         this.session = existingSess;
       } else if (this.session) {
         url.searchParams.set('session', this.session);
       }
-      if (this.apiKey && !url.searchParams.has('key')) {
-        url.searchParams.set('key', this.apiKey);
+      if (this.isProxyMode) {
+        url.searchParams.delete('key');
+        if (this.proxyToken) {
+          url.searchParams.set('pt', this.proxyToken);
+        }
+      } else {
+        url.searchParams.delete('pt');
+        if (this.apiKey && !url.searchParams.has('key')) {
+          url.searchParams.set('key', this.apiKey);
+        }
       }
       return url.toString();
     }
 
-    async _fetch(rawUrl) {
+    async _fetch(rawUrl, allowReauth = true) {
+      if (this.isProxyMode && (!this.proxyToken || (this.proxyTokenExp && Date.now() > this.proxyTokenExp - 30000))) {
+        await this.authenticate();
+      }
       const fullUrl = this._decorateUrl(rawUrl);
       const ctrl = new AbortController();
       this.controllers.add(ctrl);
@@ -37164,7 +37321,16 @@ self.onmessage = function(e) {
           credentials: 'omit',
           signal: ctrl.signal
         });
+        if (resp.status === 401 && allowReauth && this.isProxyMode && this.passcode) {
+          this.proxyToken = null;
+          this.proxyTokenExp = 0;
+          await this.authenticate();
+          return await this._fetch(rawUrl, false);
+        }
         if (!resp.ok) {
+          if (this.isProxyMode && resp.status === 401) {
+            throw new Error('PROXY_INVALID_PASSCODE');
+          }
           throw new Error(formatHttpError(resp.status, 'Google 3D Tiles'));
         }
         return resp;
@@ -37302,6 +37468,7 @@ self.onmessage = function(e) {
     constructor(app) {
       this.app = app;
       this.activeSource = 'google';
+      this.googleMode = 'proxy';
       this.selectedRadiusM = 1000;
       this.isLoading = false;
       this._attrTimer = null;
@@ -37322,6 +37489,9 @@ self.onmessage = function(e) {
       const btnLoad = this._el('btn-online-t3d-load');
       const tabGoogle = this._el('online-t3d-tab-google');
       const tabCesium = this._el('online-t3d-tab-cesium');
+      const gModeProxy = this._el('online-t3d-gmode-proxy');
+      const gModeDirect = this._el('online-t3d-gmode-direct');
+      const btnTogglePass = this._el('btn-toggle-google-passcode');
       const btnToggleG = this._el('btn-toggle-google-key');
       const btnToggleC = this._el('btn-toggle-cesium-token');
       const btnClear = this._el('btn-online-t3d-clear-keys');
@@ -37344,6 +37514,8 @@ self.onmessage = function(e) {
 
       if (tabGoogle) tabGoogle.addEventListener('click', () => this.setActiveSource('google'));
       if (tabCesium) tabCesium.addEventListener('click', () => this.setActiveSource('cesium'));
+      if (gModeProxy) gModeProxy.addEventListener('click', () => this.setGoogleMode('proxy'));
+      if (gModeDirect) gModeDirect.addEventListener('click', () => this.setGoogleMode('direct'));
 
       modal.querySelectorAll('.online-t3d-preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -37372,6 +37544,7 @@ self.onmessage = function(e) {
           inp.type = inp.type === 'password' ? 'text' : 'password';
         });
       };
+      wireEyeToggle(btnTogglePass, 'online-t3d-google-passcode');
       wireEyeToggle(btnToggleG, 'online-t3d-google-key');
       wireEyeToggle(btnToggleC, 'online-t3d-cesium-token');
 
@@ -37396,6 +37569,23 @@ self.onmessage = function(e) {
       if (paneG) paneG.style.display = this.activeSource === 'google' ? 'block' : 'none';
       if (paneC) paneC.style.display = this.activeSource === 'cesium' ? 'block' : 'none';
       this._setError('');
+    }
+
+    setGoogleMode(mode) {
+      this.googleMode = mode === 'direct' ? 'direct' : 'proxy';
+      const btnProxy = this._el('online-t3d-gmode-proxy');
+      const btnDirect = this._el('online-t3d-gmode-direct');
+      const fieldsProxy = this._el('online-t3d-google-proxy-fields');
+      const fieldsDirect = this._el('online-t3d-google-direct-fields');
+      if (btnProxy) btnProxy.classList.toggle('active', this.googleMode === 'proxy');
+      if (btnDirect) btnDirect.classList.toggle('active', this.googleMode === 'direct');
+      if (fieldsProxy) fieldsProxy.style.display = this.googleMode === 'proxy' ? 'block' : 'none';
+      if (fieldsDirect) fieldsDirect.style.display = this.googleMode === 'direct' ? 'block' : 'none';
+      this._setError('');
+    }
+
+    _getDefaultProxyUrl() {
+      return String(global.GOOGLE_TILES_PROXY_URL || '').trim().replace(/\/+$/, '');
     }
 
     applyLocalization() {
@@ -37423,9 +37613,11 @@ self.onmessage = function(e) {
 
     clearSavedKeys() {
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      const passInp = this._el('online-t3d-google-passcode');
       const gInp = this._el('online-t3d-google-key');
       const cInp = this._el('online-t3d-cesium-token');
       const remChk = this._el('online-t3d-remember-chk');
+      if (passInp) passInp.value = '';
       if (gInp) gInp.value = '';
       if (cInp) cInp.value = '';
       if (remChk) remChk.checked = false;
@@ -37462,7 +37654,7 @@ self.onmessage = function(e) {
             source: anchor.sourceName || 'Scene',
             e: anchor.easting.toFixed(1),
             n: anchor.northing.toFixed(1)
-          }, `Ready: anchored at "${anchor.sourceName}" (SVY21 E ${anchor.easting.toFixed(1)}, N ${anchor.northing.toFixed(1)}, SGeoid09 ON)`);
+          }, `Ready: anchored at "${anchor.sourceName}" (SVY21 E ${anchor.easting.toFixed(1)}, N ${anchor.northing.toFixed(1)}, SHD Correction ON)`);
         } else {
           banner.className = 'online-t3d-status-banner is-missing';
           banner.textContent = t('onlineTilesSvyMissing', null,
@@ -37482,15 +37674,19 @@ self.onmessage = function(e) {
       this._setError('');
 
       const saved = this._readSavedKeys();
+      const passInp = this._el('online-t3d-google-passcode');
       const gInp = this._el('online-t3d-google-key');
       const cInp = this._el('online-t3d-cesium-token');
       const aInp = this._el('online-t3d-cesium-asset-id');
       const remChk = this._el('online-t3d-remember-chk');
+
       if (saved) {
+        if (saved.googleMode) this.setGoogleMode(saved.googleMode);
+        if (passInp && saved.googlePasscode && !passInp.value) passInp.value = saved.googlePasscode;
         if (gInp && saved.googleApiKey && !gInp.value) gInp.value = saved.googleApiKey;
         if (cInp && saved.cesiumToken && !cInp.value) cInp.value = saved.cesiumToken;
         if (aInp && saved.cesiumAssetId) aInp.value = saved.cesiumAssetId;
-        if (remChk) remChk.checked = Boolean(saved.googleApiKey || saved.cesiumToken);
+        if (remChk) remChk.checked = Boolean(saved.googlePasscode || saved.googleApiKey || saved.cesiumToken);
       }
 
       if (!modal.open) {
@@ -37512,6 +37708,22 @@ self.onmessage = function(e) {
         return t('onlineTilesNot3dTilesError', null,
           'The selected Cesium ion asset is not a 3D Tiles dataset.');
       }
+      if (msg === 'PROXY_INVALID_PASSCODE') {
+        return t('onlineTilesProxyPasscodeInvalidError', null,
+          'Proxy authentication failed (HTTP 401): invalid passcode or expired session.');
+      }
+      if (msg === 'PROXY_NOT_CONFIGURED') {
+        return t('onlineTilesProxyNotConfiguredError', null,
+          'Cloud Proxy server secrets (GOOGLE_MAPS_API_KEY / PROXY_PASSCODE) are not configured.');
+      }
+      if (msg === 'MISSING_PROXY_URL') {
+        return t('onlineTilesProxyUrlRequiredError', null,
+          'Cloud Proxy endpoint is not configured in this build.');
+      }
+      if (msg === 'MISSING_PASSCODE') {
+        return t('onlineTilesPasscodeRequiredError', null,
+          'Please enter the Cloud Proxy Access Passcode.');
+      }
       return msg;
     }
 
@@ -37523,6 +37735,7 @@ self.onmessage = function(e) {
         return;
       }
 
+      const passInp = this._el('online-t3d-google-passcode');
       const gInp = this._el('online-t3d-google-key');
       const cInp = this._el('online-t3d-cesium-token');
       const aInp = this._el('online-t3d-cesium-asset-id');
@@ -37530,11 +37743,23 @@ self.onmessage = function(e) {
       const btnLoad = this._el('btn-online-t3d-load');
       const modal = this._el('online-tiles3d-modal');
 
+      const passcode = (passInp && passInp.value ? passInp.value : '').trim();
+      const rawProxyUrl = this._getDefaultProxyUrl();
       const gKey = (gInp && gInp.value ? gInp.value : '').trim();
       const cToken = (cInp && cInp.value ? cInp.value : '').trim();
       const assetId = (aInp && aInp.value ? aInp.value : '').trim() || '96188';
 
-      if (this.activeSource === 'google' && !gKey) {
+      if (this.activeSource === 'google' && this.googleMode === 'proxy') {
+        if (!/^https?:\/\/\S+/i.test(rawProxyUrl)) {
+          this._setError(t('onlineTilesProxyUrlRequiredError', null, 'Cloud Proxy endpoint is not configured in this build.'));
+          return;
+        }
+        if (!passcode) {
+          this._setError(t('onlineTilesPasscodeRequiredError', null, 'Please enter the Cloud Proxy Access Passcode.'));
+          return;
+        }
+      }
+      if (this.activeSource === 'google' && this.googleMode === 'direct' && !gKey) {
         this._setError(t('onlineTilesKeyRequiredError', null, 'Please enter your Google Maps API Key.'));
         return;
       }
@@ -37544,7 +37769,13 @@ self.onmessage = function(e) {
       }
 
       if (remChk && remChk.checked) {
-        this._saveKeys({ googleApiKey: gKey, cesiumToken: cToken, cesiumAssetId: assetId });
+        this._saveKeys({
+          googleMode: this.googleMode,
+          googlePasscode: passcode,
+          googleApiKey: gKey,
+          cesiumToken: cToken,
+          cesiumAssetId: assetId
+        });
       } else {
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
       }
@@ -37558,7 +37789,12 @@ self.onmessage = function(e) {
 
       try {
         if (this.activeSource === 'google') {
-          const provider = new GoogleTilesHttpProvider(gKey);
+          const provider = this.googleMode === 'proxy'
+            ? new GoogleTilesHttpProvider({ mode: 'proxy', proxyBaseUrl: rawProxyUrl, passcode })
+            : new GoogleTilesHttpProvider({ mode: 'direct', apiKey: gKey });
+          if (provider.isProxyMode) {
+            await provider.authenticate();
+          }
           await this.app.tiles3dManager.loadFromOnlineProvider(provider, {
             source: 'google',
             displayName: 'Google 3D Tiles',
@@ -44187,7 +44423,7 @@ class BIMHelpSystem {
             items: [
               "🔄 <b>Selection Cycle & Shortcuts</b>: Toggle optional click-through Cycle Selection and switch between [ Single Key | Two Key ] hotkeys",
               "🎨 <b>Selection & Outlines</b>: Customize selection highlight color and silhouette edge intensity",
-              "📋 <b>Model Profile & Tuning</b>: Inspect IFC Psets, adjust surface color/opacity, or tune Point Cloud (1M–10M) & 3D Tiles (Y/Z-Up, SVY21, SGeoid09) settings",
+              "📋 <b>Model Profile & Tuning</b>: Inspect IFC Psets, adjust surface color/opacity, or tune Point Cloud (1M–10M) & 3D Tiles (Y/Z-Up, SVY21, SHD Correction) settings",
               "📊 <b>Data Export</b>: Copy summary or export full component properties to JSON"
             ]
           },
@@ -44295,14 +44531,14 @@ class BIMHelpSystem {
               <h4>3MX & OGC 3D Tiles:</h4>
               <ul>
                 <li><b>Local Reality Meshes</b>: Load entire 3MX folders (with <code>metadata.xml</code> or standalone <code>.3mxb</code> tiles) or OGC 3D Tiles (<code>tileset.json</code> / <code>.b3dm</code> / <code>.cmpt</code> with Draco).</li>
-                <li><b>Coordinate & Height Alignment</b>: Toggle <b>Y-Up / Z-Up</b>, switch between <b>Local ENU</b> and <b>SVY21 (EPSG:3414)</b>, enable <b>Singapore SGeoid09</b> height correction, and fine-tune ΔX / ΔN / ΔRL / Heading.</li>
+                <li><b>Coordinate & Height Alignment</b>: Toggle <b>Y-Up / Z-Up</b>, switch between <b>Local ENU</b> and <b>SVY21 (EPSG:3414)</b>, enable <b>SHD Correction</b>, and fine-tune ΔX / ΔN / ΔRL / Heading.</li>
                 <li><b>LOD & Cache Controls</b>: Tune LOD Max SSE, Tile Cache Budget, and Opacity per tileset.</li>
               </ul>
               ${hasOnlineTiles ? `
               <h4>Online 3D Tiles (Google Earth & Cesium ion):</h4>
               <ul>
                 <li><b>User API Key / Token</b>: Open via the <b>Open</b> dropdown → <b>Online 3D Tiles</b> to overlay Google Photorealistic 3D Tiles or Cesium ion assets using your own credentials.</li>
-                <li><b>Singapore SVY21 Guard</b>: Requires an active Singapore SVY21 anchor in the scene; enables SGeoid09 correction by default and streams within a selectable <b>500m – 3km AOI radius</b>.</li>
+                <li><b>Singapore SVY21 Guard</b>: Requires an active Singapore SVY21 anchor in the scene; enables SHD Correction by default and streams within a selectable <b>500m – 3km AOI radius</b>.</li>
               </ul>` : ''}
               <div class="help-links-group">
                 <span class="help-target-link" data-target="open-model">Open Model / Folder</span>
@@ -44510,7 +44746,7 @@ class BIMHelpSystem {
           items: [
             "🔄 <b>穿透选择与快捷键</b>：支持开启可选穿透循环选择开关，并在 [ Single Key | Two Key ] 快捷键方案间一键互切",
             "🎨 <b>高亮与轮廓线</b>：自定义构件选中高亮颜色及外轮廓线 (Outline) 粗细强度",
-            "📋 <b>属性与专项控制</b>：查看 IFC 属性集与构件微调，或调节 点云 (1M–10M) 与 3D Tiles / 3MX (Y/Z-Up、SVY21、SGeoid09) 参数",
+            "📋 <b>属性与专项控制</b>：查看 IFC 属性集与构件微调，或调节 点云 (1M–10M) 与 3D Tiles / 3MX (Y/Z-Up、SVY21、SHD 高程修正) 参数",
             "📊 <b>数据导出</b>：支持一键复制摘要或导出构件属性 JSON 结构化数据"
           ]
         },
@@ -44618,14 +44854,14 @@ class BIMHelpSystem {
             <h4>3MX 与 OGC 3D Tiles：</h4>
             <ul>
               <li><b>本地实景加载</b>：支持加载完整 3MX 文件夹（自动识别 <code>metadata.xml</code> 或独立 <code>.3mxb</code> 瓦片）及 OGC 3D Tiles（<code>tileset.json</code> / <code>.b3dm</code> / <code>.cmpt</code> 与 Draco 压缩）。</li>
-              <li><b>坐标与高程校准</b>：支持 <b>Y-Up / Z-Up</b> 轴向切换、<b>Local ENU</b> 与 <b>SVY21 (EPSG:3414)</b> 对齐模式、新加坡 <b>SGeoid09</b> 高程修正及 ΔX / ΔN / ΔRL / 航向微调。</li>
+              <li><b>坐标与高程校准</b>：支持 <b>Y-Up / Z-Up</b> 轴向切换、<b>Local ENU</b> 与 <b>SVY21 (EPSG:3414)</b> 对齐模式、<b>SHD 高程修正</b>及 ΔX / ΔN / ΔRL / 航向微调。</li>
               <li><b>LOD 与缓存管理</b>：可按瓦片集独立调节 LOD Max SSE 精细度、瓦片缓存上限（Tile Cache Budget）与模型不透明度。</li>
             </ul>
             ${hasOnlineTiles ? `
             <h4>在线 3D Tiles 叠加（Google Earth & Cesium ion）：</h4>
             <ul>
               <li><b>自备密钥直连</b>：通过顶栏 <b>打开</b> 下拉菜单 → <b>在线 3D Tiles</b> 输入您自己的 Google Maps API Key 或 Cesium ion Token 叠加加载。</li>
-              <li><b>新加坡 SVY21 范围守卫</b>：需先在场景中加载新加坡 SVY21 地理参考模型，默认开启 SGeoid09 高程修正并支持 <b>500m – 3km AOI 半径</b> 流式加载。</li>
+              <li><b>新加坡 SVY21 范围守卫</b>：需先在场景中加载新加坡 SVY21 地理参考模型，默认开启 SHD 高程修正并支持 <b>500m – 3km AOI 半径</b> 流式加载。</li>
             </ul>` : ''}
             <div class="help-links-group">
               <span class="help-target-link" data-target="open-model">打开模型 / 文件夹</span>
@@ -66326,6 +66562,20 @@ class BIMViewerApp {
         if (!this.cyclePickEnabled) {
           this._penetrateState = null;
           this.hidePenetratePickBadge();
+        }
+      });
+    }
+
+    // Viewport Grid Toggle (default ON)
+    const gridChk = document.getElementById('grid-toggle-chk');
+    if (gridChk) {
+      gridChk.checked = this.grid ? Boolean(this.grid.visible) : true;
+      gridChk.addEventListener('change', () => {
+        if (this.grid) {
+          this.grid.visible = Boolean(gridChk.checked);
+        }
+        if (this.requestRender) {
+          this.requestRender(150);
         }
       });
     }
