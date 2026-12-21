@@ -292,6 +292,7 @@ html, body {
   font-family: var(--font-family);
   font-size: 13px;
   line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Scrollbar */
@@ -8087,9 +8088,12 @@ dialog.online-tiles3d-dialog::backdrop {
 /* =========================================================================
    TOUCH GESTURES, TOOLS SETTINGS TAB & RESPONSIVE LAYOUT (TABLET / PHONE)
    ========================================================================= */
-#viewer-canvas,
-#viewport-container {
+#canvas3d,
+#viewport-container,
+#compass-container {
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
 }
 
 .tools-settings-card {
@@ -52105,7 +52109,7 @@ class True3DCompass {
           this.dragStartX = e.clientX;
           this.dragStartY = e.clientY;
         }
-      } else {
+      } else if (e.pointerType !== 'touch') {
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const hits = this.raycaster.intersectObjects(this.clickableObjects, true);
         container.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
@@ -63048,7 +63052,6 @@ class BIMViewerApp {
     // Window & Viewport Container Resize Handling
     window.addEventListener('resize', () => {
       this.handleWindowAdaptiveLayout();
-    this.initTouchAndResponsiveUI();
       this.onContainerResize();
     });
 
@@ -63058,9 +63061,17 @@ class BIMViewerApp {
       });
       this.containerResizeObserver.observe(this.container);
     }
+
+    this._lastTouchEventTime = 0;
+    const isTouchSyntheticMouse = (evt) => Boolean(
+      (this.touchPointers && this.touchPointers.size > 0) ||
+      (evt && evt.sourceCapabilities && evt.sourceCapabilities.firesTouchEvents) ||
+      (performance.now() - (this._lastTouchEventTime || 0) < 650)
+    );
     
     // Mouse Move for Coordinates HUD, Measure, and Gizmo Hover (Throttled with requestAnimationFrame)
     this.canvas.addEventListener('mousemove', (e) => {
+      if (isTouchSyntheticMouse(e)) return;
       this.pendingMouseMoveEvt = { clientX: e.clientX, clientY: e.clientY, shiftKey: Boolean(e.shiftKey), ctrlKey: Boolean(e.ctrlKey) };
       if (this.hoverRaf) return;
 
@@ -63461,6 +63472,10 @@ class BIMViewerApp {
     // Middle drag (pan) | Right click (context menu) & Right drag (orbit around pointed surface)
     this.canvas.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') {
+        this._lastTouchEventTime = performance.now();
+        if (this.canvas && this.canvas.style.cursor === 'pointer') {
+          this.canvas.style.cursor = 'default';
+        }
         this.clearHoverOverlay();
         if (this.cameraTweenRaf) {
           cancelAnimationFrame(this.cameraTweenRaf);
@@ -63694,6 +63709,7 @@ class BIMViewerApp {
 
     window.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch' && this.touchPointers && this.touchPointers.has(e.pointerId)) {
+        this._lastTouchEventTime = performance.now();
         this.touchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (!this.isGizmoDragging && !this.isDraggingMeasurePoint) {
           const ts = this.touchState;
@@ -63911,6 +63927,7 @@ class BIMViewerApp {
 
     const handlePointerOrMouseUp = (e) => {
       if (e && e.pointerType === 'touch' && this.touchPointers && this.touchPointers.has(e.pointerId)) {
+        this._lastTouchEventTime = performance.now();
         this.touchPointers.delete(e.pointerId);
         const remaining = this.touchPointers.size;
         const ts = this.touchState;
@@ -63971,6 +63988,9 @@ class BIMViewerApp {
             return;
           }
         }
+      }
+      if (e && e.type === 'mouseup' && isTouchSyntheticMouse(e)) {
+        return;
       }
 
       if (this.isGizmoDragging) {
@@ -64130,6 +64150,7 @@ class BIMViewerApp {
 
     // Double-click handler: finish Multi-Point measurement OR approach/pass-through component
     this.canvas.addEventListener('dblclick', (e) => {
+      if (isTouchSyntheticMouse(e)) return;
       if (this.measureMode === 'multipoint' && this.multiPointState && this.multiPointState.isDrawing) {
         this.finishMultiPointMeasurement();
         return;
@@ -64154,6 +64175,7 @@ class BIMViewerApp {
     // Custom 3D context menu on right click (prevent browser context menu)
     this.canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      if (isTouchSyntheticMouse(e)) return;
       if (this.wasLookAround) {
         this.wasLookAround = false;
         this.isRightDragging = false;
@@ -74077,6 +74099,8 @@ class BIMViewerApp {
   }
 
   initTouchAndResponsiveUI() {
+    if (this._touchResponsiveInitialized) return;
+    this._touchResponsiveInitialized = true;
     this.touchBoxSelectMode = false;
     const boxFab = document.getElementById('btn-touch-box-select');
     if (boxFab) {
