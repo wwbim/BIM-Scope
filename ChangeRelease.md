@@ -11,6 +11,27 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v2.261222] - 2026-12-22
+
+### 离线 KML / KMZ、ASCII DXF、GeoJSON、LandXML 与 Shapefile 支持 / Offline KML / KMZ, ASCII DXF, GeoJSON, LandXML & Shapefile Support
+- **离线 KML / KMZ 与 ASCII DXF 支持 / Offline KML / KMZ & ASCII DXF Support**
+  1. **KML / KMZ 解析与新加坡 SVY21 锚定**: 新增零依赖离线 `kml_loader.js`（复用 `fflate` 解压 `.kmz`），支持 `Folder` 分组、`Style`/`StyleMap` 颜色、点/线/孔洞多边形/拉伸体与标注开关；严格校验新加坡 SVY21 范围（全越界拒绝、部分跳过提示），支持 SHD 高程修正、`ΔRL` 微调并可直接作为在线 3D Tiles 场景锚点。
+  2. **ASCII DXF 全常用图元解析**: 新增零依赖离线 `dxf_loader.js`，支持 `LINE`、`LWPOLYLINE`/`POLYLINE`（含圆弧 bulge）、`CIRCLE`、`ARC`、`ELLIPSE`、`SPLINE`、`POINT`、`3DFACE`、`SOLID`/`TRACE`、`MESH`、`INSERT` 嵌套块与 `TEXT`/`MTEXT`；保留图层显隐与 ACI/真彩色，默认 `Z-Up` 并支持单位缩放及超大坐标自动归零。
+  3. **层级树、检查器与 3D 捕捉联动**: 矢量线段与点位接入左侧层级树、右侧检查器控制卡、动态射线拾取阈值与 `SnapEngine` 三维端点/中点/边线公垂线捕捉，双版本同步启用。
+  1. **KML / KMZ Loader with Singapore SVY21 Anchoring**: Added zero-dependency `kml_loader.js` (using bundled `fflate` for `.kmz`), supporting `Folder` hierarchies, `Style`/`StyleMap` colors, points/lines/holed polygons/extrusions, and label toggles; enforces Singapore SVY21 bounds (rejecting out-of-bounds files or skipping partial outliers), adds SHD Correction and `ΔRL` tuning, and acts directly as an Online 3D Tiles anchor.
+  2. **ASCII DXF CAD Loader**: Added zero-dependency `dxf_loader.js` supporting `LINE`, `LWPOLYLINE`/`POLYLINE` (bulge arcs), `CIRCLE`, `ARC`, `ELLIPSE`, `SPLINE`, `POINT`, `3DFACE`, `SOLID`/`TRACE`, `MESH`, nested `INSERT` blocks, and `TEXT`/`MTEXT` with layer grouping, ACI/TrueColor, default `Z-Up`, unit presets, and automatic large-origin rebasing.
+  3. **Hierarchy Tree, Inspector & 3D Snapping Integration**: Wired vector layers/folders into the left Hierarchy Tree, dedicated right Inspector cards, dynamic raycaster line thresholds, and `SnapEngine` 3D ray-segment snapping across both editions.
+  4. **DXF 曲线平滑细分、复合文字图集与 KML 默认精简标注**: 为 `ARC`/`CIRCLE`/`ELLIPSE`/`LWPOLYLINE` bulge/`POLYLINE` bulge 增加 5mm 最大弦高自适应细分（消除 `R=750m` 等大半径铁路/道路圆弧折线化）；补齐对齐 `TEXT`（`11/21/31`）、`ATTRIB`、`DIMENSION`（`*D` 匿名块）、`MULTILEADER` 与分块 `MTEXT` 解析，改用 2048×2048 平面纹理图集合批渲染（突破 800 上限并保留 CAD 旋转角度），DXF 控制卡新增 `ΔRL` 高程偏移；KML 点位标注默认关闭且尺寸精简至 `2.4 m`。
+  4. **Smooth Adaptive DXF Curves, Full Annotations & Compact KML Labels**: Upgraded `ARC`/`CIRCLE`/`ELLIPSE`/`bulge` sampling to adaptive 5mm chord-error (sagitta) tessellation so large-radius civil/rail curves render smoothly; added aligned `TEXT` (`11/21/31`), `ATTRIB`, `DIMENSION` (`*D` blocks), `MULTILEADER`, and multi-chunk `MTEXT` rendered via batched 2048×2048 planar texture atlases (removing the 800-sprite cap and preserving CAD rotations) with DXF `ΔRL` elevation offset; defaulted KML point labels to OFF with a slimmer `2.4 m` height.
+  5. **KML / KMZ 多级嵌套文件夹层级树支持**: 解析并保留 KML/KMZ 的 `<Document>` / `<Folder>` 多级路径（`structurePath`）并自动去重与文件名重复的根节点，升级左侧 `Structures` 虚拟树（`VirtualBimTree`）支持任意层级递归折叠/展开、父级联动显隐、祖先链搜索筛选与缩进样式，同时修复大数量角标（如 `6572 items`）换行挤压问题。
+  5. **Nested KML / KMZ Folder Tree Support**: Preserved multi-level KML/KMZ `<Document>` / `<Folder>` paths (`structurePath`) while deduplicating root document names matching the filename; upgraded the left sidebar `VirtualBimTree` to support recursive nesting, cascading parent visibility toggles, ancestor-preserving search filtering, nested indentation styling, and non-wrapping item count badges.
+  6. **DXF 不可见/图纸空间图元过滤、经典 LEADER 支持与定位/锚点一致性修复**: 解析并过滤 DXF 隐藏图元（组码 `60=1`）与图纸空间图元（组码 `67=1`），新增经典 `LEADER` 引线图元解析；以可见图层包围盒计算模型质心与 SVY21 锚点；统一 `detectActiveSvy21Anchor` 与在线 3D Tiles 的 `computeSGeoid09(...).inSingapore` 校验（杜绝“弹窗提示就绪但加载被拒”），并在 `fitView`/`zoomToBox` 中自动扩展远裁剪面以完整显示数公里级线路图纸。
+  6. **DXF Invisible/Paper-Space Filtering, Classic LEADER & Anchor/Far-Clip Fix**: Honored DXF group codes `60=1` (invisible) and `67=1` (Paper Space) so hidden MicroStation/XREF entities no longer inflate bounding boxes to 50+ km; added classic `LEADER` entity support; computed model centroids and SVY21 anchors from visible layers; aligned `detectActiveSvy21Anchor` with `computeSGeoid09(...).inSingapore` so Online 3D Tiles never reports ready then rejects; and auto-expanded `camera.far` inside `fitView`/`zoomToBox` for multi-km alignment drawings.
+  7. **新增离线 GeoJSON、LandXML 与 Shapefile 支持并统一放宽 SVY21 范围 +1 km**: 将全局 `isPointInSvy21Range`（`[0, 66000] × [14000, 61000]`）、`computeSGeoid09` 与 3D Tiles 裁剪边界统一外扩 1 km 缓冲；新增零依赖 `geojson_loader.js`（WGS84/SVY21 自动识别、simplestyle 配色、属性表）、`landxml_loader.js`（TIN 高程色带与三角网线框、含缓和曲线与竖曲线的路线、三维检查井与管段、测量点，兼容 N-E/E-N 顺序）与 `shapefile_loader.js`（支持 `.zip` 与散文件 `.shp`+`.dbf`+`.prj`+`.cpg`），双版本同步启用并统一右侧 GIS 控制卡。
+  7. **Offline GeoJSON, LandXML & Shapefile Support with +1 km SVY21 Buffer**: Expanded all Singapore SVY21 guards (`isPointInSvy21Range` -> `[0, 66000] × [14000, 61000]`, `computeSGeoid09`, and 3D Tiles culling) outward by 1 km; added zero-dependency `geojson_loader.js` (WGS84/SVY21 auto-detect, simplestyle colors, properties), `landxml_loader.js` (TIN surfaces with elevation ramp & wireframe toggles, alignments with clothoid spirals & vertical profiles, 3D manholes/pipes, CgPoints, auto N-E/E-N swap), and `shapefile_loader.js` (`.zip` & loose `.shp`+`.dbf`+`.prj`+`.cpg`) across both editions with a unified Inspector GIS control card.
+
+---
+
 ## [v2.261221] - 2026-12-21
 
 ### 点云半透明过曝修复与 Google 3D Tiles 云端代理口令模式 / Point Cloud Translucency Fix & Google 3D Tiles Cloud Proxy Mode
