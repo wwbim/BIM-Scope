@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <script>
     window.APP_NAME = "WWBIM Scope";
-    window.APP_VERSION = "v2.261222";
+    window.APP_VERSION = "v2.261223";
     window.ENABLE_ONLINE_TILES3D = true;
     window.GOOGLE_TILES_PROXY_URL = "https://3dtiles-proxy.wwbim.workers.dev";
     try {
@@ -30,9 +30,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* https:; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
   <meta name="author" content="WWBIM">
   <meta name="creator" content="WWBIM">
-  <meta name="version" content="v2.261222">
+  <meta name="version" content="v2.261223">
   <!--
-    Author: WWBIM | WWBIM Scope 3D Viewer | v2.261222
+    Author: WWBIM | WWBIM Scope 3D Viewer | v2.261223
     Copyright (c) WWBIM. All rights reserved.
     Standalone single-file HTML distribution provided free for end-user viewing; internal build project and scripts are kept private.
 
@@ -9090,7 +9090,7 @@ dialog.online-tiles3d-dialog::backdrop {
             <circle cx="12" cy="12" r="1.1" fill="currentColor"/>
           </svg>
           <span class="brand-name">WWBIM Scope</span>
-          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v2.261222">v2.261222</span>
+          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v2.261223">v2.261223</span>
         </div>
         <div class="project-title-box">
           <div class="project-title">
@@ -10844,7 +10844,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
       <div class="shortcuts-hud-footer">
         <span>Tip: Configure default shortcuts in Inspector &gt; Preferences. Press '?' or Esc to dismiss.</span>
-        <span>WWBIM Scope v2.261222</span>
+        <span>WWBIM Scope v2.261223</span>
       </div>
     </div>
   </div>
@@ -28592,6 +28592,11 @@ class SolarEngine {
     this.center = new THREE.Vector3(0, 0, 0);
     this.modelRadius = 35;
     this.sunDistance = 150;
+    this._focusCenter = new THREE.Vector3(0, 0, 0);
+    this._focusHalfSize = 0; // 0 = use full modelRadius
+    this._lastSunAz = 145;
+    this._lastSunEl = 55;
+    this._lastSunDir = new THREE.Vector3(0, 1, 0);
     this.initLights();
     this.updateShadowFrustum();
     this.update();
@@ -28605,9 +28610,9 @@ class SolarEngine {
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.width = this.shadowMapSize;
     this.sunLight.shadow.mapSize.height = this.shadowMapSize;
-    this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = 0.024;
-    this.sunLight.shadow.radius = 2.0;
+    this.sunLight.shadow.bias = -0.00025;
+    this.sunLight.shadow.normalBias = 0.012;
+    this.sunLight.shadow.radius = 2.5;
     this.scene.add(this.sunLight);
     
     // Target
@@ -28632,29 +28637,126 @@ class SolarEngine {
     this.scene.add(this.headLight);
   }
 
-  updateShadowFrustum() {
+  getQuantizedShadowHalfSize(rawHalfSize) {
+    const r = Math.max(8, this.modelRadius || 35);
+    const fullD = Math.max(18, Math.ceil(r * 1.25));
+    if (!rawHalfSize || !isFinite(rawHalfSize) || rawHalfSize >= fullD * 0.85) {
+      return fullD;
+    }
+    const clamped = Math.max(18, Math.min(fullD, rawHalfSize));
+    // Step size ~15% bucket so minor zoom tweaks avoid constant shadow-frustum resizing
+    const step = Math.max(2, Math.pow(2, Math.floor(Math.log2(clamped / 6))));
+    return Math.min(fullD, Math.ceil(clamped / step) * step);
+  }
+
+  computeSnappedShadowCenter(targetCenter, lightDir, texelSize) {
+    const out = new THREE.Vector3().copy(targetCenter || this.center);
+    if (!lightDir || !texelSize || texelSize <= 0) return out;
+    const f = lightDir.clone().normalize();
+    const refUp = Math.abs(f.y) < 0.92 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1);
+    const r = new THREE.Vector3().crossVectors(refUp, f).normalize();
+    const u = new THREE.Vector3().crossVectors(f, r).normalize();
+    const rx = Math.round(out.dot(r) / texelSize) * texelSize;
+    const uy = Math.round(out.dot(u) / texelSize) * texelSize;
+    const fz = out.dot(f);
+    return r.multiplyScalar(rx).addScaledVector(u, uy).addScaledVector(f, fz);
+  }
+
+  applySunLightPlacement() {
+    const r = this.sunDistance || 150;
+    const azRad = (this._lastSunAz || 0) * Math.PI / 180;
+    const elRad = Math.max(0.01, this._lastSunEl || 45) * Math.PI / 180;
+    const dir = this._lastSunDir || new THREE.Vector3();
+    dir.set(
+      Math.sin(azRad) * Math.cos(elRad),
+      Math.sin(elRad),
+      -Math.cos(azRad) * Math.cos(elRad)
+    ).normalize();
+    this._lastSunDir = dir;
+
+    const d = this._focusHalfSize > 0 ? this._focusHalfSize : Math.max(18, Math.ceil(Math.max(8, this.modelRadius || 35) * 1.25));
+    const mapSize = this.shadowMapSize || (this.sunLight && this.sunLight.shadow && this.sunLight.shadow.mapSize.width) || 2048;
+    const texelSize = (2 * d) / mapSize;
+    const focusBase = (this._focusHalfSize > 0 && this._focusCenter) ? this._focusCenter : this.center;
+    const snapped = this.computeSnappedShadowCenter(focusBase, dir, texelSize);
+
+    this.sunLight.position.set(
+      snapped.x + dir.x * r,
+      snapped.y + dir.y * r,
+      snapped.z + dir.z * r
+    );
+    if (this.sunTarget) {
+      this.sunTarget.position.copy(snapped);
+      this.sunTarget.updateMatrixWorld();
+    }
+  }
+
+  updateShadowFrustum(customHalfSize = null) {
     if (!this.sunLight || !this.sunLight.shadow) return;
     const r = Math.max(8, this.modelRadius || 35);
-    // Cover the model plus ground shadow projection margin (factor ~1.25)
-    const d = Math.max(18, Math.ceil(r * 1.25));
+    const d = this.getQuantizedShadowHalfSize(customHalfSize);
+    this._focusHalfSize = d;
     const cam = this.sunLight.shadow.camera;
     cam.left = -d;
     cam.right = d;
     cam.top = d;
     cam.bottom = -d;
 
+    // Keep full model depth along sun ray so off-screen roofs/walls never clip out of the shadow map
     this.sunDistance = Math.max(60, Math.ceil(r * 2.6));
-    cam.near = Math.max(2, Math.floor(this.sunDistance - r * 1.35));
+    cam.near = Math.max(2, Math.floor(this.sunDistance - r * 1.45));
     cam.far = Math.ceil(this.sunDistance + r * 1.45);
     cam.updateProjectionMatrix();
 
-    // Scale bias & normalBias proportionally to world-space shadow texel size
+    // Tightened texel-scaled bias prevents wall-base peter-panning/light leaks while PCFShadowMap softens edges
     const mapSize = this.shadowMapSize || this.sunLight.shadow.mapSize.width || 2048;
     const texelSize = (2 * d) / mapSize;
-    this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = Math.max(0.015, Math.min(0.08, texelSize * 1.4));
-    this.sunLight.shadow.radius = 2.0;
+    this.sunLight.shadow.bias = -0.00025;
+    this.sunLight.shadow.normalBias = Math.max(0.004, Math.min(0.035, texelSize * 0.45));
+    this.sunLight.shadow.radius = 2.5;
+    this.applySunLightPlacement();
     this.sunLight.shadow.needsUpdate = true;
+  }
+
+  updateShadowFrustumForCamera(camera, target) {
+    if (!camera || !target || !this.sunLight || !this.sunLight.shadow) return;
+    const r = Math.max(8, this.modelRadius || 35);
+    const fullD = Math.max(18, Math.ceil(r * 1.25));
+    let rawD = fullD;
+    if (camera.isPerspectiveCamera) {
+      const dist = camera.position.distanceTo(target);
+      const halfV = dist * Math.tan(THREE.MathUtils.degToRad((camera.fov || 45) * 0.5));
+      const halfH = halfV * Math.max(1, camera.aspect || 1.5);
+      // Conservative 1.9x margin around viewport target captures nearby off-screen casters
+      rawD = Math.max(halfV, halfH) * 1.9;
+    } else if (camera.isOrthographicCamera) {
+      const z = camera.zoom || 1;
+      const halfW = Math.abs(camera.right - camera.left) * 0.5 / z;
+      const halfH = Math.abs(camera.top - camera.bottom) * 0.5 / z;
+      rawD = Math.max(halfW, halfH) * 1.45;
+    }
+    const nextD = this.getQuantizedShadowHalfSize(rawD);
+
+    // Clamp focus center within model bounding sphere when covering full model
+    const nextCenter = (nextD >= fullD) ? this.center.clone() : target.clone();
+    const toCenter = nextCenter.clone().sub(this.center);
+    const maxShift = Math.max(0, r * 1.05);
+    if (toCenter.length() > maxShift && maxShift > 0) {
+      nextCenter.copy(this.center).addScaledVector(toCenter.normalize(), maxShift);
+    }
+
+    const sizeChanged = (nextD !== this._focusHalfSize);
+    const moveDist = this._focusCenter.distanceTo(nextCenter);
+    const moveThreshold = Math.max(0.25, nextD * 0.03);
+    if (!sizeChanged && moveDist < moveThreshold) return;
+
+    this._focusCenter.copy(nextCenter);
+    if (sizeChanged) {
+      this.updateShadowFrustum(nextD);
+    } else {
+      this.applySunLightPlacement();
+      this.sunLight.shadow.needsUpdate = true;
+    }
   }
 
   setCamera(camera, target) {
@@ -28664,6 +28766,7 @@ class SolarEngine {
         this.headLightTarget.position.copy(target);
       }
     }
+    this.updateShadowFrustumForCamera(camera, target);
   }
   
   // Calculate Singapore Solar Position (NOAA / PSA Algorithm)
@@ -28769,23 +28872,10 @@ class SolarEngine {
       isDay = el > 0;
     }
     
-    // Position Sun relative to scene center using adapted sun distance
-    const r = this.sunDistance || 150;
-    const azRad = az * Math.PI / 180;
-    const elRad = Math.max(0.01, el) * Math.PI / 180;
-    
-    const x = r * Math.sin(azRad) * Math.cos(elRad);
-    const y = r * Math.sin(elRad);
-    const z = -r * Math.cos(azRad) * Math.cos(elRad);
-    
-    const cx = this.center ? this.center.x : 0;
-    const cy = this.center ? this.center.y : 0;
-    const cz = this.center ? this.center.z : 0;
-
-    this.sunLight.position.set(cx + x, cy + y, cz + z);
-    if (this.sunTarget) {
-      this.sunTarget.position.set(cx, cy, cz);
-    }
+    // Position Sun relative to snapped shadow focus center using adapted sun distance
+    this._lastSunAz = az;
+    this._lastSunEl = el;
+    this.applySunLightPlacement();
     this.sunLight.color.copy(color);
     this.sunLight.intensity = intensity;
     this.sunLight.castShadow = isDay;
@@ -28804,6 +28894,7 @@ class SolarEngine {
   setCenter(center, box) {
     if (center && center.isVector3) {
       this.center.copy(center);
+      this._focusCenter.copy(center);
       if (this.sunTarget) {
         this.sunTarget.position.copy(center);
       }
@@ -28812,6 +28903,7 @@ class SolarEngine {
       const sphere = new THREE.Sphere();
       box.getBoundingSphere(sphere);
       this.modelRadius = Math.max(15, sphere.radius);
+      this._focusHalfSize = 0;
       this.updateShadowFrustum();
     }
     this.update();
@@ -28879,6 +28971,7 @@ class ClippingEngine {
     // Drag and Hover interaction state
     this.hoveredGizmo = null;
     this.activeDragGizmo = null;
+    this._isSurfaceAlignDragging = false;
     this.helpersVisible = true; // Visibility toggle for Section Plane & Box helpers and gizmos
     this.boxHelpersVisible = true; // Backwards compatibility alias
     this.rotationSnap5Deg = true; // 5-degree angle snapping toggle (default ON)
@@ -29098,9 +29191,9 @@ class ClippingEngine {
     this.planeArrowGroup.add(stemMesh);
     this.planeArrowGroup.add(coneMesh);
     
-    // Hit cylinder matching the slender arrow
-    const hitCylGeo = new THREE.CylinderGeometry(0.28, 0.28, 1.6, 8);
-    hitCylGeo.translate(0, 0.8, 0);
+    // Hit cylinder matching the slender arrow (starts outside center knob so white origin stays pickable)
+    const hitCylGeo = new THREE.CylinderGeometry(0.24, 0.24, 1.28, 8);
+    hitCylGeo.translate(0, 0.98, 0);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false, clippingPlanes: [] });
     const hitMesh = new THREE.Mesh(hitCylGeo, hitMat);
     hitMesh.userData = { isGizmo: true, type: 'plane', part: 'translateNormal', parentGroup: this.planeArrowGroup };
@@ -29508,8 +29601,9 @@ class ClippingEngine {
     ringMesh.userData = { isGizmo: true, type: gizmoType, part: partName, parentGroup: group };
     group.add(ringMesh);
     
-    // Precise hit torus for raycast picking
-    const hitGeo = new THREE.TorusGeometry(radius, Math.max(tube * 4.0, 0.14), 8, 24);
+    // Precise hit torus for raycast picking (tighter on plane rings so center knob isn't occluded)
+    const hitTube = gizmoType === 'plane' ? Math.max(tube * 3.2, 0.09) : Math.max(tube * 4.0, 0.14);
+    const hitGeo = new THREE.TorusGeometry(radius, hitTube, 8, 24);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false, clippingPlanes: [] });
     const hitMesh = new THREE.Mesh(hitGeo, hitMat);
     hitMesh.userData = { isGizmo: true, type: gizmoType, part: partName, parentGroup: group };
@@ -29777,6 +29871,83 @@ class ClippingEngine {
     this.update();
   }
 
+  isGeometryWatertightForStencil(geometry) {
+    if (!geometry || !geometry.attributes || !geometry.attributes.position) return false;
+    if (!this._geomWatertightCache) this._geomWatertightCache = new Map();
+    const cacheKey = geometry.uuid;
+    if (cacheKey && this._geomWatertightCache.has(cacheKey)) {
+      return this._geomWatertightCache.get(cacheKey);
+    }
+
+    const posAttr = geometry.attributes.position;
+    const indexAttr = geometry.index;
+    const vertCount = indexAttr ? indexAttr.count : posAttr.count;
+    const triCount = Math.floor(vertCount / 3);
+    if (triCount < 4) {
+      if (cacheKey) this._geomWatertightCache.set(cacheKey, false);
+      return false;
+    }
+
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const bb = geometry.boundingBox;
+    const ox = bb ? bb.min.x : 0;
+    const oy = bb ? bb.min.y : 0;
+    const oz = bb ? bb.min.z : 0;
+    const prec = 2000; // 0.5mm spatial quantization relative to geometry min
+
+    // Deduplicate vertices by quantized spatial key to integer IDs for fast edge balance check
+    const vMap = new Map();
+    const edgeNet = new Map();
+    let nextVid = 1;
+    let nonZeroEdges = 0;
+
+    const getVid = (idx) => {
+      const qx = Math.round((posAttr.getX(idx) - ox) * prec);
+      const qy = Math.round((posAttr.getY(idx) - oy) * prec);
+      const qz = Math.round((posAttr.getZ(idx) - oz) * prec);
+      const key = `${qx},${qy},${qz}`;
+      let id = vMap.get(key);
+      if (id === undefined) {
+        id = nextVid++;
+        vMap.set(key, id);
+      }
+      return id;
+    };
+
+    // Pack two 26-bit vertex IDs into a unique safe-integer key (or fallback string if huge)
+    const addEdge = (a, b) => {
+      let lo = a, hi = b, delta = 1;
+      if (a > b) { lo = b; hi = a; delta = -1; }
+      const eKey = (hi < 67108864) ? (lo * 67108864 + hi) : `${lo}:${hi}`;
+      const prev = edgeNet.get(eKey) || 0;
+      const next = prev + delta;
+      if (prev === 0 && next !== 0) nonZeroEdges++;
+      else if (prev !== 0 && next === 0) nonZeroEdges--;
+      edgeNet.set(eKey, next);
+    };
+
+    for (let t = 0; t < triCount; t++) {
+      const bIdx = t * 3;
+      const i0 = indexAttr ? indexAttr.getX(bIdx) : bIdx;
+      const i1 = indexAttr ? indexAttr.getX(bIdx + 1) : bIdx + 1;
+      const i2 = indexAttr ? indexAttr.getX(bIdx + 2) : bIdx + 2;
+      const v0 = getVid(i0);
+      const v1 = getVid(i1);
+      const v2 = getVid(i2);
+      if (v0 === v1 || v1 === v2 || v2 === v0) continue;
+      addEdge(v0, v1);
+      addEdge(v1, v2);
+      addEdge(v2, v0);
+    }
+
+    // Closed & consistently wound 2-manifold has zero unbalanced (open or mixed-winding) edges.
+    // Open shells and mixed-winding face sets (e.g. Revit IfcFaceBasedSurfaceModel) fail this check
+    // and are excluded from stencil capping while keeping their crisp cut-contour outlines.
+    const isWatertight = (edgeNet.size > 0 && nonZeroEdges === 0);
+    if (cacheKey) this._geomWatertightCache.set(cacheKey, isWatertight);
+    return isWatertight;
+  }
+
   clearModel() {
     if (this.stencilGroups) {
       this.stencilGroups.forEach(entry => {
@@ -29816,6 +29987,11 @@ class ClippingEngine {
       if (this.stencilRoot) this.stencilRoot.clear();
 
       this.solidMeshes.forEach(mesh => {
+        const isWatertight = this.isGeometryWatertightForStencil(mesh.geometry);
+        if (!isWatertight) {
+          this.stencilGroups.push({ sGroup: null, planePair: null, boxPairs: null, parentMesh: mesh, isWatertight: false });
+          return;
+        }
         const sGroup = new THREE.Group();
         sGroup.userData = { isStencilGroup: true, isGizmo: true };
         sGroup.raycast = () => {};
@@ -29828,7 +30004,7 @@ class ClippingEngine {
         } else {
           mesh.add(sGroup);
         }
-        this.stencilGroups.push({ sGroup, planePair: null, boxPairs: null, parentMesh: mesh });
+        this.stencilGroups.push({ sGroup, planePair: null, boxPairs: null, parentMesh: mesh, isWatertight: true });
       });
     }
 
@@ -29837,6 +30013,7 @@ class ClippingEngine {
 
     for (let i = 0; i < this.stencilGroups.length; i++) {
       const entry = this.stencilGroups[i];
+      if (!entry.sGroup || !entry.isWatertight) continue;
       const mesh = entry.parentMesh;
       if (!mesh || !mesh.geometry) continue;
 
@@ -30398,8 +30575,8 @@ class ClippingEngine {
     if (this.mode === 'plane') {
       if (!this.planeGizmoGroup || !this.planeGizmoGroup.visible) return [];
       return [
-        this.planeArrowGroup,
         this.planeCenterKnob,
+        this.planeArrowGroup,
         this.planeRotX,
         this.planeRotY
       ];
@@ -30417,10 +30594,31 @@ class ClippingEngine {
     }
   }
   
+  prioritizePlaneGizmoHits(hits, raycaster) {
+    if (!hits || hits.length === 0) return [];
+    if (!raycaster || !this.planeCenterKnob || !this.planeCenterKnob.visible) return hits;
+    const knobHitIdx = hits.findIndex(h => h.object === this.planeCenterKnob || h.object?.userData?.part === 'translateCenter');
+    if (knobHitIdx > 0) {
+      const gizmoScale = this.planeGizmoGroup ? (this.planeGizmoGroup.scale.x || 1) : 1;
+      const knobCenter = new THREE.Vector3();
+      this.planeCenterKnob.getWorldPosition(knobCenter);
+      // Prioritize center white knob over invisible ring/arrow hit volumes crossing in front of it
+      if (raycaster.ray.distanceToPoint(knobCenter) <= 0.22 * gizmoScale) {
+        const knobHit = hits[knobHitIdx];
+        return [knobHit, ...hits.slice(0, knobHitIdx), ...hits.slice(knobHitIdx + 1)];
+      }
+    }
+    return hits;
+  }
+
   intersectGizmos(raycaster) {
     if (!this.enabled) return [];
     const roots = this.getInteractiveGizmos();
-    return raycaster.intersectObjects(roots, true);
+    const hits = raycaster.intersectObjects(roots, true);
+    if (this.mode === 'plane') {
+      return this.prioritizePlaneGizmoHits(hits, raycaster);
+    }
+    return hits;
   }
 
   showOnlyFaceGizmo(faceId) {
@@ -30628,7 +30826,8 @@ class ClippingEngine {
 
     // 1. Direct hit on plane gizmo components (arrow, center knob, rotation rings)
     if (this.planeGizmoGroup) {
-      const gizmoHits = raycaster.intersectObjects(this.planeGizmoGroup.children, true);
+      const rawHits = raycaster.intersectObjects(this.planeGizmoGroup.children, true);
+      const gizmoHits = this.prioritizePlaneGizmoHits(rawHits, raycaster);
       if (gizmoHits.length > 0) {
         this.planeMat.opacity = 0.36;
         if (this.planeEdgesMat) this.planeEdgesMat.opacity = 1.0;
@@ -30883,13 +31082,16 @@ class ClippingEngine {
         this.dragStartPos = p0;
         this.dragNormal = arrowDirWorld;
       } else if (data.part === 'translateCenter') {
-        const camDir = camera.getWorldDirection(new THREE.Vector3()).negate();
-        this.dragPlane.setFromNormalAndCoplanarPoint(camDir, this.planeGroup.position);
-        this.dragStartHit = new THREE.Vector3();
-        if (!raycaster.ray.intersectPlane(this.dragPlane, this.dragStartHit)) {
-          this.dragStartHit.copy(this.planeGroup.position);
-        }
+        this._isSurfaceAlignDragging = true;
+        // During center-origin surface-align drag, show ONLY the center origin knob and normal arrow
+        if (this.planeRotX) this.planeRotX.visible = false;
+        if (this.planeRotY) this.planeRotY.visible = false;
+        if (this.planeMesh) this.planeMesh.visible = false;
+        if (this.planeEdges) this.planeEdges.visible = false;
+        if (this.planeCenterKnob) this.planeCenterKnob.visible = true;
+        if (this.planeArrowGroup) this.planeArrowGroup.visible = true;
         this.dragStartPos = this.planeGroup.position.clone();
+        this.dragStartQuat = this.planeGroup.quaternion.clone();
       } else if (data.part === 'rotateX' || data.part === 'rotateY') {
         const axis = (data.part === 'rotateX') ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
         axis.applyQuaternion(this.planeGroup.quaternion).normalize();
@@ -31022,9 +31224,8 @@ class ClippingEngine {
         this.planeGroup.position.copy(this.dragStartPos).addScaledVector(this.dragNormal, delta);
         this.updatePlaneFromState();
       } else if (data.part === 'translateCenter') {
-        const delta = new THREE.Vector3().subVectors(hit, this.dragStartHit);
-        this.planeGroup.position.copy(this.dragStartPos).add(delta);
-        this.updatePlaneFromState();
+        // Surface-aligned drag is driven by alignPlanePreviewToSurface() from app.js
+        return;
       } else if (data.part.startsWith('rotate')) {
         const pivot = this.planeGroup.position;
         const vCur = new THREE.Vector3().subVectors(hit, pivot).projectOnPlane(this.dragAxis).normalize();
@@ -31140,10 +31341,100 @@ class ClippingEngine {
   }
   
   endDrag() {
+    const wasSurfaceAlign = Boolean(this._isSurfaceAlignDragging);
+    this._isSurfaceAlignDragging = false;
     this.activeDragGizmo = null;
     this.lastRelativeRotDeg = 0;
     this.dragFace = null;
+    if (wasSurfaceAlign) {
+      if (this.planeRotX) this.planeRotX.visible = true;
+      if (this.planeRotY) this.planeRotY.visible = true;
+      if (this.planeMesh) this.planeMesh.visible = true;
+      if (this.planeEdges) this.planeEdges.visible = true;
+      this.updatePlaneFromState();
+    }
     if (this.onGizmoChange) this.onGizmoChange();
+  }
+
+  computeSurfacePlanePose(point, worldNormal, camera, offset = 0.008) {
+    if (!point) return null;
+    const outPos = point.clone();
+    if (!worldNormal || !Number.isFinite(worldNormal.x) || worldNormal.lengthSq() < 1e-6) {
+      return {
+        position: outPos,
+        quaternion: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+        axis: 'Z',
+        hasNormal: false
+      };
+    }
+
+    // Face normal pointing out toward the camera (cut-away side = arrow direction)
+    const nOut = worldNormal.clone().normalize();
+    if (camera) {
+      let toCam;
+      if (camera.isOrthographicCamera) {
+        toCam = camera.getWorldDirection(new THREE.Vector3()).negate();
+      } else {
+        toCam = new THREE.Vector3().subVectors(camera.position, point);
+      }
+      if (toCam.lengthSq() > 1e-8 && nOut.dot(toCam) < 0) {
+        nOut.negate();
+      }
+    }
+
+    // Local +Z maps to retained normal (-nOut, pointing into the model so clicked face stays visible)
+    // Local -Z maps to arrow direction (+nOut, pointing toward camera)
+    const zAxis = nOut.clone().negate();
+    const refUp = Math.abs(zAxis.y) < 0.92 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, -1);
+    const xAxis = new THREE.Vector3().crossVectors(refUp, zAxis).normalize();
+    const yAxis = new THREE.Vector3().crossVectors(zAxis, xAxis).normalize();
+    const rotMat = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+    const quat = new THREE.Quaternion().setFromRotationMatrix(rotMat);
+
+    // Offset slightly toward the cut-away side so the clicked surface remains cleanly on the retained side
+    if (offset > 0) {
+      outPos.addScaledVector(nOut, offset);
+    }
+
+    const absX = Math.abs(nOut.x); // BIM X (Easting)
+    const absZ = Math.abs(nOut.y); // BIM Z (Elevation RL)
+    const absY = Math.abs(nOut.z); // BIM Y (Northing)
+    let axis = 'Z';
+    if (absZ >= absX && absZ >= absY) axis = 'Z';
+    else if (absX >= absY) axis = 'X';
+    else axis = 'Y';
+
+    return { position: outPos, quaternion: quat, axis, hasNormal: true };
+  }
+
+  alignPlanePreviewToSurface(point, worldNormal, camera, offset = 0.008) {
+    const pose = this.computeSurfacePlanePose(point, worldNormal, camera, offset);
+    if (!pose) return false;
+    this._planeInitialized = true;
+    this.planeInvert = false;
+    this.planeAxis = pose.axis;
+    this.planeGroup.position.copy(pose.position);
+    this.planeGroup.quaternion.copy(pose.quaternion);
+    if (this.planeArrowGroup) {
+      this.planeArrowGroup.rotation.x = -Math.PI / 2;
+    }
+    this.updatePlaneArrowAppearance();
+    if (camera) {
+      this.updateGizmoScaleForCamera(camera);
+    }
+    return true;
+  }
+
+  alignPlaneToSurface(point, worldNormal, camera, offset = 0.008) {
+    const pose = this.computeSurfacePlanePose(point, worldNormal, camera, offset);
+    if (!pose) return false;
+    this._planeInitialized = true;
+    this.planeInvert = false;
+    this.planeAxis = pose.axis;
+    this.planeGroup.position.copy(pose.position);
+    this.planeGroup.quaternion.copy(pose.quaternion);
+    this.updatePlaneFromState();
+    return true;
   }
   
   // ----------------------------------------------------
@@ -31175,11 +31466,19 @@ class ClippingEngine {
     }
     
     // Update Cap Mesh position, orientation & visibility
+    // Project bounds center onto the cutting plane so SVY21/offset models stay inside the cap quad
     if (this.planeCapMesh) {
       this.planeCapMesh.visible = (this.enabled && this.mode === 'plane');
-      const coplanarPoint = normal.clone().multiplyScalar(-constant);
-      this.planeCapMesh.position.copy(coplanarPoint);
-      this.planeCapMesh.lookAt(coplanarPoint.clone().sub(normal));
+      const boundsCenter = new THREE.Vector3();
+      if (this.bounds && !this.bounds.isEmpty()) {
+        this.bounds.getCenter(boundsCenter);
+      } else {
+        boundsCenter.copy(this.planeGroup.position);
+      }
+      const distFromPlane = normal.dot(new THREE.Vector3().subVectors(boundsCenter, this.planeGroup.position));
+      const capCenter = boundsCenter.addScaledVector(normal, -distFromPlane);
+      this.planeCapMesh.position.copy(capCenter);
+      this.planeCapMesh.lookAt(capCenter.x - normal.x, capCenter.y - normal.y, capCenter.z - normal.z);
     }
     if (this.boxCapMeshes) {
       this.boxCapMeshes.forEach(bm => bm.visible = (this.enabled && this.mode === 'box'));
@@ -42492,7 +42791,7 @@ self.onmessage = function(e) {
       if (app._wakeRender) app._wakeRender(1500);
     }
 
-    raycast(raycaster) {
+    raycast(raycaster, ignoreClipping = false) {
       if (!raycaster || !this.tilesets.length) return null;
       const meshes = [];
       for (const ts of this.tilesets) {
@@ -42514,7 +42813,7 @@ self.onmessage = function(e) {
       const intersects = raycaster.intersectObjects(meshes, false);
       if (!intersects.length) return null;
 
-      const planes = this.activeClippingPlanes || [];
+      const planes = ignoreClipping ? [] : (this.activeClippingPlanes || []);
       for (const hit of intersects) {
         let clipped = false;
         for (let p = 0; p < planes.length; p++) {
@@ -48313,13 +48612,13 @@ class IFCParser {
     finalMesh.name = name;
     finalMesh.castShadow = true;
     finalMesh.receiveShadow = true;
-    // Use BackSide shadow casting on solid closed structural elements to prevent grazing-angle shadow acne
+    // Use FrontSide shadow casting on solid closed structural elements to prevent back-face light leaks at joints
     // while keeping DoubleSide on open/thin/transparent elements (site, roof, curtain wall, plate, cutouts).
     const isSolidShadowCaster = /^(IFCWALL|IFCWALLSTANDARDCASE|IFCSLAB|IFCCOLUMN|IFCBEAM|IFCFOOTING|IFCPILE|IFCSTAIR|IFCSTAIRFLIGHT|IFCRAMP|IFCRAMPFLIGHT|IFCMEMBER)$/i.test(prod.type || '');
     if (isSolidShadowCaster && finalMesh.material) {
       const applyShadowSide = (m) => {
         if (m && !m.transparent && !(m.userData && m.userData.isMeshCutout)) {
-          m.shadowSide = THREE.BackSide;
+          m.shadowSide = THREE.FrontSide;
         }
       };
       if (Array.isArray(finalMesh.material)) finalMesh.material.forEach(applyShadowSide);
@@ -50625,7 +50924,7 @@ class CRLDemoModel {
           roughness: options.roughness !== undefined ? options.roughness : 0.65,
           metalness: options.metalness !== undefined ? options.metalness : 0.15,
           side: THREE.DoubleSide,
-          shadowSide: isOpenOrSite ? THREE.DoubleSide : THREE.BackSide
+          shadowSide: isOpenOrSite ? THREE.DoubleSide : THREE.FrontSide
         });
       }
 
@@ -56749,7 +57048,7 @@ class BIMViewerApp {
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputEncoding = THREE.sRGBEncoding;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -60701,7 +61000,7 @@ class BIMViewerApp {
             } else {
               mat.transparent = true;
               mat.opacity = alpha * mat.userData.elemOrigOpacity;
-              mat.depthWrite = (mat.opacity >= 0.95);
+              mat.depthWrite = false;
             }
             mat.needsUpdate = true;
           };
@@ -62857,7 +63156,7 @@ class BIMViewerApp {
           } else {
             mat.transparent = true;
             mat.opacity = (opacityPercent / 100) * mat.userData.origModelOpacity;
-            mat.depthWrite = (mat.opacity >= 0.95);
+            mat.depthWrite = false;
           }
           mat.needsUpdate = true;
         };
@@ -66809,6 +67108,15 @@ class BIMViewerApp {
         this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         this.raycaster.setFromCamera(this.mouse, this.camera);
+        if (this.clippingEngine && this.clippingEngine._isSurfaceAlignDragging) {
+          const surfaceHit = this.pick3DSurfaceAtRay(this.raycaster, true);
+          if (surfaceHit && surfaceHit.point) {
+            this.clippingEngine.alignPlanePreviewToSurface(surfaceHit.point, surfaceHit.normal, this.camera);
+          }
+          this.needsRender = true;
+          if (this._wakeRender) this._wakeRender(120);
+          return;
+        }
         this.clippingEngine.onDrag(this.raycaster, this.camera, e);
         this.syncSectionUI();
 
@@ -67375,13 +67683,15 @@ class BIMViewerApp {
     this.contextMenuMeasureMarker = null;
     this.contextMenuMeasureSurfaceHit = null;
     this.contextMenuHitPoint = null;
+    this.contextMenuHitSurface = null;
     if (this.canvas && this.camera) {
       this.camera.updateMatrixWorld(true);
       const rect = this.canvas.getBoundingClientRect();
       this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.mouse, this.camera);
-      this.contextMenuHitPoint = this.pick3DPointAtRay(this.raycaster);
+      this.contextMenuHitSurface = this.pick3DSurfaceAtRay(this.raycaster);
+      this.contextMenuHitPoint = this.contextMenuHitSurface ? this.contextMenuHitSurface.point.clone() : null;
 
       if (this.measureMarkers && this.measureMarkers.length > 0) {
         const markerHits = this.intersectMeasureMarkers(this.raycaster);
@@ -67894,7 +68204,8 @@ class BIMViewerApp {
       btnEnableSecPlaneHere.onclick = () => {
         this.hideContextMenu();
         if (this.contextMenuHitPoint) {
-          this.enableSectionPlaneAtPoint(this.contextMenuHitPoint);
+          const hitNormal = this.contextMenuHitSurface ? this.contextMenuHitSurface.normal : null;
+          this.enableSectionPlaneAtPoint(this.contextMenuHitPoint, hitNormal);
         }
       };
     }
@@ -69191,12 +69502,12 @@ class BIMViewerApp {
     showToast(I18N.t('menuHideGroup'), 'info');
   }
 
-  pick3DPointAtRay(raycaster) {
+  pick3DSurfaceAtRay(raycaster, ignoreClipping = false) {
     if (!raycaster || !this.camera) return null;
-    let bestPt = null;
+    let bestHit = null;
     let bestDist = Infinity;
 
-    // 1. Check visible mesh models
+    // 1. Check visible mesh models (Three.js Raycaster ignores GPU clippingPlanes natively)
     const searchRoots = (this.loadedModels && this.loadedModels.length > 0)
       ? this.loadedModels.filter(m => m && m.visible !== false)
       : (this.activeModel && this.activeModel.visible !== false ? [this.activeModel] : []);
@@ -69205,30 +69516,59 @@ class BIMViewerApp {
       const intersects = raycaster.intersectObjects(searchRoots, true);
       const valid = intersects.filter(hit => this.isPickableElement(hit.object));
       if (valid.length > 0) {
-        bestPt = valid[0].point.clone();
-        bestDist = valid[0].distance;
+        const h = valid[0];
+        let worldNormal = null;
+        if (h.face && h.face.normal && h.object && h.object.matrixWorld) {
+          const nMat = new THREE.Matrix3().getNormalMatrix(h.object.matrixWorld);
+          worldNormal = h.face.normal.clone().applyMatrix3(nMat).normalize();
+          if (!Number.isFinite(worldNormal.x) || worldNormal.lengthSq() < 1e-6) {
+            worldNormal = null;
+          }
+        }
+        bestHit = {
+          point: h.point.clone(),
+          normal: worldNormal,
+          object: h.object,
+          distance: h.distance
+        };
+        bestDist = h.distance;
       }
     }
 
-    // 2. Check visible point clouds (with CPU & box fallback so right-clicking anywhere on a point cloud succeeds)
+    // 2. Check visible point clouds (no exact face normal; falls back to horizontal plane)
     if (this.pointCloudManager && this.pointCloudManager.pointClouds && this.pointCloudManager.pointClouds.length > 0) {
       const pcHit = this.pointCloudManager.raycast(raycaster, 25, true);
       if (pcHit && pcHit.point && pcHit.distance < bestDist) {
-        bestPt = pcHit.point.clone();
+        bestHit = {
+          point: pcHit.point.clone(),
+          normal: null,
+          object: pcHit.object || null,
+          distance: pcHit.distance
+        };
         bestDist = pcHit.distance;
       }
     }
 
     // 3. Check visible 3D Tilesets
     if (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) {
-      const t3dHit = this.tiles3dManager.raycast(raycaster);
+      const t3dHit = this.tiles3dManager.raycast(raycaster, ignoreClipping);
       if (t3dHit && t3dHit.point && t3dHit.distance < bestDist) {
-        bestPt = t3dHit.point.clone();
+        bestHit = {
+          point: t3dHit.point.clone(),
+          normal: t3dHit.normal ? t3dHit.normal.clone() : null,
+          object: t3dHit.object || null,
+          distance: t3dHit.distance
+        };
         bestDist = t3dHit.distance;
       }
     }
 
-    return bestPt;
+    return bestHit;
+  }
+
+  pick3DPointAtRay(raycaster) {
+    const hit = this.pick3DSurfaceAtRay(raycaster);
+    return hit ? hit.point : null;
   }
 
   isPointInViewport(pt, ndcMargin = 0.84) {
@@ -69485,7 +69825,7 @@ class BIMViewerApp {
     this.requestRender(200);
   }
 
-  enableSectionPlaneAtPoint(point) {
+  enableSectionPlaneAtPoint(point, worldNormal = null) {
     if (!this.clippingEngine || !point) return;
     this.updateClippingBounds(true);
     const ce = this.clippingEngine;
@@ -69493,11 +69833,7 @@ class BIMViewerApp {
     ce.mode = 'plane';
     ce.helpersVisible = true;
     ce.boxHelpersVisible = true;
-    ce.planeAxis = 'Z';
-    ce.planeInvert = false;
-    ce._planeInitialized = true;
-    ce.planeGroup.position.copy(point);
-    ce.planeGroup.rotation.set(Math.PI / 2, 0, 0);
+    ce.alignPlaneToSurface(point, worldNormal, this.camera);
     ce.update();
     ce.ensureVisibleGizmo(this.camera);
 

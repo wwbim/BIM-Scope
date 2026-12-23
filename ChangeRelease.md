@@ -11,6 +11,27 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v2.261223] - 2026-12-23
+
+### 动态视口阴影聚焦、透明度平滑修复、剖切面表面贴合与 SVY21/非水密断面填充加固 / Dynamic Shadow Frustum, Smooth Opacity, Surface-Aligned Section Plane & Stencil Capping Fixes
+- **渲染与透明度修复 / Rendering & Opacity Fixes**
+  1. **动态视口聚焦阴影与墙底漏光修复**: 阴影视锥体改为随镜头与目标点动态聚焦（透视 `1.9×`、正交 `1.45×` 保守余量覆盖邻近视野外投影体，`near / far` 仍覆盖全模型深度防止高处屋顶/墙体被裁切），并在光空间按纹素对齐、分档量化视锥大小以防止平移闪烁；切换为支持 `shadow.radius = 2.5` 柔化过滤的 `THREE.PCFShadowMap`，收紧 `bias = -0.00025`、`normalBias = clamp(texelSize * 0.45, 0.004, 0.035)`，同时将实心结构构件 `shadowSide` 改回 `THREE.FrontSide`，显著改善边缘锯齿与墙板接缝漏光。
+  2. **透明度 95% → 94% 跳变修复**: `setModelOpacity` 与 `setElementOpacity` 在透明度 `< 100%` 时统一关闭 `depthWrite`（`100%` 恢复原始 `depthWrite`），消除 `95% → 94%` 阈值处的深度写入突变。
+  1. **Dynamic Viewport-Focused Shadows & Joint Light-Leak Fix**: Added `updateShadowFrustumForCamera` with conservative margins (`1.9×` perspective, `1.45×` ortho) while keeping `near / far` spanning the full model depth, snapped to shadow texels with quantized sizing to avoid swimming; switched to `THREE.PCFShadowMap` (`radius = 2.5`), tightened `bias = -0.00025` and `normalBias = clamp(texelSize * 0.45, 0.004, 0.035)`, and reverted solid structural meshes to `shadowSide = THREE.FrontSide` to reduce rough edges and wall-base light leaks.
+  2. **Opacity `95% → 94%` Discontinuity Fix**: Set `depthWrite = false` consistently for all `< 100%` opacity steps in both `setModelOpacity` and `setElementOpacity` (restoring original `depthWrite` at `100%`), eliminating the abrupt depth-write pop between `95%` and `94%`.
+
+- **剖切面交互与断面填充加固 / Section Plane Interaction & Capping Hardening**
+  1. **右键 “Enable Section Plane Here” 自动贴合表面**: 新增 `pick3DSurfaceAtRay` 世界空间面法线拾取（含 3D Tiles `ignoreClipping` 参数），剖切面激活时自动与所指模型表面共面/相切，保留法线朝向模型内部（箭头朝向相机）并微偏 `8 mm` 避免刚点击的表面瞬间被切掉；无三角法线（如点云）回退为水平 `Z` 切面。
+  2. **中心白球独立拖拽贴合与拾取修复**: 拖动中心白球（`translateCenter`）时隐藏旋转环、半透明剖切面及边框，仅保留中心原点与箭头并实时贴合光标下方表面法线（忽略当前剖切面防止闪烁，空白处保持上一姿态），松手后恢复全部控件并提交新剖切面；同时将箭头隐形点击圆柱缩短至 `y = 0.34 \~ 1.62`、收紧旋转环点击管径并新增 `prioritizePlaneGizmoHits` 优先拾取中心白球，解决各视角误选箭头或旋转环的问题。
+  3. **SVY21 大坐标模型断面填充偏移修复**: 将 `planeCapMesh` 中心由 `coplanarPoint`（距世界原点最近点）改为模型包围盒中心在剖切面上的投影，彻底修复新加坡 SVY21 等远离原点 `33 \~ 35 km` 的模型断面填充丢失问题。
+  4. **非水密/混合绕序构件模板填充排除**: 新增按 `geometry.uuid` 缓存的 `isGeometryWatertightForStencil` 有向边净计数检测（相对包围盒 `0.5 mm` 量化），自动将存在开放边界或混合/反向绕序的缺陷壳体（如部分 `IfcFaceBasedSurfaceModel`）排除出 stencil 模板填充，彻底消除整根构件被刷成填充色的问题，同时保留正常剖切与深色轮廓线。
+  1. **Surface-Aligned “Enable Section Plane Here”**: Added `pick3DSurfaceAtRay` world-space normal picking (with `ignoreClipping` support for 3D Tiles), automatically aligning the section plane coplanar/tangent to the clicked surface with retained normal pointing into the model (arrow facing camera) and an `8 mm` backoff offset; falls back to horizontal `Z` when face normals are unavailable.
+  2. **Center Origin Surface-Align Drag & Picking Fix**: Dragging the white center knob (`translateCenter`) hides rotation rings, cutting plane mesh, and borders (showing only knob and arrow) while preview-aligning to hovered surfaces (ignoring active clipping to avoid flicker and holding last pose over empty space), committing on release; trimmed arrow hit cylinder to `y = 0.34 \~ 1.62`, tightened plane ring hit tubes, and added `prioritizePlaneGizmoHits` so the white origin is reliably pickable from all angles.
+  3. **SVY21 / Offset Model Capping Placement Fix**: Positioned `planeCapMesh` by projecting `boundsCenter` onto the active cutting plane instead of using the world-origin `coplanarPoint`, fixing missing section hatching on georeferenced models offset `33 \~ 35 km` from world origin.
+  4. **Watertight Stencil Capping Guard**: Added cached `isGeometryWatertightForStencil` directed-edge balance checking (`0.5 mm` quantization relative to geometry min) to exclude open or mixed-winding shells (e.g., certain `IfcFaceBasedSurfaceModel` exports) from the stencil capping pass, preventing full-member hatch flooding while keeping normal clipping and dark cut-contour outlines intact.
+
+---
+
 ## [v2.261222] - 2026-12-22
 
 ### 在线 2D 地图、自适应顶栏/面板、等比线宽、数值拖拽控件与阴影质量全面优化 / Online 2D Maps, Adaptive UI, Proportional Lineweight, Number Scrubber & Shadow Polish
