@@ -11,6 +11,29 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v2.261226] - 2026-12-26
+
+### 大型 IFC 加速解析与 4 阶段进度条、Web Worker 轮廓线、迭代式 CSG、RTC 抗闪烁与闭合实体单面剔除 / Fast Large-IFC Engine, 4-Stage Progress, Worker Edges, Iterative CSG, RTC Anti-Z-Fighting & Closed-Solid Culling
+- **大型 IFC 加载加速与真实进度条 / Large-IFC Loading Speedup & Accurate Progress Bar**
+  1. **STEP 解析与构网提速约 3×**: 引入线性 STEP 分词器、`entitiesByType` 按类型分桶、`getParsedArgs` / `_pointCache` / `_placementMatrixCache` 缓存、切片版 `parseArgs`、`extractRefIds` 快速扫描与免全量解析的 `discoverProducts`；属性集/数量集改为按需惰性解析（per-model `_ifcPropStore`），`computeCreasedNormals` 与 `weldGeometry` 全面去除热点字符串拼接，解析完毕立即释放临时实体索引缓存（183 MB / 3.34M 实体实测解析+构网从 `22.9 s` 降至 `7.8 s`）。
+  2. **4 阶段真实耗时进度条与性能画像**: 加载条重新校准为 `[1/4]` 文件读取（0\~5%）、`[2/4]` 解析与索引（5\~30%）、`[3/4]` 几何构网（30\~88%，按复杂度加权）、`[4/4]` GPU 批处理（88\~100%，异步分片 `buildRenderBatchesAsync` / `setModelAsync`），显示实时百分比与已用时间；新增角落 `#bg-task-pill` 后台任务状态胶囊及 `[BIM Scope IFC Load Profile]` 控制台耗时统计。
+  1. **\~3× Faster STEP Parsing & Geometry Build**: Introduced a linear STEP tokenizer, `entitiesByType` bucketing, cached `getParsedArgs` / `_pointCache` / `_placementMatrixCache`, slicing `parseArgs`, `extractRefIds`, and fast `discoverProducts`; moved Pset/Qset resolution to lazy on-demand per-model `_ifcPropStore`, eliminated hot-path string allocations in `computeCreasedNormals` and `weldGeometry`, and immediately released temporary entity caches upon completion (183 MB / 3.34M-entity IFC parse+build reduced from `22.9 s` to `7.8 s`).
+  2. **Wall-Clock 4-Stage Progress Bar & Load Telemetry**: Rebalanced loading progress across `[1/4]` Read (0\~5%), `[2/4]` Parse/Index (5\~30%), `[3/4]` Complexity-Weighted Geometry Build (30\~88%), and `[4/4]` Async GPU Batching (88\~100% via `buildRenderBatchesAsync` / `setModelAsync`) with live percentage and elapsed timer, corner `#bg-task-pill` background indicator, and `[BIM Scope IFC Load Profile]` console profiling.
+
+- **后台 Web Worker 轮廓线提取与迭代式 CSG 加固 / Background Web Worker Edges & Iterative CSG Hardening**
+  1. **修复 100% 进度卡死与后台 Worker 提速 9×**: 新增 `_isEdgeEligibleMesh` 跳过 `StaticMaterialBatch` / `InstancedBatch` 与超密网格（`>15,000` 面），彻底解决后台构边阶段页面假死；以整数哈希 `_extractArchitecturalEdgesRaw` 替代字符串键拼接（耗时从 `4,963 ms` 降至 `546 ms`，单构件峰值从 `1,496 ms` 降至 `14 ms`），并通过内联 Blob Web Worker 零拷贝 Transferable 异步计算（兼容 rAF 降级）叠加旋转期 LOD（总线段 `> 800,000` 时相机移动暂隐轮廓线，静止 `160 ms` 后恢复）。
+  2. **迭代式 IFCCSG 与互不相交洞口合批（零栈溢出）**: `Plane.splitPolygon` 子多边形继承父平面法向、新增 `cleanPolygonVertices` 剔除退化微片，所有 BSP `Node` 递归改写为显式迭代栈并启用平衡枢轴抽样；对同一宿主构件上 AABB 互不相交的多个洞口执行贪心合批布尔减，辅以 `maxPolys: 50000` 与 `1500 ms` 护栏及汇总日志，复杂大模型 CSG 栈溢出报错从 `116` 条降至 `0` 条。
+  1. **Fixed 100% Tab Freeze & 9× Faster Worker Edge Extraction**: Added `_isEdgeEligibleMesh` to skip `StaticMaterialBatch` / `InstancedBatch` and ultra-dense meshes (`>15,000` tris), resolving the 100% browser deadlock; replaced string-key edge extraction with integer-hashed `_extractArchitecturalEdgesRaw` (`4,963 ms → 546 ms`, max single mesh `1,496 ms → 14 ms`) running in an inline Blob Web Worker with zero-copy Transferables (rAF fallback) plus Orbit LOD hiding `MergedEdgeLines` during camera motion when total segments exceed `800,000` (restoring after `160 ms`).
+  2. **Iterative IFCCSG & Disjoint Multi-Opening Batching (Zero Stack Overflows)**: Inherited parent `polygon.plane` across `Plane.splitPolygon`, added `cleanPolygonVertices`, converted all BSP `Node` traversals to iterative stacks with balanced pivot sampling, and batched pairwise-disjoint opening AABBs per host with `maxPolys: 50000` / `1500 ms` guardrails, reducing CSG errors from `116` to `0`.
+
+- **SVY21 相对中心（RTC）抗闪烁与全格式闭合实体单面剔除 / SVY21 RTC Anti-Z-Fighting & Universal Closed-Solid Culling**
+  1. **Float64 RTC 原点偏移、BIM 语义深度分层与智能近裁剪面**: `buildRenderBatches` / `buildRenderBatchesAsync` / `generateModelEdges` / `generateModelEdgesAsync` 统一改为以模型包围盒中心为局部原点的 Float64 相对中心（RTC）坐标，将 SVY21 大坐标模型局部坐标从 `34,896 m` 降至 `201 m`（Float32 精度从 `3.91 mm` 提升至 `0.015 mm`），配合非负 BIM 语义 `polygonOffset` 深度分层与基于缓存包围盒的 `updateAdaptiveNearClip`，显著压制共面幕墙板与阴影边缘闪烁。
+  2. **基于高斯散度的闭合实体 `FrontSide` 自动背面剔除**: 新增 `analyzeClosedSolidRange` 高斯散度闭合度量与 `flipTriangleRange` 反向绕序自动修复，覆盖 IFC 单/多材质子网格（实测 `81.8%` 闭合子组启用 `FrontSide`）及 GLB/GLTF/FBX/DAE（跳过 OBJ、倾斜摄影、蒙皮网格、镜像负行列式、半透明/AlphaTest 及与开放壳共享的材质），进一步降低片元过绘并消除薄板自闪烁。
+  1. **Float64 RTC Offsets, BIM Depth Layering & Smart Near Clip**: Rebased `buildRenderBatches`, `buildRenderBatchesAsync`, `generateModelEdges`, and `generateModelEdgesAsync` to Float64 Relative-To-Center (RTC) coordinates around each model's bounding center (reducing SVY21 local vertex coords from `34,896 m` to `201 m` and Float32 quantization from `3.91 mm` to `0.015 mm`), paired with non-negative BIM semantic `polygonOffset` layers and cached-box `updateAdaptiveNearClip` to suppress coplanar cladding and shadow-edge shimmer.
+  2. **Gauss-Verified Closed-Solid `FrontSide` Backface Culling**: Added `analyzeClosedSolidRange` Gauss divergence closure detection and automatic `flipTriangleRange` winding repair across IFC single/multi-material sub-groups (`81.8%` closed sub-groups switched to `FrontSide`) and GLB/GLTF/FBX/DAE (safely skipping OBJ, photogrammetry, skinned meshes, mirrored negative-determinant transforms, transparent/alphaTest, and materials shared with open shells), reducing fragment overdraw and thin-plate self-Z-fighting.
+
+---
+
 ## [v2.261223] - 2026-12-23
 
 ### 动态视口阴影聚焦、透明度平滑修复、剖切面表面贴合与 SVY21/非水密断面填充加固 / Dynamic Shadow Frustum, Smooth Opacity, Surface-Aligned Section Plane & Stencil Capping Fixes
