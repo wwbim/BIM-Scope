@@ -13,6 +13,27 @@ This document records all formal version iterations and major changes of BIMScop
 
 ## [v2.261226] - 2026-12-26
 
+### 多文件顺序拖入、Settings 性能设置与排版对齐、柔和线性 AO、顶栏 5 级压缩与 3D 指南针外环水平锁定 / Multi-File Sequential Loading, FPS Settings & Alignment, Soft Linear AO, 5-Stage Topbar Compaction & Compass Ring Horizontal Lock
+- **多文件加载与大文件门槛升级 / Multi-File Loading & Raised Size Thresholds**
+  1. **大文件提示门槛上调**: 单文件常规提示由 `50 MB` 提升至 `100 MB`、超大警告由 `150 MB` 提升至 `300 MB`，多文件一次拖入/多选按总大小 `> 500 MB` 统一提示一次。
+  2. **多文件顺序队列加载（`loadFileQueue`）**: 支持一次拖入（或文件选择框多选）多个 IFC/GLB/FBX/DAE/OBJ/DXF/KML/GeoJSON/LandXML/Shapefile 独立模型并自动保留伴随文件（`.mtl` / `.dbf/.prj/.cpg` / 贴图），拖入上半区「新场景」由第 1 个有效文件清场并自动顺序追加其余模型，保持连续 `[i/N]` 进度条、取消中止、贴图弹窗暂停与加载完统一 `fitView()`；仅含子目录或 `metadata.xml` 的实景文件夹保留合批模式。
+  1. **Raised Large-File Warning Thresholds**: Increased single-file notices from `50 MB → 100 MB` (moderate) and `150 MB → 300 MB` (critical), with a single upfront `> 500 MB` batch warning for multi-file drops/picks.
+  2. **Sequential Multi-File Loading (`loadFileQueue`)**: Supports dropping or selecting multiple standalone models across IFC/GLB/FBX/DAE/OBJ/DXF/KML/GeoJSON/LandXML/Shapefile while pairing companion assets (`.mtl`, `.dbf/.prj/.cpg`, textures); dropping onto the upper "New Scene" zone clears once for the first valid file and sequentially appends the rest with continuous `[i/N]` progress, cancellation, texture-modal pausing, and a unified `fitView()`, reserving `loadMultiModelFolder` for subfolder/`metadata.xml` reality batches.
+
+- **Settings 性能选项、排版统一与柔和线性 AO / FPS Settings, Layout Alignment & Soft Linear AO**
+  1. **Settings 新增 3 项实时帧率选项**: 在 `VISUAL SETTINGS` 新增 `Resolution`（`Low 0.75×` / `1×` / `Auto`）、`3D Tiles Detail`（`Low` / `Med` / `High` 缩放 3MX 与 3D Tiles `maxSSE`）与 `Fast Orbit` 交互降级开关，全部即时生效并持久化至 `localStorage`。
+  2. **Settings 面板精修与快捷键迁入**: 修复标题栏被覆盖导致的底距缺失；顶栏快捷键速查按钮迁入 `Shortcuts` 字样右侧；`Edge Lines` 合并为单行并与 `Highlight Opacity` 共用 4 列 Grid 垂直对齐；全部 6 组分段按钮（含 `Theme` 与 `Shortcuts`）统一 `168 px` 等宽对齐、精简文案（`Adv.` / `快速` / `高级` / `静止`）并锁定中英文行高与按钮高度。
+  3. **柔和线性衰减 GTAO**: 移除 `ao_engine.js` 前 `70%` 半径平顶满值区与 `acos` 非线性畸变，改为从 `0` 距离起算的连续线性地平线衰减，取消 `pow(ao, 1.15)` 指数压暗改为 `mix(1.0, rawAo, 0.52)`，最暗下限由 `0.42` 提至 `0.70` 并扩展为 4-tap 双边模糊，彻底消除墙角“堆积感”。
+  1. **Three Live FPS Visual Settings**: Added `Resolution` (`Low 0.75×` / `1×` / `Auto`), `3D Tiles Detail` (`Low` / `Med` / `High` scaling `maxSSE` for 3MX & 3D Tiles), and `Fast Orbit` toggle to `VISUAL SETTINGS`, all applied live and persisted in `localStorage`.
+  2. **Settings Panel Polish & Shortcuts Button Migration**: Fixed header bottom-spacing cascade bug; moved the Shortcuts cheatsheet button beside the `Shortcuts` label; merged `Edge Lines` into a single row aligned via a shared 4-column CSS Grid with `Highlight Opacity`; standardized all 6 segmented controls (`Theme` through `Shortcuts`) to uniform `168 px` grids with concise labels (`Adv.`) and fixed EN/ZH row/button heights.
+  3. **Soft Linear-Falloff GTAO**: Removed the inner `70%` flat plateau and non-linear `acos` distortion in `ao_engine.js`, switching to continuous linear horizon-angle attenuation from `dist = 0`, replacing `pow(ao, 1.15)` with `mix(1.0, rawAo, 0.52)`, raising the darkest floor from `0.42 → 0.70`, and widening bilateral blur to 4-tap to eliminate corner pile-up.
+
+- **顶栏中英文稳态、5 级压缩与 3D 指南针外环水平锁定 / Topbar Bilingual Stability, 5-Stage Compaction & Compass Ring Lock**
+  1. **顶栏右侧固定宽度与 5 级压缩顺序**: 锁定顶栏右侧按钮中英文等宽以消除切语抖动；中文快速视图改为单字 `北 南 东 西`；窄屏压缩升级为 5 级，优先将菜单内 5 项归入 `⋮` 按钮（平时隐藏），最后才将快速视图下浮至 3D 视口。
+  2. **3D 指南针俯视图修复与外环水平锁定**: `True3DCompass.update()` 改为直接四元数同步，彻底修复点击中心 `TOP` 时指针未转正北即停住的问题；外侧圆环支持 Gizmo 亮黄色（`#ffea00`）悬停高亮、单独拖动绕竖轴水平旋转及点击水平转向对应方位角；处于外环水平视角或从 NSEW 经外环水平旋转后，指南针下半空位显示锁图标，点击锁定正交水平视角（仅允许平移）。
+  1. **Fixed Bilingual Topbar Widths & 5-Stage Compaction**: Locked right-side navbar button widths across EN/ZH switches, shortened Chinese NSEW labels to single characters (`北 南 东 西`), and upgraded topbar compaction to 5 stages that collapse the 5 menu items into the `⋮` button before floating Quick Views into the 3D viewport.
+  2. **3D Compass Plan-View Fix & Outer-Ring Horizontal Lock**: Switched `True3DCompass.update()` to direct quaternion sync so clicking `TOP` smoothly completes rotation to North; added Gizmo-yellow (`#ffea00`) outer-ring hover highlight, independent vertical-axis yaw dragging, and ring-click horizontal azimuth switching, surfacing a lower-half compass lock button to lock any custom horizontal elevation to Orthographic pan-only mode.
+
 ### 大型 IFC 加速解析与 4 阶段进度条、Web Worker 轮廓线、迭代式 CSG、RTC 抗闪烁与闭合实体单面剔除 / Fast Large-IFC Engine, 4-Stage Progress, Worker Edges, Iterative CSG, RTC Anti-Z-Fighting & Closed-Solid Culling
 - **大型 IFC 加载加速与真实进度条 / Large-IFC Loading Speedup & Accurate Progress Bar**
   1. **STEP 解析与构网提速约 3×**: 引入线性 STEP 分词器、`entitiesByType` 按类型分桶、`getParsedArgs` / `_pointCache` / `_placementMatrixCache` 缓存、切片版 `parseArgs`、`extractRefIds` 快速扫描与免全量解析的 `discoverProducts`；属性集/数量集改为按需惰性解析（per-model `_ifcPropStore`），`computeCreasedNormals` 与 `weldGeometry` 全面去除热点字符串拼接，解析完毕立即释放临时实体索引缓存（183 MB / 3.34M 实体实测解析+构网从 `22.9 s` 降至 `7.8 s`）。

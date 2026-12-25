@@ -454,6 +454,14 @@ html, body {
   flex-shrink: 0;
 }
 
+/* Fixed bilingual widths on right-side navbar buttons so EN/ZH switch never shifts positions */
+#top-navbar .nav-right #btn-tool-snap { width: 66px; justify-content: center; box-sizing: border-box; }
+#top-navbar .nav-right #btn-tool-tools { width: 70px; justify-content: center; box-sizing: border-box; }
+#top-navbar .nav-right #btn-lang-toggle { width: 68px; justify-content: center; box-sizing: border-box; }
+#top-navbar .nav-right #btn-load-demo { width: 104px; justify-content: center; box-sizing: border-box; }
+#top-navbar .nav-right #btn-tool-compare { width: 92px; justify-content: center; box-sizing: border-box; }
+#top-navbar .nav-right #btn-open-file { width: 112px; justify-content: center; box-sizing: border-box; white-space: nowrap; }
+
 .lang-short {
   display: none;
 }
@@ -470,100 +478,147 @@ html, body {
   transition: none !important;
 }
 
-/* Progressive Topbar Compaction (Stages 1 -> 4, desktop & tablet > 640px) */
+/* Progressive Topbar Compaction (Stages 1 -> 5, desktop & tablet > 640px) */
 #top-navbar[data-compact-stage="1"] .project-subtitle,
 #top-navbar[data-compact-stage="2"] .project-subtitle,
 #top-navbar[data-compact-stage="3"] .project-subtitle,
 #top-navbar[data-compact-stage="4"] .project-subtitle,
+#top-navbar[data-compact-stage="5"] .project-subtitle,
 #top-navbar[data-compact-stage="1"] .brand-version,
 #top-navbar[data-compact-stage="2"] .brand-version,
 #top-navbar[data-compact-stage="3"] .brand-version,
-#top-navbar[data-compact-stage="4"] .brand-version {
+#top-navbar[data-compact-stage="4"] .brand-version,
+#top-navbar[data-compact-stage="5"] .brand-version {
   display: none;
 }
 
 #top-navbar[data-compact-stage="1"] #btn-lang-toggle .lang-full,
 #top-navbar[data-compact-stage="2"] #btn-lang-toggle .lang-full,
 #top-navbar[data-compact-stage="3"] #btn-lang-toggle .lang-full,
-#top-navbar[data-compact-stage="4"] #btn-lang-toggle .lang-full {
+#top-navbar[data-compact-stage="4"] #btn-lang-toggle .lang-full,
+#top-navbar[data-compact-stage="5"] #btn-lang-toggle .lang-full {
   display: none;
 }
 
 #top-navbar[data-compact-stage="1"] #btn-lang-toggle .lang-short,
 #top-navbar[data-compact-stage="2"] #btn-lang-toggle .lang-short,
 #top-navbar[data-compact-stage="3"] #btn-lang-toggle .lang-short,
-#top-navbar[data-compact-stage="4"] #btn-lang-toggle .lang-short {
+#top-navbar[data-compact-stage="4"] #btn-lang-toggle .lang-short,
+#top-navbar[data-compact-stage="5"] #btn-lang-toggle .lang-short {
   display: inline;
+}
+
+#top-navbar[data-compact-stage="1"] #btn-lang-toggle,
+#top-navbar[data-compact-stage="2"] #btn-lang-toggle {
+  width: 32px;
+  padding: 0 4px;
 }
 
 #top-navbar[data-compact-stage="2"] #btn-view-proj .proj-text,
 #top-navbar[data-compact-stage="3"] #btn-view-proj .proj-text,
 #top-navbar[data-compact-stage="4"] #btn-view-proj .proj-text,
+#top-navbar[data-compact-stage="5"] #btn-view-proj .proj-text,
 #top-navbar[data-compact-stage="2"] #btn-tool-snap span,
 #top-navbar[data-compact-stage="3"] #btn-tool-snap span,
 #top-navbar[data-compact-stage="4"] #btn-tool-snap span,
+#top-navbar[data-compact-stage="5"] #btn-tool-snap span,
 #top-navbar[data-compact-stage="2"] #btn-tool-tools span,
 #top-navbar[data-compact-stage="3"] #btn-tool-tools span,
-#top-navbar[data-compact-stage="4"] #btn-tool-tools span {
+#top-navbar[data-compact-stage="4"] #btn-tool-tools span,
+#top-navbar[data-compact-stage="5"] #btn-tool-tools span {
   display: none;
 }
 
 #top-navbar[data-compact-stage="2"] #btn-view-proj,
 #top-navbar[data-compact-stage="3"] #btn-view-proj,
 #top-navbar[data-compact-stage="4"] #btn-view-proj,
-#top-navbar[data-compact-stage="2"] #btn-tool-snap,
-#top-navbar[data-compact-stage="3"] #btn-tool-snap,
-#top-navbar[data-compact-stage="4"] #btn-tool-snap,
-#top-navbar[data-compact-stage="2"] #btn-tool-tools,
-#top-navbar[data-compact-stage="3"] #btn-tool-tools,
-#top-navbar[data-compact-stage="4"] #btn-tool-tools {
+#top-navbar[data-compact-stage="5"] #btn-view-proj {
   padding: 0 7px;
   gap: 0;
 }
 
-#top-navbar[data-compact-stage="3"] #btn-load-demo span,
-#top-navbar[data-compact-stage="4"] #btn-load-demo span,
-#top-navbar[data-compact-stage="3"] #btn-tool-compare span,
-#top-navbar[data-compact-stage="4"] #btn-tool-compare span,
-#top-navbar[data-compact-stage="3"] #btn-open-file span,
-#top-navbar[data-compact-stage="4"] #btn-open-file span,
-#top-navbar[data-compact-stage="3"] .divider,
-#top-navbar[data-compact-stage="4"] .divider {
-  display: none;
-}
-
-#top-navbar[data-compact-stage="3"] #btn-load-demo,
-#top-navbar[data-compact-stage="4"] #btn-load-demo,
-#top-navbar[data-compact-stage="3"] #btn-tool-compare,
-#top-navbar[data-compact-stage="4"] #btn-tool-compare,
-#top-navbar[data-compact-stage="3"] #btn-open-file,
-#top-navbar[data-compact-stage="4"] #btn-open-file {
-  padding: 0 8px;
+#top-navbar[data-compact-stage="2"] #btn-tool-snap,
+#top-navbar[data-compact-stage="3"] #btn-tool-snap,
+#top-navbar[data-compact-stage="4"] #btn-tool-snap,
+#top-navbar[data-compact-stage="5"] #btn-tool-snap,
+#top-navbar[data-compact-stage="2"] #btn-tool-tools,
+#top-navbar[data-compact-stage="3"] #btn-tool-tools,
+#top-navbar[data-compact-stage="4"] #btn-tool-tools,
+#top-navbar[data-compact-stage="5"] #btn-tool-tools {
+  width: 30px;
+  padding: 0;
   gap: 0;
 }
 
-#top-navbar[data-compact-stage="4"] .brand-name {
+/* Stage 3: Collapse items covered by ⋮ menu & show ⋮ BEFORE floating Quick Views */
+#top-navbar[data-compact-stage="3"] #btn-lang-toggle,
+#top-navbar[data-compact-stage="4"] #btn-lang-toggle,
+#top-navbar[data-compact-stage="5"] #btn-lang-toggle,
+#top-navbar[data-compact-stage="3"] #btn-tool-settings,
+#top-navbar[data-compact-stage="4"] #btn-tool-settings,
+#top-navbar[data-compact-stage="5"] #btn-tool-settings,
+#top-navbar[data-compact-stage="3"] #btn-load-demo,
+#top-navbar[data-compact-stage="4"] #btn-load-demo,
+#top-navbar[data-compact-stage="5"] #btn-load-demo,
+#top-navbar[data-compact-stage="3"] #btn-tool-compare,
+#top-navbar[data-compact-stage="4"] #btn-tool-compare,
+#top-navbar[data-compact-stage="5"] #btn-tool-compare,
+#top-navbar[data-compact-stage="3"] #btn-help-guide,
+#top-navbar[data-compact-stage="4"] #btn-help-guide,
+#top-navbar[data-compact-stage="5"] #btn-help-guide,
+#top-navbar[data-compact-stage="3"] .divider,
+#top-navbar[data-compact-stage="4"] .divider,
+#top-navbar[data-compact-stage="5"] .divider {
   display: none;
 }
 
-#top-navbar[data-compact-stage="4"] .brand-box {
+#top-navbar[data-compact-stage="3"] #btn-mobile-more,
+#top-navbar[data-compact-stage="4"] #btn-mobile-more,
+#top-navbar[data-compact-stage="5"] #btn-mobile-more {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Stage 4: Shrink Open Model to icon-only */
+#top-navbar[data-compact-stage="4"] #btn-open-file span,
+#top-navbar[data-compact-stage="5"] #btn-open-file span {
+  display: none;
+}
+
+#top-navbar[data-compact-stage="4"] #btn-open-file,
+#top-navbar[data-compact-stage="5"] #btn-open-file {
+  width: 32px;
+  padding: 0 6px;
+  gap: 0;
+}
+
+/* Stage 5 (last resort): hide brand name & float Quick Views into 3D viewport */
+#top-navbar[data-compact-stage="5"] .brand-name {
+  display: none;
+}
+
+#top-navbar[data-compact-stage="5"] .brand-box {
   padding-right: 8px;
   gap: 0;
 }
 
-#top-navbar[data-compact-stage="4"] .nav-left {
+#top-navbar[data-compact-stage="5"] .nav-left {
   flex: 1;
   min-width: 0;
   gap: 8px;
 }
 
-#top-navbar[data-compact-stage="4"] .project-title-box {
+#top-navbar[data-compact-stage="5"] .project-title-box {
   flex: 1;
   min-width: 0;
   max-width: none;
 }
 
-#top-navbar[data-compact-stage="4"] .nav-center-views {
+#top-navbar[data-compact-stage="5"] .nav-center-views {
   position: fixed;
   top: calc(var(--header-height) + 10px);
   transform: translateX(-50%);
@@ -578,7 +633,7 @@ html, body {
   max-width: calc(100vw - 24px);
 }
 
-[data-theme="light"] #top-navbar[data-compact-stage="4"] .nav-center-views {
+[data-theme="light"] #top-navbar[data-compact-stage="5"] .nav-center-views {
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
 }
 
@@ -586,9 +641,10 @@ html, body {
   width: 372px;
 }
 
-.floating-settings-header {
+.floating-tools-header.floating-settings-header {
   align-items: center;
-  padding: 7px 10px;
+  padding: 10px 12px;
+  min-height: 40px;
 }
 
 .floating-settings-title {
@@ -606,6 +662,7 @@ html, body {
 }
 
 .floating-settings-panel .floating-tools-body {
+  padding: 12px;
   gap: 10px;
 }
 
@@ -627,21 +684,45 @@ html, body {
 #floating-settings-panel .segmented-control,
 .settings-seg-compact,
 .settings-seg-3 {
-  width: fit-content;
+  display: grid;
+  width: 168px;
+  min-width: 168px;
   max-width: 100%;
   margin-left: auto;
   padding: 2px;
   gap: 2px;
   flex: 0 0 auto;
+  box-sizing: border-box;
+}
+
+#floating-settings-panel .settings-seg-compact,
+#floating-settings-panel #pref-shortcuts-segmented {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#floating-settings-panel .settings-seg-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 #floating-settings-panel .segmented-control .segment-btn,
 .settings-seg-compact .segment-btn,
 .settings-seg-3 .segment-btn {
-  flex: 0 0 auto;
-  padding: 3px 9px;
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 10.5px;
+  line-height: 1;
   white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.settings-section .pref-inline-row,
+.settings-section .pref-slider-grid-row {
+  min-height: 26px;
 }
 
 .settings-section .pref-inline-row {
@@ -653,6 +734,71 @@ html, body {
 .settings-section .pref-inline-label {
   width: auto;
   min-width: 0;
+  flex-shrink: 0;
+  line-height: 16px;
+}
+
+.settings-section-title,
+.settings-section .control-title {
+  line-height: 16px;
+}
+
+.settings-section .pref-slider-grid-row {
+  display: grid;
+  grid-template-columns: 106px minmax(0, 1fr) 38px 28px;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.settings-section .pref-slider-grid-row .pref-inline-label {
+  width: auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-section .pref-slider-grid-row .pref-grid-slider {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+
+.settings-section .pref-slider-grid-row .pref-inline-val {
+  min-width: 0;
+  width: 38px;
+  text-align: right;
+  font-size: 12.5px;
+}
+
+.settings-section .pref-grid-toggle {
+  justify-self: end;
+  margin-left: 0;
+}
+
+.settings-section .pref-grid-toggle-spacer {
+  display: block;
+  width: 28px;
+  height: 1px;
+}
+
+.pref-label-with-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.floating-tools-body .settings-inline-icon-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  cursor: pointer;
   flex-shrink: 0;
 }
 
@@ -1166,6 +1312,59 @@ svg.help-btn-svg {
   width: 100%;
   height: 100%;
   border-radius: 50%;
+  display: block;
+}
+
+.compass-view-lock-btn {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.85);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border-light);
+  background: color-mix(in srgb, var(--bg-panel) 90%, transparent);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.16s ease, transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.compass-view-lock-btn.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) scale(1);
+}
+
+.compass-view-lock-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-bright);
+  background: var(--bg-hover);
+}
+
+.compass-view-lock-btn .icon-locked {
+  display: none;
+}
+
+.compass-view-lock-btn.locked {
+  background: var(--brand-primary);
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 0 10px var(--accent-glow);
+}
+
+.compass-view-lock-btn.locked .icon-unlocked {
+  display: none;
+}
+
+.compass-view-lock-btn.locked .icon-locked {
   display: block;
 }
 
@@ -7715,42 +7914,6 @@ mark.help-match-highlight {
   color: #0f172a;
 }
 
-#pref-shortcuts-segmented {
-  background: rgba(0, 0, 0, 0.24);
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-#pref-shortcuts-segmented .segment-btn {
-  font-size: 10.5px;
-  padding: 3px 8px;
-  border-radius: 3px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted, #94a3b8);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-#pref-shortcuts-segmented .segment-btn.active {
-  background: #0284c7;
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.4);
-}
-
-[data-theme="light"] #pref-shortcuts-segmented {
-  background: rgba(0, 0, 0, 0.05);
-  border-color: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] #pref-shortcuts-segmented .segment-btn.active {
-  background: #0284c7;
-  color: #ffffff;
-}
-
-
 /* ========================================================================= */
 /* POINT CLOUD & LAS2WEB PREPROCESSING GUIDANCE MODAL (v2)                   */
 /* ========================================================================= */
@@ -8846,7 +9009,6 @@ dialog.online-tiles3d-dialog::backdrop {
   #top-navbar #btn-tool-settings,
   #top-navbar #btn-load-demo,
   #top-navbar #btn-tool-compare,
-  #top-navbar #btn-top-shortcuts-hud,
   #top-navbar #btn-help-guide,
   #top-navbar #btn-open-dropdown,
   #top-navbar #btn-open-file span {
@@ -9457,20 +9619,6 @@ dialog.online-tiles3d-dialog::backdrop {
             </div>
           </div>
         </div>
-        <button class="tool-btn icon-circle-btn" id="btn-top-shortcuts-hud" title="Keyboard Shortcuts (?)" data-i18n-title="shortcutsViewHudBtn" aria-label="Shortcuts">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
-            <line x1="6" y1="8" x2="6" y2="8"></line>
-            <line x1="10" y1="8" x2="10" y2="8"></line>
-            <line x1="14" y1="8" x2="14" y2="8"></line>
-            <line x1="18" y1="8" x2="18" y2="8"></line>
-            <line x1="6" y1="12" x2="6" y2="12"></line>
-            <line x1="10" y1="12" x2="10" y2="12"></line>
-            <line x1="14" y1="12" x2="14" y2="12"></line>
-            <line x1="18" y1="12" x2="18" y2="12"></line>
-            <line x1="7" y1="16" x2="17" y2="16"></line>
-          </svg>
-        </button>
         <button class="tool-btn icon-circle-btn" id="btn-help-guide" title="Help & Guide" data-i18n-title="helpGuideTitle" aria-label="Help">
           <svg class="help-btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path class="help-question-mark" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
@@ -9630,8 +9778,12 @@ dialog.online-tiles3d-dialog::backdrop {
         <div id="tiles3d-attribution-bar" class="tiles3d-attribution-bar" style="display:none" aria-live="polite"></div>
 
         <!-- Compass Orientation Gizmo (True 3D WebGL) -->
-        <div id="compass-container" title="3D Compass: Click N/S/E/W/TOP or Drag to Orbit">
+        <div id="compass-container" title="3D Compass: Click N/S/E/W/TOP, Drag Ring to Yaw, or Drag to Orbit">
           <canvas id="compass-canvas3d" width="110" height="110"></canvas>
+          <button type="button" id="btn-compass-view-lock" class="compass-view-lock-btn" data-i18n-title="horizontalViewLockTip" title="Lock Horizontal View (Ortho · Pan only)" aria-label="Lock Horizontal View" aria-pressed="false">
+            <svg class="icon-unlocked" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
+            <svg class="icon-locked" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          </button>
         </div>
 
         <!-- Drag & Drop Overlay (Single full-screen when empty, Split halves when models exist) -->
@@ -10316,7 +10468,7 @@ dialog.online-tiles3d-dialog::backdrop {
                 <div class="segmented-control settings-seg-3" id="pref-shadow-segmented">
                   <button type="button" class="segment-btn" data-shadow-mode="off" data-i18n="shadowOff">Off</button>
                   <button type="button" class="segment-btn active" data-shadow-mode="fast" data-i18n="shadowFast">Fast</button>
-                  <button type="button" class="segment-btn" data-shadow-mode="csm" data-i18n="shadowCSM">Advanced</button>
+                  <button type="button" class="segment-btn" data-shadow-mode="csm" data-i18n="shadowCSM">Adv.</button>
                 </div>
               </div>
 
@@ -10334,6 +10486,43 @@ dialog.online-tiles3d-dialog::backdrop {
 
               <div class="pref-divider"></div>
 
+              <!-- Render Resolution (Low 0.75x / 1x / Auto HiDPI) -->
+              <div class="pref-inline-row">
+                <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="resolutionLabel">Resolution</span>
+                <div class="segmented-control settings-seg-3" id="pref-resolution-segmented">
+                  <button type="button" class="segment-btn" data-res-mode="low" data-i18n="resLow">Low</button>
+                  <button type="button" class="segment-btn" data-res-mode="1x" data-i18n="resNormal">1×</button>
+                  <button type="button" class="segment-btn active" data-res-mode="auto" data-i18n="resAuto">Auto</button>
+                </div>
+              </div>
+
+              <div class="pref-divider"></div>
+
+              <!-- 3D Tiles / 3MX Detail Level (Low / Med / High) -->
+              <div class="pref-inline-row">
+                <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="tilesDetailLabel">3D Tiles Detail</span>
+                <div class="segmented-control settings-seg-3" id="pref-tiles-detail-segmented">
+                  <button type="button" class="segment-btn" data-tiles-detail="low" data-i18n="tilesDetailLow">Low</button>
+                  <button type="button" class="segment-btn active" data-tiles-detail="med" data-i18n="tilesDetailMed">Med</button>
+                  <button type="button" class="segment-btn" data-tiles-detail="high" data-i18n="tilesDetailHigh">High</button>
+                </div>
+              </div>
+
+              <div class="pref-divider"></div>
+
+              <!-- Fast Orbit (Interaction Degradation Toggle) -->
+              <div class="pref-subgroup">
+                <div class="pref-inline-row">
+                  <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="fastOrbitLabel" data-i18n-title="fastOrbitTooltip" title="Temporarily lower resolution to 1× and hide dense edge lines while orbiting or panning for smoother FPS">Fast Orbit</span>
+                  <label class="toggle-switch" style="margin-left:auto" data-i18n-title="fastOrbitTooltip" title="Temporarily lower resolution to 1× and hide dense edge lines while orbiting or panning for smoother FPS">
+                    <input type="checkbox" id="fast-orbit-toggle-chk" checked>
+                    <span class="slider-switch"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="pref-divider"></div>
+
               <!-- Selection Highlight Settings (Color & Opacity) -->
               <div class="pref-subgroup">
                 <div class="control-title" style="margin-bottom:8px;font-size:11px" data-i18n="highlightSettings">Selection Highlight</div>
@@ -10344,28 +10533,26 @@ dialog.online-tiles3d-dialog::backdrop {
                     <span id="highlight-color-hex" style="font-family:var(--font-mono);font-size:11px;color:var(--text-bright)">#00e5ff</span>
                   </div>
                 </div>
-                <div class="pref-inline-row">
-                  <span class="pref-inline-label" data-i18n="highlightOpacity">Opacity</span>
-                  <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-fixed-slider" id="highlight-opacity-slider">
+                <div class="pref-slider-grid-row">
+                  <span class="pref-inline-label" data-i18n="highlightOpacity">Highlight Opacity</span>
+                  <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-grid-slider" id="highlight-opacity-slider">
                   <span class="pref-inline-val" id="highlight-opacity-val">65%</span>
+                  <span class="pref-grid-toggle-spacer" aria-hidden="true"></span>
                 </div>
               </div>
 
               <div class="pref-divider"></div>
 
-              <!-- Object Edge Lines (Outline) -->
+              <!-- Object Edge Lines -->
               <div class="pref-subgroup">
-                <div class="pref-inline-row" style="margin-bottom:6px">
-                  <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="edgeLinesToggle">Edge Lines (Outline)</span>
-                  <label class="toggle-switch" style="margin-left:auto">
+                <div class="pref-slider-grid-row">
+                  <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright)" data-i18n="edgeLinesShort">Edge Lines</span>
+                  <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-grid-slider" id="edge-opacity-slider">
+                  <span class="pref-inline-val" id="edge-opacity-val">65%</span>
+                  <label class="toggle-switch pref-grid-toggle">
                     <input type="checkbox" id="edge-lines-toggle-chk" checked>
                     <span class="slider-switch"></span>
                   </label>
-                </div>
-                <div class="pref-inline-row">
-                  <span class="pref-inline-label" data-i18n="edgeOpacity">Edge Intensity</span>
-                  <input type="range" min="10" max="100" step="5" value="65" class="range-slider pref-fixed-slider" id="edge-opacity-slider">
-                  <span class="pref-inline-val" id="edge-opacity-val">65%</span>
                 </div>
               </div>
 
@@ -10403,10 +10590,26 @@ dialog.online-tiles3d-dialog::backdrop {
               <!-- Keyboard Shortcuts -->
               <div class="pref-subgroup">
                 <div class="pref-inline-row">
-                  <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="shortcutsTitle">Shortcuts</span>
-                  <div class="segmented-control" id="pref-shortcuts-segmented" style="max-width:145px;margin-left:auto;padding:2px;gap:2px;">
-                    <button type="button" class="segment-btn active" id="pref-shortcuts-btn-single" style="padding:2px 8px;font-size:10.5px;">Single Key</button>
-                    <button type="button" class="segment-btn" id="pref-shortcuts-btn-two" style="padding:2px 8px;font-size:10.5px;">Two Key</button>
+                  <div class="pref-label-with-btn">
+                    <span class="pref-inline-label" style="font-weight:600;color:var(--text-bright);width:auto" data-i18n="shortcutsTitle">Shortcuts</span>
+                    <button type="button" class="settings-inline-icon-btn" id="btn-top-shortcuts-hud" title="Keyboard Shortcuts (?)" data-i18n-title="shortcutsViewHudBtn" aria-label="Shortcuts">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+                        <line x1="6" y1="8" x2="6" y2="8"></line>
+                        <line x1="10" y1="8" x2="10" y2="8"></line>
+                        <line x1="14" y1="8" x2="14" y2="8"></line>
+                        <line x1="18" y1="8" x2="18" y2="8"></line>
+                        <line x1="6" y1="12" x2="6" y2="12"></line>
+                        <line x1="10" y1="12" x2="10" y2="12"></line>
+                        <line x1="14" y1="12" x2="14" y2="12"></line>
+                        <line x1="18" y1="12" x2="18" y2="12"></line>
+                        <line x1="7" y1="16" x2="17" y2="16"></line>
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="segmented-control settings-seg-compact" id="pref-shortcuts-segmented">
+                    <button type="button" class="segment-btn active" id="pref-shortcuts-btn-single">Single Key</button>
+                    <button type="button" class="segment-btn" id="pref-shortcuts-btn-two">Two Key</button>
                   </div>
                 </div>
               </div>
@@ -10677,8 +10880,8 @@ dialog.online-tiles3d-dialog::backdrop {
       </div>
       <div class="modal-body">
         <p id="safety-modal-msg"></p>
-        <p style="font-size:11.5px;color:var(--text-muted)">
-          Tips: Browser memory is limited to current tab heap. Loading models over 150 MB may lead to lag or tab crashes.
+        <p style="font-size:11.5px;color:var(--text-muted)" data-i18n="warnFooterTip">
+          Tips: Browser memory is limited to the current tab heap. Single files above 300 MB or batches above 500 MB may cause lag or tab crashes.
         </p>
       </div>
       <div class="modal-footer">
@@ -27743,6 +27946,7 @@ const I18N = {
       highlightColor: "Highlight Color",
       highlightOpacity: "Highlight Opacity",
       edgeLinesTitle: "Edge Lines",
+      edgeLinesShort: "Edge Lines",
       edgeLinesToggle: "Edge Lines (Outline)",
       edgeOpacity: "Edge Intensity",
       cyclePickToggle: "Selection Cycle",
@@ -27786,13 +27990,25 @@ const I18N = {
       shadowModeLabel: "Shadow Mode",
       shadowOff: "Off",
       shadowFast: "Fast",
-      shadowCSM: "Advanced",
+      shadowCSM: "Adv.",
       aoModeLabel: "AO",
       aoOff: "Off",
       aoStatic: "Static",
       aoLive: "Live",
+      resolutionLabel: "Resolution",
+      resLow: "Low",
+      resNormal: "1×",
+      resAuto: "Auto",
+      tilesDetailLabel: "3D Tiles Detail",
+      tilesDetailLow: "Low",
+      tilesDetailMed: "Med",
+      tilesDetailHigh: "High",
+      fastOrbitLabel: "Fast Orbit",
+      fastOrbitTooltip: "Temporarily lower resolution to 1× and hide dense edge lines while orbiting or panning for smoother FPS",
       viewLockTip: "Lock Plan / Elevation View (Ortho)",
       viewLockedToast: "View locked ({view} · Orthographic).",
+      horizontalViewLockTip: "Lock Horizontal View (Ortho · Pan only)",
+      horizontalViewLockedToast: "Horizontal view locked (Orthographic · Pan only).",
       viewUnlockedToast: "View unlocked.",
       viewLockOrthoNotice: "Locked view stays in Orthographic projection.",
       navTree: "Tree",
@@ -27884,7 +28100,10 @@ const I18N = {
       
       warnTitle: "Performance & Safety Notice",
       warnLargeText: "The selected model file is large ({size} MB). Processing complex geometry may take a few moments.",
-      warnCriticalText: "Oversized model warning ({size} MB)! Loading models above 150 MB into a browser tab may exceed heap memory and cause performance drops.",
+      warnCriticalText: "Oversized model warning ({size} MB)! Loading models above 300 MB into a browser tab may exceed heap memory and cause performance drops.",
+      warnBatchCriticalText: "Large multi-file batch ({count} models, {size} MB total)! Loading over 500 MB at once may take longer and increase browser memory usage.",
+      warnFooterTip: "Tips: Browser memory is limited to the current tab heap. Single files above 300 MB or batches above 500 MB may cause lag or tab crashes.",
+      multiLoadSummaryToast: "Loaded {count} models.",
       btnCancel: "Cancel",
       btnOptimize: "Load with Optimization",
       btnForce: "Proceed Anyway",
@@ -28037,10 +28256,10 @@ const I18N = {
       appSubtitle: "现代双层木结构住宅 | 人字双坡屋面、悬挑观景露台、落地玻璃幕墙、坡地台地基础",
       viewIso: "等轴测",
       viewPlan: "平面图",
-      viewNorth: "北向",
-      viewSouth: "南向",
-      viewEast: "东向",
-      viewWest: "西向",
+      viewNorth: "北",
+      viewSouth: "南",
+      viewEast: "东",
+      viewWest: "西",
       viewFit: "适配",
       camProjPersp: "透视",
       camProjOrtho: "正交",
@@ -28482,6 +28701,7 @@ const I18N = {
       highlightColor: "高亮颜色",
       highlightOpacity: "高亮透明度",
       edgeLinesTitle: "构件轮廓线",
+      edgeLinesShort: "边缘轮廓线",
       edgeLinesToggle: "边缘轮廓线 (Edge Lines)",
       edgeOpacity: "轮廓线浓度",
       cyclePickToggle: "穿透循环选择",
@@ -28524,14 +28744,26 @@ const I18N = {
       themeLight: "浅色",
       shadowModeLabel: "阴影模式",
       shadowOff: "关闭",
-      shadowFast: "快速阴影",
-      shadowCSM: "高级阴影",
+      shadowFast: "快速",
+      shadowCSM: "高级",
       aoModeLabel: "AO 阴影",
       aoOff: "关闭",
-      aoStatic: "静止开启",
+      aoStatic: "静止",
       aoLive: "实时",
+      resolutionLabel: "渲染清晰度",
+      resLow: "流畅",
+      resNormal: "1×",
+      resAuto: "自动",
+      tilesDetailLabel: "实景细节",
+      tilesDetailLow: "低",
+      tilesDetailMed: "中",
+      tilesDetailHigh: "高",
+      fastOrbitLabel: "交互简化",
+      fastOrbitTooltip: "旋转/平移视角时临时降至 1× 分辨率并暂隐高密轮廓线以提升流畅度，停手后自动恢复",
       viewLockTip: "锁定俯视 / 立面视角（正交投影）",
       viewLockedToast: "已锁定{view}视角（正交投影）。",
+      horizontalViewLockTip: "锁定水平视角（正交投影 · 仅允许平移）",
+      horizontalViewLockedToast: "已锁定水平视角（正交投影 · 仅允许平移）。",
       viewUnlockedToast: "已解除视角锁定。",
       viewLockOrthoNotice: "视角锁定模式下保持正交投影。",
       navTree: "层级",
@@ -28623,7 +28855,10 @@ const I18N = {
       
       warnTitle: "性能与加载保护提示",
       warnLargeText: "所选模型文件较大 ({size} MB)，解析复杂三维几何可能需要数秒时间。",
-      warnCriticalText: "超大模型警告 ({size} MB)！模型大小超过浏览器建议单文件运行上限 (150 MB)，强行加载可能导致浏览器标签页内存溢出或卡死崩溃。",
+      warnCriticalText: "超大模型警告 ({size} MB)！模型大小超过建议单文件运行上限 (300 MB)，强行加载可能导致浏览器标签页内存溢出或卡顿。",
+      warnBatchCriticalText: "多模型批量加载提示（共 {count} 个模型，总计 {size} MB）！单次加载超过 500 MB 可能需要较长时间并增加浏览器内存占用。",
+      warnFooterTip: "提示：浏览器单标签页内存有限，单文件超过 300 MB 或单次批量超过 500 MB 可能导致卡顿或内存不足。",
+      multiLoadSummaryToast: "已顺序加载 {count} 个模型。",
       btnCancel: "取消加载",
       btnOptimize: "开启轻量优化加载",
       btnForce: "仍要强制加载",
@@ -29640,7 +29875,7 @@ class GTAOEngine {
     this.author = "WWBIM";
     const saved = (typeof localStorage !== 'undefined') ? localStorage.getItem('bimscope_ao_mode') : null;
     this.mode = (saved === 'off' || saved === 'static' || saved === 'live') ? saved : 'static';
-    this.strength = 1.15;
+    this.strength = 0.52;
     this.halfW = 0;
     this.halfH = 0;
     this.resourcesReady = false;
@@ -29858,17 +30093,17 @@ class GTAOEngine {
           // Compact screen-space radius capped to prevent far foreground objects from erasing background AO
           vec3 pRight = getViewPos(vUv + vec2(texel.x, 0.0), depth);
           float worldPerPx = max(length(pRight - pC), 1e-4);
-          float pxRadius = clamp(uRadius / worldPerPx, 4.0, 26.0);
-          float minDist = max(0.015, uRadius * 0.03);
-          float maxDist = uRadius * 1.15;
-          float falloffRange = max(uRadius * 0.45, 0.05);
+          float pxRadius = clamp(uRadius / worldPerPx, 4.0, 30.0);
+          float minDist = max(0.015, uRadius * 0.025);
+          float maxDist = uRadius;
 
           float sliceRot = interleavedGradientNoise(gl_FragCoord.xy) * (PI / 4.0);
           float stepNoise = interleavedGradientNoise(gl_FragCoord.xy + vec2(37.0, 17.0));
           float aoSum = 0.0;
           float wSum = 0.0;
 
-          // True Jimenez 2016 paired-slice GTAO: 4 paired slices x 4 jittered quadratic steps per side
+          // True Jimenez 2016 paired-slice GTAO: 4 paired slices x 4 jittered steps per side
+          // Continuous linear falloff from dist = 0 -> maxDist directly on horizon angle eliminates corner pile-up
           for (int s = 0; s < 4; s++) {
             float angle = sliceRot + float(s) * (PI / 4.0);
             vec2 dir2 = vec2(cos(angle), sin(angle));
@@ -29886,16 +30121,18 @@ class GTAOEngine {
             float sinN = clamp(dot(nHat, tangent), -1.0, 1.0);
             float nAngle = atan(sinN, cosN);
 
-            float maxCosPos = -1.0;
-            float maxCosNeg = -1.0;
+            float hPosMax = min(nAngle + HALF_PI, PI);
+            float hNegMax = max(nAngle - HALF_PI, -PI);
+            float hPos = hPosMax;
+            float hNeg = hNegMax;
             float sliceJitter = fract(stepNoise + float(s) * 0.6180339);
 
             for (int k = 0; k < 4; k++) {
               float t = (float(k) + sliceJitter) * 0.25;
-              float samplePx = max(1.25, t * t * pxRadius);
+              float samplePx = max(1.25, mix(t, t * t, 0.35) * pxRadius);
               vec2 uvOff = dir2 * samplePx * texel;
 
-              // Positive side (+dir)
+              // Positive side (+dir): linear falloff from 0 -> maxDist directly on horizon angle
               vec2 uvP = vUv + uvOff;
               if (uvP.x >= 0.0 && uvP.x <= 1.0 && uvP.y >= 0.0 && uvP.y <= 1.0) {
                 float sdP = texture2D(tDepth, uvP).x;
@@ -29904,9 +30141,12 @@ class GTAOEngine {
                   float distP = length(diffP);
                   if (distP > minDist && distP < maxDist) {
                     float shP = dot(diffP / distP, viewDir);
-                    float falloffP = clamp((maxDist - distP) / falloffRange, 0.0, 1.0);
-                    float effP = mix(-1.0, shP, falloffP);
-                    maxCosPos = max(maxCosPos, effP);
+                    float falloffP = clamp(1.0 - distP / maxDist, 0.0, 1.0);
+                    float rawAngleP = acos(clamp(shP, -1.0, 1.0)) + 0.035;
+                    if (rawAngleP < hPosMax) {
+                      float effAngleP = mix(hPosMax, rawAngleP, falloffP);
+                      hPos = min(hPos, effAngleP);
+                    }
                   }
                 }
               }
@@ -29920,18 +30160,17 @@ class GTAOEngine {
                   float distN = length(diffN);
                   if (distN > minDist && distN < maxDist) {
                     float shN = dot(diffN / distN, viewDir);
-                    float falloffN = clamp((maxDist - distN) / falloffRange, 0.0, 1.0);
-                    float effN = mix(-1.0, shN, falloffN);
-                    maxCosNeg = max(maxCosNeg, effN);
+                    float falloffN = clamp(1.0 - distN / maxDist, 0.0, 1.0);
+                    float rawAngleN = -acos(clamp(shN, -1.0, 1.0)) - 0.035;
+                    if (rawAngleN > hNegMax) {
+                      float effAngleN = mix(hNegMax, rawAngleN, falloffN);
+                      hNeg = max(hNeg, effAngleN);
+                    }
                   }
                 }
               }
             }
 
-            float hPosMax = min(nAngle + HALF_PI, PI);
-            float hNegMax = max(nAngle - HALF_PI, -PI);
-            float hPos = nAngle + min(acos(clamp(maxCosPos, -1.0, 1.0)) - nAngle, HALF_PI);
-            float hNeg = nAngle + max(-acos(clamp(maxCosNeg, -1.0, 1.0)) - nAngle, -HALF_PI);
             hPos = clamp(hPos, max(0.0, nAngle - HALF_PI), hPosMax);
             hNeg = clamp(hNeg, hNegMax, min(0.0, nAngle + HALF_PI));
 
@@ -29941,7 +30180,8 @@ class GTAOEngine {
             wSum += projNLen;
           }
 
-          float ao = pow(clamp(aoSum / max(wSum, 1e-4), 0.0, 1.0), uStrength);
+          float rawAo = clamp(aoSum / max(wSum, 1e-4), 0.0, 1.0);
+          float ao = mix(1.0, rawAo, clamp(uStrength, 0.0, 1.0));
           gl_FragColor = vec4(ao, ao, ao, 1.0);
         }
       `
@@ -29980,16 +30220,17 @@ class GTAOEngine {
             return;
           }
 
-          float zThreshold = max(0.04, abs(centerZ) * 0.010);
-          float sum = centerAO * 0.266;
-          float wSum = 0.266;
+          float zThreshold = max(0.05, abs(centerZ) * 0.015);
+          float sum = centerAO * 0.227;
+          float wSum = 0.227;
 
-          float weights[3];
-          weights[0] = 0.213;
-          weights[1] = 0.110;
-          weights[2] = 0.044;
+          float weights[4];
+          weights[0] = 0.195;
+          weights[1] = 0.122;
+          weights[2] = 0.054;
+          weights[3] = 0.016;
 
-          for (int i = 1; i <= 3; i++) {
+          for (int i = 1; i <= 4; i++) {
             vec2 off = uDirection * float(i);
             float wBase = weights[i - 1];
 
@@ -30034,7 +30275,7 @@ class GTAOEngine {
         uniform sampler2D tAO;
         varying vec2 vUv;
         void main() {
-          float ao = clamp(texture2D(tAO, vUv).r, 0.42, 1.0);
+          float ao = clamp(texture2D(tAO, vUv).r, 0.70, 1.0);
           gl_FragColor = vec4(ao, ao, ao, 1.0);
         }
       `
@@ -30160,8 +30401,8 @@ class GTAOEngine {
       const dist = camera.position.distanceTo(focusPt);
       span = 2.0 * dist * Math.tan(THREE.MathUtils.degToRad((camera.fov || 45) * 0.5));
     }
-    // Compact architectural contact AO: 0.32m close-up -> 0.85m far view
-    return THREE.MathUtils.clamp(span * 0.028, 0.32, 0.85);
+    // Compact architectural contact AO: 0.36m close-up -> 0.95m far view
+    return THREE.MathUtils.clamp(span * 0.032, 0.36, 0.95);
   }
 
   render(isInteracting = false) {
@@ -41477,6 +41718,10 @@ self.onmessage = function(e) {
       this.maxLocalCacheTiles = 600;
       this.loadedTileSet = new Set();
 
+      const savedDetail = (typeof localStorage !== 'undefined') ? localStorage.getItem('bimscope_tiles_detail') : null;
+      this.detailLevel = (savedDetail === 'low' || savedDetail === 'med' || savedDetail === 'high') ? savedDetail : 'med';
+      this.sseScale = this._getSseScaleForLevel(this.detailLevel);
+
       // Pre-configured GLTFLoader with offline Draco
       this.gltfLoader = typeof THREE !== 'undefined' && THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
       if (this.gltfLoader) {
@@ -41492,6 +41737,26 @@ self.onmessage = function(e) {
 
     getOfflineDracoLoader() {
       return getOfflineDracoLoader();
+    }
+
+    _getSseScaleForLevel(level) {
+      if (level === 'low') return 1.8;
+      if (level === 'high') return 0.65;
+      return 1.0;
+    }
+
+    setDetailLevel(level, save = true) {
+      const valid = (level === 'low' || level === 'med' || level === 'high') ? level : 'med';
+      this.detailLevel = valid;
+      this.sseScale = this._getSseScaleForLevel(valid);
+      if (save && typeof localStorage !== 'undefined') {
+        try { localStorage.setItem('bimscope_tiles_detail', valid); } catch (e) {}
+      }
+      if (this.app) {
+        this.app.needsRender = true;
+        if (this.app.requestRender) this.app.requestRender(350);
+      }
+      return valid;
     }
 
     // --- OGC 3D Tiles JSON Sniffing & Topology Helpers ---
@@ -43999,7 +44264,7 @@ self.onmessage = function(e) {
           if ((node.maxScreenDiameter || 0) <= 0) {
             wantsRefine = true;
           } else {
-            const baseThresh = node.maxScreenDiameter * ((tileset.maxSSE || 16) / 16.0);
+            const baseThresh = node.maxScreenDiameter * (((tileset.maxSSE || 16) * (this.sseScale || 1.0)) / 16.0);
             const effectiveThresh = node._wasRefined ? baseThresh * 0.80 : baseThresh;
             wantsRefine = diam > effectiveThresh;
           }
@@ -44009,7 +44274,7 @@ self.onmessage = function(e) {
         sse = isOrtho
           ? (node.geometricError * viewportHeight) / sseDenom
           : (node.geometricError * viewportHeight) / (dist * sseDenom);
-        const baseSSE = tileset.maxSSE || 16;
+        const baseSSE = (tileset.maxSSE || 16) * (this.sseScale || 1.0);
         const effectiveSSE = node._wasRefined ? baseSSE * 0.80 : baseSSE;
         wantsRefine = Boolean(
           node.children &&
@@ -57536,9 +57801,13 @@ class True3DCompass {
     this.raycaster = new THREE.Raycaster();
     this.mouse = new THREE.Vector2();
     this.isDragging = false;
+    this.dragMode = null; // 'ring' | 'orbit'
     this.dragStartX = 0;
     this.dragStartY = 0;
     this.hasDragged = false;
+    this.isRingHovered = false;
+    this.ringDownHitLocal = null;
+    this._themeName = 'dark';
 
     this.initEvents();
   }
@@ -57548,15 +57817,29 @@ class True3DCompass {
     this.scene.add(this.compassGroup);
 
     // 1. 3D Gimbal Outer Ring (Metallic Torus lying in XZ horizontal plane)
-    const ringGeom = new THREE.TorusGeometry(1.68, 0.05, 16, 64);
+    const ringGeom = new THREE.TorusGeometry(1.68, 0.062, 16, 72);
     ringGeom.rotateX(Math.PI / 2);
     this.ringMat = new THREE.MeshStandardMaterial({
       color: 0x334155,
       metalness: 0.85,
-      roughness: 0.25
+      roughness: 0.25,
+      emissive: 0x000000,
+      emissiveIntensity: 0
     });
-    const ringMesh = new THREE.Mesh(ringGeom, this.ringMat);
-    this.compassGroup.add(ringMesh);
+    this.ringMesh = new THREE.Mesh(ringGeom, this.ringMat);
+    this.compassGroup.add(this.ringMesh);
+
+    // Invisible wider hit-proxy torus for easy hover/drag/click on the horizontal ring
+    const ringHitGeom = new THREE.TorusGeometry(1.68, 0.24, 12, 48);
+    ringHitGeom.rotateX(Math.PI / 2);
+    const ringHitMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    this.ringHitMesh = new THREE.Mesh(ringHitGeom, ringHitMat);
+    this.ringHitMesh.userData = { isRing: true };
+    this.compassGroup.add(this.ringHitMesh);
 
     // 2. Subtle translucent inner base disc
     const discGeom = new THREE.CylinderGeometry(1.62, 1.62, 0.02, 48);
@@ -57761,83 +58044,162 @@ class True3DCompass {
     this.clickableObjects.push(labelObj);
   }
 
+  setRingHighlighted(active) {
+    const next = Boolean(active);
+    if (this.isRingHovered === next) return;
+    this.isRingHovered = next;
+    if (this.ringMat) {
+      if (next) {
+        this.ringMat.color.setHex(0xffea00);
+        this.ringMat.emissive.setHex(0xffd000);
+        this.ringMat.emissiveIntensity = 0.7;
+      } else {
+        this.ringMat.color.setHex(this._themeName === 'light' ? 0x64748b : 0x334155);
+        this.ringMat.emissive.setHex(0x000000);
+        this.ringMat.emissiveIntensity = 0;
+      }
+      this.needsRender = true;
+      this.update(true);
+    }
+  }
+
   initEvents() {
     const container = this.container;
     const canvas = this.canvas;
 
+    const getMouseNDC = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
     const onPointerDown = (e) => {
+      getMouseNDC(e);
       this.isDragging = true;
       this.hasDragged = false;
       this.dragStartX = e.clientX;
       this.dragStartY = e.clientY;
+      this.dragMode = 'orbit';
+      this.ringDownHitLocal = null;
+
+      this.raycaster.setFromCamera(this.mouse, this.camera);
+      const cardinalHits = this.raycaster.intersectObjects(this.clickableObjects, true);
+      if (cardinalHits.length === 0 && this.ringHitMesh) {
+        const ringHits = this.raycaster.intersectObject(this.ringHitMesh, false);
+        if (ringHits.length > 0) {
+          this.dragMode = 'ring';
+          this.ringDownHitLocal = this.compassGroup.worldToLocal(ringHits[0].point.clone());
+          this.setRingHighlighted(true);
+          container.style.cursor = 'ew-resize';
+        }
+      }
       container.classList.add('dragging');
     };
 
     const onPointerMove = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      getMouseNDC(e);
 
       if (this.isDragging) {
         const dx = e.clientX - this.dragStartX;
         const dy = e.clientY - this.dragStartY;
         if (Math.hypot(dx, dy) > 2) {
           this.hasDragged = true;
-          this.app.rotateAroundPivot(dx, dy);
+          if (this.dragMode === 'ring') {
+            this.app.rotateHorizontalAroundPivot(dx);
+          } else {
+            this.app.rotateAroundPivot(dx, dy);
+          }
           this.dragStartX = e.clientX;
           this.dragStartY = e.clientY;
         }
       } else if (e.pointerType !== 'touch') {
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const hits = this.raycaster.intersectObjects(this.clickableObjects, true);
-        container.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+        if (hits.length > 0) {
+          this.setRingHighlighted(false);
+          container.style.cursor = 'pointer';
+        } else if (this.ringHitMesh && this.raycaster.intersectObject(this.ringHitMesh, false).length > 0) {
+          this.setRingHighlighted(true);
+          container.style.cursor = 'ew-resize';
+        } else {
+          this.setRingHighlighted(false);
+          container.style.cursor = 'grab';
+        }
+      }
+    };
+
+    const onPointerLeave = () => {
+      if (!this.isDragging) {
+        this.setRingHighlighted(false);
+        container.style.cursor = 'grab';
       }
     };
 
     const onPointerUp = (e) => {
       container.classList.remove('dragging');
       if (this.isDragging && !this.hasDragged) {
-        const rect = canvas.getBoundingClientRect();
-        this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        this.raycaster.setFromCamera(this.mouse, this.camera);
-        const hits = this.raycaster.intersectObjects(this.clickableObjects, true);
-        if (hits.length > 0) {
-          let hitObj = hits[0].object;
-          while (hitObj && !hitObj.userData.view && hitObj.parent) {
-            hitObj = hitObj.parent;
-          }
-          const view = hitObj && hitObj.userData ? hitObj.userData.view : null;
-          if (view) {
-            this.app.setView(view);
+        if (this.dragMode === 'ring' && this.ringDownHitLocal) {
+          const lx = this.ringDownHitLocal.x;
+          const lz = this.ringDownHitLocal.z;
+          const len = Math.hypot(lx, lz);
+          if (len > 1e-4 && this.app.setHorizontalAzimuthView) {
+            this.app.setHorizontalAzimuthView(lx / len, lz / len);
           }
         } else {
-          const camPos = this.app.camera.position;
-          const target = this.app.controls.target;
-          const isTop = Math.abs(camPos.x - target.x) < 2 && Math.abs(camPos.z - target.z) < 2;
-          this.app.setView(isTop ? 'iso' : 'plan');
+          getMouseNDC(e);
+          this.raycaster.setFromCamera(this.mouse, this.camera);
+          const hits = this.raycaster.intersectObjects(this.clickableObjects, true);
+          if (hits.length > 0) {
+            let hitObj = hits[0].object;
+            while (hitObj && !hitObj.userData.view && hitObj.parent) {
+              hitObj = hitObj.parent;
+            }
+            const view = hitObj && hitObj.userData ? hitObj.userData.view : null;
+            if (view) {
+              this.app.setView(view);
+            }
+          } else {
+            const camPos = this.app.camera.position;
+            const target = this.app.controls.target;
+            const isTop = Math.abs(camPos.x - target.x) < 2 && Math.abs(camPos.z - target.z) < 2;
+            this.app.setView(isTop ? 'iso' : 'plan');
+          }
         }
       } else if (this.isDragging && this.hasDragged) {
         this.app.pushViewSnapshot();
       }
+      const wasRing = this.dragMode === 'ring';
       this.isDragging = false;
       this.hasDragged = false;
+      this.dragMode = null;
+      this.ringDownHitLocal = null;
+      if (wasRing && e.pointerType !== 'touch') {
+        getMouseNDC(e);
+        this.raycaster.setFromCamera(this.mouse, this.camera);
+        const stillOnRing = this.ringHitMesh && this.raycaster.intersectObject(this.ringHitMesh, false).length > 0;
+        this.setRingHighlighted(Boolean(stillOnRing));
+        container.style.cursor = stillOnRing ? 'ew-resize' : 'grab';
+      } else if (wasRing) {
+        this.setRingHighlighted(false);
+      }
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
   }
 
   setTheme(themeName) {
-    if (themeName === 'light') {
-      if (this.ringMat) this.ringMat.color.setHex(0x64748b);
+    this._themeName = themeName === 'light' ? 'light' : 'dark';
+    if (this._themeName === 'light') {
+      if (this.ringMat && !this.isRingHovered) this.ringMat.color.setHex(0x64748b);
       if (this.discMat) {
         this.discMat.color.setHex(0xe2e8f0);
         this.discMat.opacity = 0.78;
       }
     } else {
-      if (this.ringMat) this.ringMat.color.setHex(0x334155);
+      if (this.ringMat && !this.isRingHovered) this.ringMat.color.setHex(0x334155);
       if (this.discMat) {
         this.discMat.color.setHex(0x09101d);
         this.discMat.opacity = 0.65;
@@ -57849,37 +58211,20 @@ class True3DCompass {
 
   update(force = false) {
     if (!this.app || !this.app.camera || !this.app.controls || !this.renderer) return;
-    const mainCam = this.app.camera;
-    const controls = this.app.controls;
+    const q = this.app.camera.quaternion;
 
-    // View direction vector from target to camera in main scene
-    const dx = mainCam.position.x - controls.target.x;
-    const dy = mainCam.position.y - controls.target.y;
-    const dz = mainCam.position.z - controls.target.z;
-    const len = Math.hypot(dx, dy, dz) || 1;
-    const nx = dx / len, ny = dy / len, nz = dz / len;
-    const ux = mainCam.up.x, uy = mainCam.up.y, uz = mainCam.up.z;
-
-    if (!force && !this.needsRender &&
-        this._lastNx !== undefined &&
-        Math.abs(nx - this._lastNx) < 1e-4 &&
-        Math.abs(ny - this._lastNy) < 1e-4 &&
-        Math.abs(nz - this._lastNz) < 1e-4 &&
-        Math.abs(ux - this._lastUx) < 1e-4 &&
-        Math.abs(uy - this._lastUy) < 1e-4 &&
-        Math.abs(uz - this._lastUz) < 1e-4) {
+    if (!force && !this.needsRender && this._lastQuat && Math.abs(q.dot(this._lastQuat)) > 1 - 1e-7) {
       return;
     }
 
-    this._lastNx = nx; this._lastNy = ny; this._lastNz = nz;
-    this._lastUx = ux; this._lastUy = uy; this._lastUz = uz;
+    if (!this._lastQuat) this._lastQuat = new THREE.Quaternion();
+    this._lastQuat.copy(q);
     this.needsRender = false;
 
-    // Position compass camera at same orientation vector at fixed distance
+    // Sync compass camera directly via quaternion so zenith/plan views rotate smoothly all the way to North
     const dist = 4.8;
-    this.camera.position.set(nx * dist, ny * dist, nz * dist);
-    this.camera.lookAt(0, 0, 0);
-    this.camera.up.copy(mainCam.up);
+    this.camera.quaternion.copy(q);
+    this.camera.position.set(0, 0, dist).applyQuaternion(q);
 
     this.renderer.render(this.scene, this.camera);
   }
@@ -59997,7 +60342,11 @@ class BIMViewerApp {
       powerPreference: "high-performance"
     });
     this.renderer.setSize(width, height);
-    this._basePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const savedRes = (typeof localStorage !== 'undefined') ? localStorage.getItem('bimscope_render_resolution') : null;
+    this.renderResolutionMode = (savedRes === 'low' || savedRes === '1x' || savedRes === 'auto') ? savedRes : 'auto';
+    const savedFastOrbit = (typeof localStorage !== 'undefined') ? localStorage.getItem('bimscope_fast_orbit') : null;
+    this.fastOrbitEnabled = savedFastOrbit !== 'false';
+    this._basePixelRatio = this.getEffectiveBasePixelRatio();
     this._interactionBoostActive = false;
     this._interactionRestoreTimer = null;
     this.renderer.setPixelRatio(this._basePixelRatio);
@@ -60089,7 +60438,9 @@ class BIMViewerApp {
       ? new BIMOnlineTiles3DController(this)
       : null;
     this.isPlanViewLocked = false;
-    this.lockedViewPreset = null; // 'plan' | 'north' | 'south' | 'east' | 'west' | null
+    this.lockedViewPreset = null; // 'plan' | 'north' | 'south' | 'east' | 'west' | 'horizontal' | null
+    this._horizontalElevActive = false;
+    this._lastViewWasCardinalElev = false;
     this._lockPopoverPreset = 'plan';
     this._projBeforePlanLock = 'perspective';
     this._planLockHideTimer = null;
@@ -60612,6 +60963,54 @@ class BIMViewerApp {
     }
   }
 
+  getEffectiveBasePixelRatio() {
+    if (this.renderResolutionMode === 'low') return 0.75;
+    if (this.renderResolutionMode === '1x') return 1.0;
+    return Math.min(window.devicePixelRatio || 1, 2);
+  }
+
+  setRenderResolutionMode(mode, save = true) {
+    const valid = (mode === 'low' || mode === '1x' || mode === 'auto') ? mode : 'auto';
+    this.renderResolutionMode = valid;
+    if (save && typeof localStorage !== 'undefined') {
+      try { localStorage.setItem('bimscope_render_resolution', valid); } catch (e) {}
+    }
+    this._basePixelRatio = this.getEffectiveBasePixelRatio();
+    if (this.renderer) {
+      const targetPr = (this._interactionBoostActive && this.fastOrbitEnabled && this._basePixelRatio > 1.01)
+        ? 1
+        : this._basePixelRatio;
+      this.renderer.setPixelRatio(targetPr);
+      this.needsRender = true;
+      if (this.requestRender) this.requestRender(250);
+    }
+    this.syncResolutionModeUI();
+    return valid;
+  }
+
+  syncResolutionModeUI() {
+    const mode = this.renderResolutionMode || 'auto';
+    const seg = document.getElementById('pref-resolution-segmented');
+    if (!seg) return;
+    seg.querySelectorAll('[data-res-mode]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-res-mode') === mode);
+    });
+  }
+
+  syncTilesDetailUI() {
+    const level = (this.tiles3dManager && this.tiles3dManager.detailLevel) || 'med';
+    const seg = document.getElementById('pref-tiles-detail-segmented');
+    if (!seg) return;
+    seg.querySelectorAll('[data-tiles-detail]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-tiles-detail') === level);
+    });
+  }
+
+  syncFastOrbitUI() {
+    const chk = document.getElementById('fast-orbit-toggle-chk');
+    if (chk) chk.checked = Boolean(this.fastOrbitEnabled);
+  }
+
   beginInteractionBoost() {
     if (this._interactionRestoreTimer) {
       clearTimeout(this._interactionRestoreTimer);
@@ -60619,8 +61018,8 @@ class BIMViewerApp {
     }
     if (!this._interactionBoostActive) {
       this._interactionBoostActive = true;
-      this._basePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-      if (this.renderer && this._basePixelRatio > 1.01) {
+      this._basePixelRatio = this.getEffectiveBasePixelRatio();
+      if (this.fastOrbitEnabled && this.renderer && this._basePixelRatio > 1.01) {
         this.renderer.setPixelRatio(1);
         this.needsRender = true;
       }
@@ -60661,7 +61060,7 @@ class BIMViewerApp {
         return;
       }
       this._interactionBoostActive = false;
-      this._basePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      this._basePixelRatio = this.getEffectiveBasePixelRatio();
       if (this.renderer && Math.abs(this.renderer.getPixelRatio() - this._basePixelRatio) > 0.01) {
         this.renderer.setPixelRatio(this._basePixelRatio);
       }
@@ -60728,6 +61127,9 @@ class BIMViewerApp {
       if (this.compass3d) this.compass3d.update();
       return;
     }
+
+    // Free 3D orbit exits horizontal elevation lock-candidate state
+    this.clearHorizontalElevState();
 
     // 1. Yaw: Horizontal rotation around world Up axis (0, 1, 0) through virtual pivot P
     const worldUp = new THREE.Vector3(0, 1, 0);
@@ -60819,6 +61221,7 @@ class BIMViewerApp {
   // Camera position remains strictly stationary; camera yaw/pitch rotates naturally like first-person head turn.
   lookAround(dx, dy) {
     if (!this.camera || this.isPlanViewLocked || this.lockedViewPreset) return;
+    this.clearHorizontalElevState();
     const speed = 0.0035;
     const camFwd = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion).normalize();
     const worldUp = new THREE.Vector3(0, 1, 0);
@@ -64114,6 +64517,7 @@ class BIMViewerApp {
 
   // Fit View / Camera Framing
   fitView(immediate = true) {
+    this.clearHorizontalElevState();
     if (!this.activeModel) {
       if (this.tiles3dManager && this.tiles3dManager.tilesets && this.tiles3dManager.tilesets.length > 0) {
         this.tiles3dManager.fitTilesetView(this.tiles3dManager.activeTileset || this.tiles3dManager.tilesets[0], immediate);
@@ -64229,6 +64633,7 @@ class BIMViewerApp {
       
       this.camera.position.lerpVectors(startPos, targetPos, ease);
       this.controls.target.lerpVectors(startTarget, targetLookAt, ease);
+      this.camera.up.set(0, 1, 0);
       this.camera.lookAt(this.controls.target);
       if (startZoom !== null && targetZoom !== null && this.orthographicCamera) {
         this.orthographicCamera.zoom = THREE.MathUtils.lerp(startZoom, targetZoom, ease);
@@ -64240,6 +64645,7 @@ class BIMViewerApp {
         this.cameraTweenRaf = requestAnimationFrame(animateCam);
       } else {
         this.cameraTweenRaf = null;
+        if (this.compass3d) this.compass3d.update(true);
         if (this.solarEngine && this.solarEngine.setCamera) {
           this.solarEngine.setCamera(this.camera, this.getCameraFocusTarget(), false);
         }
@@ -64256,6 +64662,7 @@ class BIMViewerApp {
   // View Presets
   setView(preset) {
     const lockablePresets = ['plan', 'north', 'south', 'east', 'west'];
+    const isCardinalElev = (preset === 'north' || preset === 'south' || preset === 'east' || preset === 'west');
     const isLockable = lockablePresets.includes(preset);
     if (!isLockable && (this.isPlanViewLocked || this.lockedViewPreset)) {
       this.setViewLocked(false, null, { restoreProj: false });
@@ -64273,6 +64680,9 @@ class BIMViewerApp {
         this.positionPlanLockPopover(preset);
       }
     }
+    this._lastViewWasCardinalElev = isCardinalElev;
+    this._horizontalElevActive = false;
+    this.syncCompassLockUI();
     let box = (typeof this.getSceneBounds === 'function') ? this.getSceneBounds() : null;
     if ((!box || box.isEmpty()) && this.activeModel) {
       box = this.computeVisibleBox(this.activeModel);
@@ -64505,7 +64915,7 @@ class BIMViewerApp {
     topNav.classList.add('probing-layout');
 
     try {
-      for (let s = 0; s <= 3; s++) {
+      for (let s = 0; s <= 4; s++) {
         topNav.dataset.compactStage = String(s);
         navCenter.style.left = `${midX}px`;
         const leftRight = navLeft.getBoundingClientRect().right - navRect.left;
@@ -64527,8 +64937,12 @@ class BIMViewerApp {
       document.body.classList.remove('nav-views-floating');
       navCenter.style.left = `${midX}px`;
       navCenter.style.top = '';
+      if (chosenStage <= 2) {
+        const moreMenu = document.getElementById('mobile-more-menu');
+        if (moreMenu) moreMenu.style.display = 'none';
+      }
     } else {
-      topNav.dataset.compactStage = '4';
+      topNav.dataset.compactStage = '5';
       document.body.classList.add('nav-views-floating');
       const pillW = navCenter.offsetWidth || 260;
       const rawLeft = vpRect.left + vpRect.width / 2;
@@ -64593,10 +65007,83 @@ class BIMViewerApp {
     return this.setViewLocked(locked, locked ? (this.lockedViewPreset || this._lockPopoverPreset || 'plan') : null, opts);
   }
 
+  syncCompassLockUI() {
+    const btn = document.getElementById('btn-compass-view-lock');
+    if (!btn) return;
+    const isHorizLocked = this.lockedViewPreset === 'horizontal';
+    const showBtn = isHorizLocked || (Boolean(this._horizontalElevActive) && !this.lockedViewPreset);
+    btn.classList.toggle('visible', showBtn);
+    btn.classList.toggle('locked', isHorizLocked);
+    btn.setAttribute('aria-pressed', String(isHorizLocked));
+  }
+
+  clearHorizontalElevState() {
+    if (this.lockedViewPreset === 'horizontal') return;
+    if (this._horizontalElevActive || this._lastViewWasCardinalElev) {
+      this._horizontalElevActive = false;
+      this._lastViewWasCardinalElev = false;
+      this.syncCompassLockUI();
+    }
+  }
+
+  rotateHorizontalAroundPivot(dx) {
+    if (!this.pivotPoint) return;
+    if (this.lockedViewPreset && this.lockedViewPreset !== 'plan') return;
+    this.beginInteractionBoost();
+    const P = this.pivotPoint;
+    const C = this.camera.position;
+    const theta = -dx * 0.0065;
+    const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), theta);
+    const offset = new THREE.Vector3().subVectors(C, P).applyQuaternion(qYaw);
+    this.camera.position.copy(P).add(offset);
+    if (this.controls && this.controls.target) {
+      const tOff = new THREE.Vector3().subVectors(this.controls.target, P).applyQuaternion(qYaw);
+      this.controls.target.copy(P).add(tOff);
+    }
+    this.camera.quaternion.premultiply(qYaw);
+
+    if (this._lastViewWasCardinalElev || this._horizontalElevActive) {
+      if (this.controls && this.controls.target) {
+        this.camera.position.y = this.controls.target.y;
+        this.camera.up.set(0, 1, 0);
+        this.camera.lookAt(this.controls.target);
+      }
+      this._horizontalElevActive = true;
+      this._lastViewWasCardinalElev = false;
+      const pop = document.getElementById('btn-plan-lock');
+      if (pop && !this.lockedViewPreset) pop.classList.remove('visible');
+      this.syncCompassLockUI();
+    }
+
+    this.camera.updateMatrixWorld();
+    if (this.compass3d) this.compass3d.update();
+    this.needsRender = true;
+  }
+
+  setHorizontalAzimuthView(dirX, dirZ) {
+    if (this.lockedViewPreset && this.lockedViewPreset !== 'plan') return;
+    if (this.lockedViewPreset === 'plan') {
+      this.setViewLocked(false, null, { restoreProj: false });
+    }
+    let target = (this.controls && this.controls.target)
+      ? this.controls.target.clone()
+      : (this.pivotPoint ? this.pivotPoint.clone() : new THREE.Vector3());
+    if (!target) target = new THREE.Vector3();
+    const dist = Math.max(this.camera.position.distanceTo(target), 5.0);
+    const pos = new THREE.Vector3(target.x + dirX * dist, target.y, target.z + dirZ * dist);
+
+    const pop = document.getElementById('btn-plan-lock');
+    if (pop) pop.classList.remove('visible');
+    this._horizontalElevActive = true;
+    this._lastViewWasCardinalElev = false;
+    this.syncCompassLockUI();
+    this.tweenCamera(pos, target, 350);
+  }
+
   setViewLocked(locked, preset = null, opts = {}) {
     const pop = document.getElementById('btn-plan-lock');
     const mobBtn = document.getElementById('mob-btn-plan-lock');
-    const lockable = ['plan', 'north', 'south', 'east', 'west'];
+    const lockable = ['plan', 'north', 'south', 'east', 'west', 'horizontal'];
     if (locked) {
       const targetPreset = lockable.includes(preset) ? preset : (lockable.includes(this._lockPopoverPreset) ? this._lockPopoverPreset : 'plan');
       if (this.cameraTweenRaf) {
@@ -64610,7 +65097,9 @@ class BIMViewerApp {
         this.setCameraProjection('orthographic');
       }
       this.lockedViewPreset = targetPreset;
-      this._lockPopoverPreset = targetPreset;
+      if (targetPreset !== 'horizontal') {
+        this._lockPopoverPreset = targetPreset;
+      }
       this.isPlanViewLocked = true;
 
       // Snap camera strictly orthogonal to the locked preset around current target
@@ -64629,6 +65118,15 @@ class BIMViewerApp {
         const basis = new THREE.Matrix4().makeBasis(right, upHoriz, fwd.clone().negate());
         this.camera.position.set(target.x, target.y + dist, target.z);
         this.camera.quaternion.setFromRotationMatrix(basis);
+      } else if (targetPreset === 'horizontal') {
+        let hx = this.camera.position.x - target.x;
+        let hz = this.camera.position.z - target.z;
+        const hLen = Math.hypot(hx, hz);
+        if (hLen < 1e-4) { hx = 0; hz = 1; } else { hx /= hLen; hz /= hLen; }
+        this.camera.position.set(target.x + hx * dist, target.y, target.z + hz * dist);
+        this.camera.up.set(0, 1, 0);
+        this.camera.lookAt(target);
+        this._horizontalElevActive = true;
       } else {
         const pos = target.clone();
         if (targetPreset === 'north') pos.z -= dist;
@@ -64642,19 +65140,27 @@ class BIMViewerApp {
       this.camera.updateMatrixWorld();
       if (this.controls && this.controls.target) this.controls.target.copy(target);
       if (this.pivotPoint) this.pivotPoint.copy(target);
-      if (this.compass3d) this.compass3d.update();
+      if (this.compass3d) this.compass3d.update(true);
 
       if (pop) {
-        pop.classList.add('locked', 'visible');
-        pop.setAttribute('aria-pressed', 'true');
-        this.positionPlanLockPopover(targetPreset);
+        if (targetPreset === 'horizontal') {
+          pop.classList.remove('locked', 'visible');
+          pop.setAttribute('aria-pressed', 'false');
+        } else {
+          pop.classList.add('locked', 'visible');
+          pop.setAttribute('aria-pressed', 'true');
+          this.positionPlanLockPopover(targetPreset);
+        }
       }
       if (mobBtn) mobBtn.classList.add('active');
+      this.syncCompassLockUI();
       if (typeof showToast === 'function') {
         const viewLabels = { plan: 'Plan', north: 'N', south: 'S', east: 'E', west: 'W' };
         const msg = (targetPreset === 'plan')
           ? ((typeof I18N !== 'undefined' && I18N.t('planLockedToast')) || 'Plan View locked (Ortho · planar rotate only).')
-          : ((typeof I18N !== 'undefined' && I18N.t('viewLockedToast')) || 'View locked ({view} · Orthographic).').replace('{view}', viewLabels[targetPreset] || targetPreset);
+          : (targetPreset === 'horizontal')
+            ? ((typeof I18N !== 'undefined' && I18N.t('horizontalViewLockedToast')) || 'Horizontal view locked (Orthographic · Pan only).')
+            : ((typeof I18N !== 'undefined' && I18N.t('viewLockedToast')) || 'View locked ({view} · Orthographic).').replace('{view}', viewLabels[targetPreset] || targetPreset);
         showToast(msg, 'info');
       }
     } else {
@@ -64665,6 +65171,7 @@ class BIMViewerApp {
         pop.setAttribute('aria-pressed', 'false');
       }
       if (mobBtn) mobBtn.classList.remove('active');
+      this.syncCompassLockUI();
       if (opts.restoreProj && this._projBeforePlanLock === 'perspective') {
         this.setCameraProjection('perspective');
       }
@@ -68523,7 +69030,10 @@ class BIMViewerApp {
   }
 
   cancelCurrentLoad() {
-    if (!this._isLoadingModel) return;
+    if (this._multiFileQueueState) {
+      this._multiFileQueueState.cancelled = true;
+    }
+    if (!this._isLoadingModel && !this._multiFileQueueState) return;
     this._loadSessionId = (this._loadSessionId || 0) + 1;
     this._isLoadingModel = false;
     this._isAppendNextFile = false;
@@ -68534,6 +69044,11 @@ class BIMViewerApp {
     if (this._activeLoadCancelHook) {
       try { this._activeLoadCancelHook(); } catch (e) {}
       this._activeLoadCancelHook = null;
+    }
+    if (this._activeFileDoneResolver) {
+      const resolve = this._activeFileDoneResolver;
+      this._activeFileDoneResolver = null;
+      resolve();
     }
     this.showProgressModal(false);
     const fi = document.getElementById('file-input');
@@ -68675,6 +69190,153 @@ class BIMViewerApp {
     };
   }
 
+  checkAppendDuplicateAsync(primaryFile) {
+    return new Promise((resolve) => {
+      const existingModel = primaryFile ? this.findLoadedModelByFileName(primaryFile.name) : null;
+      if (!existingModel) {
+        this.computeFileFingerprint(primaryFile).then((fp) => {
+          resolve({ mode: 'append', replaceModel: null, fingerprint: fp });
+        }).catch(() => {
+          resolve({ mode: 'append', replaceModel: null, fingerprint: null });
+        });
+        return;
+      }
+      const progModal = document.getElementById('progress-modal');
+      const wasProgActive = progModal && progModal.classList.contains('active');
+      if (wasProgActive) progModal.classList.remove('active');
+
+      const restoreProg = () => {
+        if (wasProgActive && this._multiFileQueueState && !this._multiFileQueueState.cancelled && progModal) {
+          progModal.classList.add('active');
+        }
+      };
+
+      this.checkAppendDuplicate(primaryFile, (opts) => {
+        restoreProg();
+        resolve(opts);
+      });
+
+      const cancelBtn = document.getElementById('dup-btn-cancel');
+      if (cancelBtn) {
+        const prevCancel = cancelBtn.onclick;
+        cancelBtn.onclick = () => {
+          if (prevCancel) prevCancel();
+          restoreProg();
+          resolve(null);
+        };
+      }
+    });
+  }
+
+  classifyPrimaryFiles(fileList) {
+    const supported = new Set([
+      'ifc', 'glb', 'gltf', 'fbx', 'dae', 'obj',
+      'kml', 'kmz', 'dxf', 'geojson', 'json', 'xml', 'shp', 'zip'
+    ]);
+    const primaries = [];
+    for (const f of (fileList || [])) {
+      const rel = String(f.webkitRelativePath || f.name || '').replace(/\\/g, '/');
+      const base = rel.split('/').pop().toLowerCase();
+      if (!base || base.endsWith('log.txt')) continue;
+      if (base === 'metadata.xml' || base === 'metadata.json' || base === 'package.json') continue;
+      const dot = base.lastIndexOf('.');
+      if (dot < 0) continue;
+      const ext = base.slice(dot + 1);
+      if (supported.has(ext)) {
+        primaries.push(f);
+      }
+    }
+    return primaries.sort((a, b) =>
+      String(a.webkitRelativePath || a.name || '').localeCompare(String(b.webkitRelativePath || b.name || ''))
+    );
+  }
+
+  _collectCompanionFilesForPrimary(primaryFile, allFiles) {
+    const name = String(primaryFile.name || '').toLowerCase();
+    if (!name.endsWith('.shp')) return allFiles;
+    const rel = String(primaryFile.webkitRelativePath || primaryFile.name || '').replace(/\\/g, '/');
+    const dot = rel.lastIndexOf('.');
+    const stem = (dot >= 0 ? rel.slice(0, dot) : rel).toLowerCase();
+    const companions = allFiles.filter((f) => {
+      const fRel = String(f.webkitRelativePath || f.name || '').replace(/\\/g, '/');
+      const fDot = fRel.lastIndexOf('.');
+      if (fDot < 0) return false;
+      const fExt = fRel.slice(fDot + 1).toLowerCase();
+      if (fExt !== 'shp' && fExt !== 'dbf' && fExt !== 'prj' && fExt !== 'cpg') return false;
+      return fRel.slice(0, fDot).toLowerCase() === stem;
+    });
+    return companions.length > 0 ? companions : [primaryFile];
+  }
+
+  async loadFileQueue(primaryFiles, allFiles = [], isAppend = false, optimize = false) {
+    if (!primaryFiles || primaryFiles.length === 0) return;
+    const qState = {
+      index: 0,
+      total: primaryFiles.length,
+      fileName: '',
+      cancelled: false
+    };
+    this._multiFileQueueState = qState;
+    let clearedForNewScene = Boolean(isAppend);
+    let loadedCount = 0;
+
+    try {
+      this.showProgressModal(true, I18N.t('stageReading'), 0);
+      for (let i = 0; i < primaryFiles.length; i++) {
+        if (qState.cancelled) break;
+        const pf = primaryFiles[i];
+        const fileIsAppend = clearedForNewScene;
+        qState.index = i + 1;
+        qState.fileName = pf.name;
+
+        let dupOptions = {};
+        if (fileIsAppend) {
+          const res = await this.checkAppendDuplicateAsync(pf);
+          if (qState.cancelled) break;
+          if (!res) continue;
+          dupOptions = res;
+        }
+
+        const prevModels = new Set(this.loadedModels || []);
+        this.updateProgress(I18N.t('stageReading'), 2);
+
+        await new Promise((resolve) => {
+          this._activeFileDoneResolver = resolve;
+          const lowName = String(pf.name || '').toLowerCase();
+          if (lowName.endsWith('.shp')) {
+            const bundle = this._collectCompanionFilesForPrimary(pf, allFiles);
+            this.loadShapefileFromFiles(bundle, fileIsAppend);
+          } else {
+            this.processFiles(pf, allFiles, optimize, fileIsAppend, dupOptions);
+          }
+        });
+        this._activeFileDoneResolver = null;
+
+        if (qState.cancelled) break;
+
+        const currModels = this.loadedModels || [];
+        const addedOrReplaced = dupOptions.replaceModel
+          ? currModels.length > 0
+          : currModels.some((m) => !prevModels.has(m)) || (!fileIsAppend && currModels.length > 0);
+        if (addedOrReplaced) {
+          clearedForNewScene = true;
+          loadedCount++;
+        }
+      }
+    } finally {
+      const wasCancelled = qState.cancelled;
+      this._multiFileQueueState = null;
+      this._activeFileDoneResolver = null;
+      this.showProgressModal(false);
+      if (!wasCancelled && loadedCount > 1) {
+        if (typeof this.fitView === 'function') this.fitView();
+        if (typeof showToast === 'function') {
+          showToast(I18N.t('multiLoadSummaryToast', { count: loadedCount }), 'success', 3500);
+        }
+      }
+    }
+  }
+
   // Performance Safeguard & File Handling
   async handleFileInput(fileOrFiles, isAppend = false) {
     if (!fileOrFiles) return;
@@ -68762,19 +69424,34 @@ class BIMViewerApp {
       return;
     }
 
-    // Collect mesh model files (FBX / GLB / GLTF / DAE) for single or multi-subfolder batch loading
+    // Collect mesh model files (FBX / GLB / GLTF / DAE) for multi-subfolder reality/folder batch loading ONLY
     const modelFiles = fileList.filter(f => {
       const ext = (f.name || '').split('.').pop().toLowerCase();
       return ext === 'fbx' || ext === 'glb' || ext === 'gltf' || ext === 'dae';
     });
+    const hasMetadataXml = fileList.some(f => (f.name || '').split(/[/\\]/).pop().toLowerCase() === 'metadata.xml');
+    const hasSubfolderPath = fileList.some(f => String(f.webkitRelativePath || '').replace(/\\/g, '/').includes('/'));
 
-    if (modelFiles.length > 1) {
+    if (modelFiles.length > 1 && (hasMetadataXml || hasSubfolderPath)) {
       const totalBytes = modelFiles.reduce((acc, f) => acc + (f.size || 0), 0);
       const totalMB = (totalBytes / (1024 * 1024)).toFixed(1);
-      if (totalBytes > 300 * 1024 * 1024) {
-        this.showSafetyWarning(modelFiles[0], totalMB, 'critical', fileList, isAppend, modelFiles);
+      if (totalBytes > 500 * 1024 * 1024) {
+        this.showSafetyWarning(modelFiles[0], totalMB, 'critical', fileList, isAppend, modelFiles, null, modelFiles.length);
       } else {
         this.loadMultiModelFolder(modelFiles, fileList, isAppend);
+      }
+      return;
+    }
+
+    // Multiple standalone primary model files -> sequential queue
+    const primaryFiles = this.classifyPrimaryFiles(fileList);
+    if (primaryFiles.length > 1) {
+      const totalBytes = primaryFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+      const totalMB = (totalBytes / (1024 * 1024)).toFixed(1);
+      if (totalBytes > 500 * 1024 * 1024) {
+        this.showSafetyWarning(primaryFiles[0], totalMB, 'batch', fileList, isAppend, null, null, primaryFiles.length, primaryFiles);
+      } else {
+        this.loadFileQueue(primaryFiles, fileList, isAppend, false);
       }
       return;
     }
@@ -68786,22 +69463,15 @@ class BIMViewerApp {
       return;
     }
 
-    // Find primary model file (.ifc, .glb, .gltf, .fbx, .dae, .obj, .kml, .kmz, .dxf, .geojson, .json, .xml, .zip)
-    const primaryFile = fileList.find(f => {
-      const low = (f.name || '').split('/').pop().split('\\').pop().toLowerCase();
-      const ext = low.split('.').pop();
-      if (ext === 'xml' && low === 'metadata.xml') return false;
-      return ext === 'ifc' || ext === 'glb' || ext === 'gltf' || ext === 'fbx' || ext === 'dae' || ext === 'obj' ||
-             ext === 'kml' || ext === 'kmz' || ext === 'dxf' || ext === 'geojson' || ext === 'json' ||
-             ext === 'xml' || ext === 'zip';
-    }) || fileList[0];
+    // Single primary model file
+    const primaryFile = primaryFiles[0] || fileList[0];
 
     const sizeMB = (primaryFile.size / (1024 * 1024)).toFixed(1);
     const continueWithFile = (dupOptions = null) => {
-      // Performance Guard Check
-      if (primaryFile.size > 150 * 1024 * 1024) {
+      // Performance Guard Check (raised thresholds: 100 MB moderate / 300 MB critical)
+      if (primaryFile.size > 300 * 1024 * 1024) {
         this.showSafetyWarning(primaryFile, sizeMB, 'critical', fileList, isAppend, null, dupOptions);
-      } else if (primaryFile.size > 50 * 1024 * 1024) {
+      } else if (primaryFile.size > 100 * 1024 * 1024) {
         this.showSafetyWarning(primaryFile, sizeMB, 'moderate', fileList, isAppend, null, dupOptions);
       } else {
         this.processFiles(primaryFile, fileList, false, isAppend, dupOptions || {});
@@ -68815,14 +69485,19 @@ class BIMViewerApp {
     }
   }
   
-  showSafetyWarning(primaryFile, sizeMB, level, allFiles = [], isAppend = false, batchModelFiles = null, dupOptions = null) {
+  showSafetyWarning(primaryFile, sizeMB, level, allFiles = [], isAppend = false, batchModelFiles = null, dupOptions = null, batchCount = 0, queueFiles = null) {
     const modal = document.getElementById('safety-modal');
     const msgEl = document.getElementById('safety-modal-msg');
     const optBtn = document.getElementById('safety-btn-optimize');
     const forceBtn = document.getElementById('safety-btn-force');
     
-    if (level === 'critical') {
-      msgEl.textContent = I18N.t('warnCriticalText', { size: sizeMB });
+    if (level === 'batch') {
+      msgEl.textContent = I18N.t('warnBatchCriticalText', { count: batchCount || (queueFiles ? queueFiles.length : 0), size: sizeMB });
+      optBtn.style.display = 'none';
+    } else if (level === 'critical') {
+      msgEl.textContent = batchModelFiles
+        ? I18N.t('warnBatchCriticalText', { count: batchCount || batchModelFiles.length, size: sizeMB })
+        : I18N.t('warnCriticalText', { size: sizeMB });
       optBtn.style.display = batchModelFiles ? 'none' : 'inline-block';
     } else {
       msgEl.textContent = I18N.t('warnLargeText', { size: sizeMB });
@@ -68833,7 +69508,9 @@ class BIMViewerApp {
     
     forceBtn.onclick = () => {
       modal.classList.remove('active');
-      if (batchModelFiles) {
+      if (queueFiles) {
+        this.loadFileQueue(queueFiles, allFiles, isAppend, false);
+      } else if (batchModelFiles) {
         this.loadMultiModelFolder(batchModelFiles, allFiles, isAppend);
       } else {
         this.processFiles(primaryFile, allFiles, false, isAppend, dupOptions || {});
@@ -68841,7 +69518,9 @@ class BIMViewerApp {
     };
     optBtn.onclick = () => {
       modal.classList.remove('active');
-      if (batchModelFiles) {
+      if (queueFiles) {
+        this.loadFileQueue(queueFiles, allFiles, isAppend, true);
+      } else if (batchModelFiles) {
         this.loadMultiModelFolder(batchModelFiles, allFiles, isAppend);
       } else {
         this.processFiles(primaryFile, allFiles, true, isAppend, dupOptions || {});
@@ -71821,7 +72500,10 @@ class BIMViewerApp {
   showProgressModal(show, text = "", percent = 0) {
     const modal = document.getElementById('progress-modal');
     if (show) {
-      this._progressStartTime = performance.now();
+      const keepTimer = Boolean(this._multiFileQueueState && this._progressStartTime);
+      if (!keepTimer) {
+        this._progressStartTime = performance.now();
+      }
       if (this._progressTimer) clearInterval(this._progressTimer);
       this._progressTimer = setInterval(() => {
         const elapsedEl = document.getElementById('progress-elapsed-text');
@@ -71832,15 +72514,46 @@ class BIMViewerApp {
       modal.classList.add('active');
       this.updateProgress(text, percent);
     } else {
+      this._isLoadingModel = false;
+      this._activeFileReader = null;
+      this._activeLoadCancelHook = null;
+
+      const qState = this._multiFileQueueState;
+      if (qState && !qState.cancelled) {
+        const resolver = this._activeFileDoneResolver;
+        if (resolver) {
+          setTimeout(() => {
+            if (!this._multiFileQueueState || this._multiFileQueueState.cancelled) return;
+            const texModal = document.getElementById('texture-modal');
+            if (texModal && texModal.classList.contains('active')) {
+              modal.classList.remove('active');
+              const obs = new MutationObserver(() => {
+                if (!texModal.classList.contains('active')) {
+                  obs.disconnect();
+                  setTimeout(() => {
+                    if (!this._isLoadingModel && this._activeFileDoneResolver === resolver) {
+                      this._activeFileDoneResolver = null;
+                      resolver();
+                    }
+                  }, 120);
+                }
+              });
+              obs.observe(texModal, { attributes: true, attributeFilter: ['class'] });
+            } else {
+              this._activeFileDoneResolver = null;
+              resolver();
+            }
+          }, 0);
+        }
+        return;
+      }
+
       if (this._progressTimer) {
         clearInterval(this._progressTimer);
         this._progressTimer = null;
       }
       this._progressStartTime = null;
       modal.classList.remove('active');
-      this._isLoadingModel = false;
-      this._activeFileReader = null;
-      this._activeLoadCancelHook = null;
     }
   }
 
@@ -71850,7 +72563,15 @@ class BIMViewerApp {
     const fillEl = document.getElementById('progress-bar-fill');
     const pctEl = document.getElementById('progress-percent-text');
     const elapsedEl = document.getElementById('progress-elapsed-text');
-    if (statusEl) statusEl.textContent = text;
+    let label = String(text || '');
+    const q = this._multiFileQueueState;
+    if (q && q.index > 0 && q.total > 1) {
+      const prefix = `[${q.index}/${q.total}] ${q.fileName}`;
+      if (!label.startsWith(prefix)) {
+        label = label ? `${prefix} — ${label}` : prefix;
+      }
+    }
+    if (statusEl) statusEl.textContent = label;
     if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
     if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
     if (elapsedEl && this._progressStartTime) {
@@ -82073,6 +82794,15 @@ class BIMViewerApp {
         }
       });
     }
+
+    const btnCompassLock = document.getElementById('btn-compass-view-lock');
+    if (btnCompassLock) {
+      btnCompassLock.addEventListener('pointerdown', (e) => e.stopPropagation());
+      btnCompassLock.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.setViewLocked(this.lockedViewPreset !== 'horizontal', 'horizontal', { restoreProj: true });
+      });
+    }
     
     const btnProj = document.getElementById('btn-view-proj') || document.getElementById('btn-view-fit');
     if (btnProj) {
@@ -82568,6 +83298,57 @@ class BIMViewerApp {
       });
     }
     this.syncAOModeUI();
+
+    // Render Resolution segmented buttons (Low 0.75x / 1x / Auto HiDPI)
+    const resSeg = document.getElementById('pref-resolution-segmented');
+    if (resSeg) {
+      resSeg.querySelectorAll('[data-res-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-res-mode');
+          this.setRenderResolutionMode(mode, true);
+        });
+      });
+    }
+    this.syncResolutionModeUI();
+
+    // 3D Tiles / 3MX Detail Level segmented buttons (Low / Med / High)
+    const detailSeg = document.getElementById('pref-tiles-detail-segmented');
+    if (detailSeg) {
+      detailSeg.querySelectorAll('[data-tiles-detail]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const level = btn.getAttribute('data-tiles-detail');
+          if (this.tiles3dManager && this.tiles3dManager.setDetailLevel) {
+            this.tiles3dManager.setDetailLevel(level, true);
+          }
+          this.syncTilesDetailUI();
+        });
+      });
+    }
+    this.syncTilesDetailUI();
+
+    // Fast Orbit toggle (interaction DPR drop + dense edge LOD)
+    const fastOrbitChk = document.getElementById('fast-orbit-toggle-chk');
+    if (fastOrbitChk) {
+      fastOrbitChk.checked = Boolean(this.fastOrbitEnabled);
+      fastOrbitChk.addEventListener('change', () => {
+        this.fastOrbitEnabled = Boolean(fastOrbitChk.checked);
+        if (typeof localStorage !== 'undefined') {
+          try { localStorage.setItem('bimscope_fast_orbit', this.fastOrbitEnabled ? 'true' : 'false'); } catch (e) {}
+        }
+        if (!this.fastOrbitEnabled) {
+          this._basePixelRatio = this.getEffectiveBasePixelRatio();
+          if (this.renderer && Math.abs(this.renderer.getPixelRatio() - this._basePixelRatio) > 0.01) {
+            this.renderer.setPixelRatio(this._basePixelRatio);
+          }
+          if (this._edgeLodHidden) {
+            this.applyEdgeOrbitLod(false);
+          }
+        }
+        this.needsRender = true;
+        if (this.requestRender) this.requestRender(250);
+      });
+    }
+    this.syncFastOrbitUI();
 
     // Floating Tools Tabs Nav
     document.querySelectorAll('.tool-tab-btn').forEach(btn => {
@@ -83239,6 +84020,9 @@ class BIMViewerApp {
     if (btnSettings) btnSettings.classList.add('active');
     this.syncShadowModeUI();
     this.syncAOModeUI();
+    this.syncResolutionModeUI();
+    this.syncTilesDetailUI();
+    this.syncFastOrbitUI();
   }
 
   closeFloatingSettings() {
@@ -84086,7 +84870,7 @@ class BIMViewerApp {
         this.isRightDragging ||
         (this.touchPointers && this.touchPointers.size > 0)
       );
-      if (this.showEdges && this.getTotalMergedEdgeSegments() > 800000) {
+      if (this.fastOrbitEnabled && this.showEdges && this.getTotalMergedEdgeSegments() > 800000) {
         if (isCamInteracting) {
           this._edgeLodHideUntil = frameStart + 160;
           if (this._edgeLodHideUntil + 40 > (this._activeRenderUntil || 0)) {
