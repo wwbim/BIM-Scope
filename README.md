@@ -3,7 +3,6 @@
 > 🌐 **在线即刻体验 / Live Web App (GitHub Pages)**: [https://wwbim.github.io/BIM-Scope/](https://wwbim.github.io/BIM-Scope/)  
 > 推荐安装为 PWA 离线应用，界面更简洁，无需联网即可使用。  
 > Recommended to install as a PWA for a cleaner window and full offline use.  
-> 📦 **单文件直接访问 / Direct Single-File Access**: [https://wwbim.github.io/BIM-Scope/WWBIMScope.html](https://wwbim.github.io/BIM-Scope/WWBIMScope.html)
 
 > **纯前端、离线单文件 Web BIM 与三维工程查看器**  
 > **A Client-Side, Offline Standalone Web BIM & 3D Engineering Viewer**  
@@ -21,8 +20,8 @@
   **Point Clouds & Reality Meshes**: Supports Potree octree point clouds (1M / 2M / 5M / 10M budget tiers), OGC 3D Tiles (`tileset.json` / `.b3dm` / embedded Draco), and Bentley ContextCapture 3MX (offline OpenCTM dynamic LOD streaming).
 - **KML / KMZ、GeoJSON、LandXML、Shapefile 与 CAD DXF**：支持离线解析 KML / KMZ（多级 Folder 树）、GeoJSON、LandXML（TIN 地形曲面、含缓和曲线与竖曲线的路线、三维管网与测量点）、Shapefile（`.zip` 与散文件 `.shp`+`.dbf`+`.prj`）— 均限定新加坡 SVY21 范围（含外扩 1 km 缓冲）并支持 SHD 高程修正与 `ΔRL` 微调；以及无地理范围限制的 ASCII DXF（图层、块嵌套、自适应平滑圆弧、文字图集标注、`Z-Up`/`Y-Up` 与单位缩放）；含矢量线条的文件均提供 GPU 等比 `Lineweight` 线宽倍率滑块（`1× \~ 8×`）。  
   **KML / KMZ, GeoJSON, LandXML, Shapefile & CAD DXF**: Offline parsing for KML / KMZ (nested Folder tree), GeoJSON, LandXML (TIN surfaces, alignments with spirals & vertical profiles, 3D pipe networks & CgPoints), and Shapefile (`.zip` and loose `.shp`+`.dbf`+`.prj`) — all validated to Singapore SVY21 bounds (+1 km buffer) with SHD Correction and `ΔRL` offset; plus unrestricted ASCII DXF (layers, nested blocks, adaptive smooth arcs, text atlas labels, `Z-Up`/`Y-Up`, and unit scaling); vector files with lines include a GPU proportional `Lineweight` slider (`1× \~ 8×`).
-- **在线地图与 3D Tiles（WWBIM Scope 专属）**：支持在无模型时直接打开新加坡 **2D 地图**（默认免费免 Key 的 **OneMap**，可按需叠加 **Google 2D 地图** 卫星/混合/路网），以及基于 SVY21 锚点叠加 **Google Earth 3D Tiles**（支持云端代理口令或自带密钥 BYOK）与 **Cesium ion**，提供 `500 m \~ 3 km` / `全岛` AOI、SHD 高程修正与本地 `localStorage` 会话复用。  
-  **Online Maps & 3D Tiles (WWBIM Scope Exclusive)**: Opens Singapore **2D Maps** directly without a model (**OneMap** free & keyless by default, optionally stacked with **Google 2D Maps** Satellite/Hybrid/Roadmap), and overlays **Google Earth 3D Tiles** (Cloud Proxy passcode or Bring Your Own Key (BYOK)) and **Cesium ion** onto active SVY21 anchors with `500 m \~ 3 km` / `All SG` AOI, SHD Correction, and local `localStorage` session reuse.
+- **在线地图与 3D Tiles**：支持在无模型时直接打开新加坡 **2D 地图**（默认**OneMap**，可按需叠加 **Google 2D 地图** 卫星/混合/路网），以及基于 SVY21 锚点叠加 **Google Earth 3D Tiles**（支持云端代理口令或自带密钥 BYOK）与 **Cesium ion**，提供 `500 m \~ 3 km` / `全岛` AOI、SHD 高程修正与本地 `localStorage` 会话复用。  
+  **Online Maps & 3D Tiles**: Opens Singapore **2D Maps** directly without a model (**OneMap** by default, optionally stacked with **Google 2D Maps** Satellite/Hybrid/Roadmap), and overlays **Google Earth 3D Tiles** (Cloud Proxy passcode or Bring Your Own Key (BYOK)) and **Cesium ion** onto active SVY21 anchors with `500 m \~ 3 km` / `All SG` AOI, SHD Correction, and local `localStorage` session reuse.
 - **灵活加载与坐标对齐**：支持上下双区拖拽（新场景 / 追加合模）、本地文件夹直选与子目录贴图自动匹配；支持加载后实时调整 `Y-Up` / `Z-Up` 轴向与单位缩放、SVY21（`EPSG:3414`）坐标对齐及 SHD 高程修正。  
   **Flexible Loading & Coordinate Alignment**: Supports split drag-and-drop (New Scene / Append), local folder picking with automatic subfolder texture matching, post-load `Y-Up` / `Z-Up` axis & scale tuning, SVY21 (`EPSG:3414`) alignment, and SHD Correction.
 - **大模型解析与渲染性能**：针对超大型 IFC 与多模型合模场景深度优化，集成线性 STEP 索引、按需属性集加载、4 阶段真实进度条、Web Worker 后台轮廓线提取与旋转 LOD、迭代式 CSG 洞口批处理、SVY21 相对中心（RTC）高精度批渲染，以及基于高斯散度的闭合实体单面剔除。在独显工作站/桌面级显卡环境下，实测同时加载多个 IFC 模型（总计约 600 MB、2,000 万三角面、2,300 万顶点）并叠加 Google 3D Tiles 与 3MX 倾斜摄影仍可保持约 30 FPS 流畅交互（实际帧率取决于设备 GPU 与浏览器硬件加速，核显办公笔记本将相应降低）。  
