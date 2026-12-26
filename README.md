@@ -9,6 +9,7 @@
 > Built with Three.js • No Backend Required • Single-File Distribution
 
 ![WWBIM Scope Main Interface](assets/screenshots/en/main.png)
+*WWBIM Scope Main Interface (Demo Model)*
 
 ---
 
@@ -23,10 +24,13 @@
 - **Large-Model Parsing & Rendering Performance**: Engineered for massive IFC, FBX, and federated multi-model scenes with linear STEP indexing, lazy property sets, 4-stage wall-clock progress, Web Worker background architectural edge extraction with orbit LOD, iterative CSG opening batching, SVY21 Relative-To-Center (RTC) high-precision batch rendering, Gauss-verified closed-solid backface culling, cross-file/intra-file lossless geometry VRAM deduplication (`SharedGeometryCache`), and global texture anti-moiré (up to `16×` hardware anisotropic filtering, trilinear mipmaps, and UV-frequency shader bias). Reference benchmark on a discrete-GPU desktop/workstation: simultaneously loading multiple IFC models (\~600 MB total, \~20M triangles, \~23M vertices) alongside Google 3D Tiles and 3MX photogrammetry runs smoothly at \~30 FPS (actual frame rate depends on GPU hardware and browser acceleration; integrated-graphics office laptops will see lower frame rates).
 
 ![Multi-Model, Point Cloud & 3D Tiles Overlay](assets/screenshots/en/perf-multi-model-overlay.png)
+*Multi-Model, Point Cloud & 3D Tiles Overlay*
 
 ![Multi-IFC Benchmark Frame Rate (\~600 MB total, \~20M triangles, \~23M vertices)](assets/screenshots/en/perf-600mb-ifc-fps.png)
+*Multi-IFC Benchmark Frame Rate (\~600 MB total, \~20M triangles, \~23M vertices)*
 
 ![Large Multi-FBX Loading Frame Rate (2.09 GB total, 56M triangles, 46M vertices, incl. 8400×6900 160 MB texture)](assets/screenshots/en/perf-large-fbx-fps.png)
+*Large Multi-FBX Loading Frame Rate (2.09 GB total, 56M triangles, 46M vertices, incl. 8400×6900 160 MB texture)*
 
 ### 2. Viewport, Navigation & Responsive UI
 - **Camera Navigation, Compass & Island-Scale Range**: Surface-pivot orbiting, look-around, close-range wheel pass-through, double-click focus/pass-through, unclipped 3D compass with outer billboard `N/S/E/W` labels (center fits global plan; inner pointers rotate local plan keeping scope; outer ring/labels snap `±15°` to cardinal elevations with horizontal lock), Ortho/Persp toggle, 50-step view undo/redo, **Plan View Lock** (tilt-locked Ortho planar yaw rotation), 5-step `1 \~ 100 km` visible distance slider with adaptive `near` clip, and a viewport grid that fades out beyond `1 km`.
@@ -39,16 +43,19 @@
 - **Dual Shortcut Schemes**: Offers both standard single-key and Revit-style two-letter presets, with an on-screen key capsule and `?` cheatsheet overlay.
 
 ![Dual Shortcut Schemes](assets/screenshots/en/shortcuts.png)
+*Dual Shortcut Schemes (Standard Single-Key & Autodesk Revit 2-Letter)*
 
 ### 4. Sectioning & 3D Measurement
 - **Section Plane & 6-Axis Section Box**: Supports 5° rotation snapping, cut-away wireframe mode, and real-time stencil section capping, plus right-click placement around selected elements.
 
 ![Section Plane & Capping](assets/screenshots/en/section.png)
+*Section Plane & Real-Time Stencil Capping*
 
 - **Five 3D Measurement Modes**: Single-point coordinates, two-point distance (with $\Delta X / \Delta Y / \Delta Z$ and slope), three-point spatial & projected angles, arc/sphere radius, and multi-point polyline & closed area (with self-intersection checks).
 - **Context-Aware Snapping**: Activates automatically during measurement tools (Endpoint, Midpoint, Center, and Nearest on Edge) and stays in standby during normal navigation.
 
 ![3D Measurement & Snapping](assets/screenshots/en/measure.png)
+*3D Distance Measurement with ΔX / ΔY / ΔZ, Slope & Live Snapping*
 
 ### 5. Model Comparison, Solar & Animation
 - **Homogeneous Model Comparison**: Accessible via `Open ▾ → Model Compare`. Compares revisions by `GlobalId` and geometry to highlight unchanged, added, deleted, and modified elements, with a translucent pre-revision overlay for shifted/reshaped parts.
@@ -63,7 +70,7 @@
 ## Quick Start
 
 ### Direct Usage
-Double-click `WWBIMScope.html` or `index.html` in any modern browser (Chrome, Edge, Firefox, Safari) to run offline.
+Open the **Live Web App** directly in your browser: [https://wwbim.github.io/BIM-Scope/](https://wwbim.github.io/BIM-Scope/) (recommended to install as a PWA for offline desktop use), or double-click `WWBIMScope.html` / `index.html` locally in any modern browser (Chrome, Edge, Firefox, Safari) to run offline.
 
 ---
 
