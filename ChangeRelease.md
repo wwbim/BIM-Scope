@@ -13,6 +13,31 @@ This document records all formal version iterations and major changes of BIMScop
 
 ## [v2.261226] - 2026-12-26
 
+### 离线 Meshopt/KTX2 解码、FBX/DAE/OBJ 极速索引与跨文件显存去重、Esri Wayback 历史卫星图、穿透 X-Ray 高亮、无裁切 3D 指南针与全局抗摩尔纹 / Offline Meshopt/KTX2 Decoders, Fast FBX/DAE/OBJ Indexing & VRAM Dedup, Esri Wayback, X-Ray Cycle Pick, Unclipped 3D Compass & Anti-Moiré
+- **离线解码器、多格式加速与跨文件显存去重 / Offline Decoders, Multi-Format Performance & Cross-File VRAM Dedup**
+  1. **内置离线 Meshopt 与 KTX2/Basis 解码器**: 集成 `meshopt_decoder.js` 与 `KTX2Loader.js` + `basis_transcoder` 离线 WASM 解码器，完整支持无外网环境下的 GLB/3D Tiles 高压网格与纹理加载。
+  2. **FBX / DAE / OBJ 流式索引与材质保真**: 全面迁移至 TypedArray 流式解析与无损 O(1) 顶点桶索引（实测 300 MB \~ 1 GB FBX 顶点数减少 `71%`）；保留 3ds Max `PHYSICAL_MTL` PBR 与作者原始材质/正面剔除属性；修复 Three.js r128 多材质 `raycast` `morphTargets` 崩溃，新增超限 ASCII/Binary FBX 64 字节预检防护与 OBJ 缺失贴图提示。
+  3. **跨文件 / 文件内无损几何显存去重（`SharedGeometryCache`）**: 基于双 32 位哈希 + 字节级精确校验复用完全一致的几何缓冲，配合引用计数安全释放、借用 VBO 隔离与法线切换 Copy-on-Write，并在 Model Info 展示 `VRAM Dedup / 显存去重` 统计。
+  1. **Bundled Offline Meshopt & KTX2/Basis Decoders**: Integrated offline WASM `meshopt_decoder.js`, `KTX2Loader.js`, and `basis_transcoder` for zero-network GLB / 3D Tiles compressed mesh and texture decoding.
+  2. **FBX / DAE / OBJ Streaming Indexing & Material Fidelity**: Upgraded loaders to TypedArray streaming and lossless O(1) vertex-bucket indexing (`-71%` vertices on 300 MB \~ 1 GB FBX benchmarks), preserved 3ds Max `PHYSICAL_MTL` PBR and authored front-side/shading traits, fixed the r128 multi-material `raycast` `morphTargets` crash, added 64-byte pre-flight guards for oversized ASCII/Binary FBX files, and added missing OBJ texture prompts.
+  3. **Cross-File & Intra-File Lossless Geometry VRAM Deduplication (`SharedGeometryCache`)**: Deduplicates identical GPU buffers via dual-32-bit hashing plus byte-exact verification with reference-counted disposal, borrowed-VBO protection, Copy-on-Write on normal toggling, and a `VRAM Dedup` row in Model Info.
+
+- **Esri World Imagery Wayback 历史卫星图与在线地图弹窗优化（WWBIM Scope 版本 A 专属）/ Esri World Imagery Wayback & Online Maps Modal Polish (WWBIM Scope Edition A)**
+  1. **接入 Esri World Imagery Wayback**: 新增第 3 层历史卫星图底图（24 小时缓存目录，共 200 期）、新加坡本地变更链路筛选、无缝零闪烁切换、可折叠时间轴 HUD 与合规版权声明，并移除冗余「免费 · 免 Key」标签。
+  2. **在线地图弹窗精修与自动隐藏网格**: 透明度滑块缩短至 `120 px` 并在右侧补充「加载后仍可调节」说明；勾选 `Google 2D Maps` 时将代理/BYOK 与访问口令区域直接嵌入该卡片内；加载任何在线 2D/3D 地图时自动关闭 `Viewport Grid` 并同步设置开关状态。
+  1. **Esri World Imagery Wayback Integration**: Added keyless historical satellite imagery as the 3rd 2D basemap layer (24h cached 200-release catalog), Singapore local-change chain filtering, seamless release swapping, collapsible timeline HUD, and Esri attribution, removing the redundant free/keyless badge.
+  2. **Online Maps Modal Polish & Auto-Hide Grid**: Compacted opacity sliders (`120 px`) with inline post-load adjustment hints, mounted Google proxy/BYOK authentication directly inside the Google 2D card when checked, and automatically disabled `Viewport Grid` (syncing its toggle) when loading any online 2D/3D map.
+
+- **顶栏精简、穿透 X-Ray 高亮、无裁切 3D 指南针与全局抗摩尔纹 / Topbar Polish, X-Ray Cycle Pick, Unclipped 3D Compass & Global Anti-Moiré**
+  1. **顶栏与按钮精修**: `Model Compare` 合并入 `Open ▾` 下拉菜单并更新英文文案；移除独立 `Demo Model` 按钮；`Settings` 增加双语文字标签、恢复空心线框齿轮图标并接入 Stage 2 图标压缩与 Stage 3 溢出菜单；修复 `⋮` 按钮在桌面端误显问题。
+  2. **穿透循环选择双层 X-Ray 高亮**: 开启 `Selection Cycle` 时启用互斥双 Pass 高亮——可见部分维持正常高亮（`LessEqualDepth`），被遮挡部分采用 `GreaterDepth`、`FrontSide` 与暗淡低透明度透视显示，实时响应高亮色/透明度调节与开关切换。
+  3. **无裁切 3D 指南针与平滑四元数过渡**: 画布扩至 `136×136` 无裁切并居中保留 `96×96` 玻璃圆球，外缘 `N/S/E/W` 改为球外 Billboard 精灵消除遮挡裁切；统一 Gizmo 黄悬停高亮；中心点击转全局俯视，四方内指针点击转保持当前视野的局部俯视（所点方向朝上），外环/字母支持 `±15°` 四正容错吸附水平立面并采用四元数球面插值平滑绕点旋转。
+  4. **全局密集贴图自动抗摩尔纹**: 对模型与地图纹理开启硬件各向异性过滤（最高 `16×`）、强制三线性 Mipmap 并钳制过高 `bumpScale`，同时通过共享 `onBeforeCompile`（`bimscope_antimoire_v1`）基于 `dFdx/dFdy` 在高频采样区间平滑提升 Mip LOD 偏置并衰减凹凸/法线扰动。
+  1. **Topbar & Button Refinements**: Merged `Model Compare` into the `Open ▾` dropdown (updating EN label), removed the standalone `Demo Model` button, gave `Settings` a fixed-width text label with a hollow wireframe gear icon participating in Stage 2–5 compaction, and fixed `#btn-mobile-more` visibility on desktop.
+  2. **Dual-Pass X-Ray Highlight in Selection Cycle Mode**: When `Selection Cycle` is enabled, selection overlays render mutually exclusive visible (`LessEqualDepth`) and occluded (`GreaterDepth`, `FrontSide`, negative `polygonOffset`, dimmed/translucent) passes across meshes, lines, and points, updating live on style or toggle changes.
+  3. **Unclipped 3D Compass & Quaternion Slerp Tween**: Expanded compass canvas to `136×136` unclipped with a centered `96×96` glass sphere and outer billboard `N/S/E/W` sprites; added Gizmo-yellow hover highlights; center clicks fit global plan, inner pointers rotate local plan (clicked direction up, preserving scope), outer ring/labels snap `±15°` to cardinal elevations with scope preserved, and transitions use quaternion slerp orbiting smoothly around `controls.target`.
+  4. **Global Texture Anti-Moiré**: Enabled up to `16×` hardware anisotropic filtering, trilinear mipmaps, and clamped `bumpScale`, plus a shared `onBeforeCompile` shader hook (`bimscope_antimoire_v1`) using `dFdx/dFdy` to smoothly apply Mip LOD bias and fade bump/normal perturbations at high UV frequencies.
+
 ### 多文件顺序拖入、Settings 性能设置与排版对齐、柔和线性 AO、顶栏 5 级压缩与 3D 指南针外环水平锁定 / Multi-File Sequential Loading, FPS Settings & Alignment, Soft Linear AO, 5-Stage Topbar Compaction & Compass Ring Horizontal Lock
 - **多文件加载与大文件门槛升级 / Multi-File Loading & Raised Size Thresholds**
   1. **大文件提示门槛上调**: 单文件常规提示由 `50 MB` 提升至 `100 MB`、超大警告由 `150 MB` 提升至 `300 MB`，多文件一次拖入/多选按总大小 `> 500 MB` 统一提示一次。
