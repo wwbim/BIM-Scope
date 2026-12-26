@@ -3,7 +3,7 @@
  * Provides offline caching & instant launch capabilities for PWA.
  * Fully decoupled: works silently on HTTPS/localhost, completely ignored on file://
  */
-const CACHE_NAME = 'wwbimscope-cache-v2';
+const CACHE_NAME = 'wwbimscope-cache-v3';
 
 const ASSETS_TO_CACHE = [
   './',

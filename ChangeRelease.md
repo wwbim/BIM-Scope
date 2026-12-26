@@ -4,10 +4,37 @@
 This document records all formal version iterations and major changes of BIMScope since project initiation.
 
 > **版本号命名规则 / Versioning Convention**:  
-> - 主版本号自点云海量数据支持起正式升级为 `v2`（此前为 `v1`，日常对外显示简写为 `v2` / `v1`）；  
-> - 对外发布版本号格式为 `<v1|v2>.<YYMMDD>`，小数点后 6 位数字对应发布的年月日。  
-> - Major version formally upgraded to `v2` starting from massive point cloud support (previously `v1`, displayed as `v2` / `v1` in everyday usage);  
-> - Public release version follows `<v1|v2>.<YYMMDD>`, where the 6-digit date stamp represents Year, Month, Day.
+> - 主版本号自 Fluent 2 与亚克力毛玻璃界面重构及按需渲染架构升级起正式升格为 `v3`（此前为 `v2` / `v1`）；  
+> - 对外发布版本号格式为 `v<Major>.<YYMMDD>`，小数点后 6 位数字对应发布的年月日（如 `v3.261227`）。  
+> - Major version formally upgraded to `v3` starting from the Fluent 2 & Acrylic glass UI overhaul and on-demand rendering architecture (previously `v2` / `v1`);  
+> - Public release version follows `v<Major>.<YYMMDD>`, where the 6-digit date stamp represents Year, Month, Day (e.g. `v3.261227`).
+
+---
+
+## [v3.261227] - 2026-12-27
+
+### Fluent 2 界面与亚克力毛玻璃重构、开源字体内嵌、构件树类型图标与共享搜索、动态文件名徽标及按需渲染休眠 / Fluent 2 & Acrylic Glass Overhaul, Embedded Open-Source Fonts, Geometry-Type Tree Icons & Shared Search, Dynamic Filename Badge & On-Demand Render Sleep
+- **Fluent 2 设计体系、双品牌四套配色与单层亚克力磨砂架构 / Fluent 2 Design System, Dual-Brand 4-Theme Matrix & Single-Pass Acrylic Architecture**
+  1. **CSS 分层模块化与中性色板升级**: 将原 9,494 行单文件 `styles.css` 无损拆分为 `01_tokens` \~ `06_responsive` 六个语义模块；暗色基底全面切换为 Fluent 2 纯中性炭灰与暖白阶梯，彻底清除残留硬编码青蓝/暗色泄漏；WWBIM 版沿用天蓝强调色，SWBIM 版升级为「企业钴蓝主高亮 + 克制 Samwoh 红品牌点缀」。
+  2. **单层亚克力磨砂与文字锐利解耦**: 浮动工具箱、设置窗、下拉/右键菜单与全部模态弹窗统一采用外框 `::before` 单次 `blur(28px) saturate(185%)` 磨砂（`isolation: isolate` 保证前景文字锐利）；内部标题栏与卡片使用深色压底半透叠色（零嵌套模糊）；修复全局弹窗卡片缺失 `position: relative` 导致的磨砂层逃逸与全屏遮罩 Backdrop Root 遮蔽问题，采用清晰微压暗背景 + 提亮磨砂弹窗卡片。
+  3. **开源字体离线内嵌与动态 Accent 选中高亮**: 在 `libs/fonts/` 内嵌官方 SIL OFL 1.1 **`Inter`** 与 **`JetBrains Mono`** Latin 可变 WOFF2 子集（合计 `77.9 KB`，精确 `unicode-range` 直落系统原生中文字体）；默认 3D 选中高亮色改为自动跟随当前主题与品牌 `--accent`（自动迁移旧 `#00e5ff` 缓存），并在设置页提供一键恢复跟随按钮。
+  1. **Modular CSS Architecture & Neutral Surface Ramp**: Losslessly split the monolithic 9,494-line `styles.css` into 6 layered modules (`01_tokens` \~ `06_responsive`); switched dark/light foundations to Fluent 2 neutral charcoal and warm-white ramps while purging hardcoded cyan/navy leaks; paired WWBIM with Sky Blue and SWBIM with Corporate Cobalt Blue plus restrained Samwoh Red brand flags.
+  2. **Single-Pass Acrylic Glass & Sharp-Text Isolation**: Unified floating panels, menus, and modals on a single decoupled outer `::before` `blur(28px) saturate(185%)` layer (`isolation: isolate` keeping foreground text sharp) with translucent inner headers/cards (zero nested blur); fixed modal card `position: relative` escaping and ancestor Backdrop Root traps across all global dialogs using unblurred dimmed scrims and lifted frosted cards.
+  3. **Embedded Open-Source Fonts & Accent-Synced Selection Highlight**: Bundled SIL OFL 1.1 **`Inter`** and **`JetBrains Mono`** Latin variable WOFF2 subsets (`77.9 KB` total with Latin `unicode-range`, falling back natively to OS CJK fonts); made default 3D selection highlight dynamically follow active theme/variant `--accent` (migrating legacy `#00e5ff` caches) with a one-click reset-to-accent button in Settings.
+
+- **Stitch 级控件精修、构件树类型图标、动态标题栏与 28px 工程状态栏 / Stitch Component Parity, Geometry-Type Tree Icons, Dynamic Filename Badge & 28px Engineering Status Bar**
+  1. **平铺下划线 Tab、共享搜索与精简操作栏**: 左树、右检查器与浮动工具箱统一为无边框 2px 下划线 Tab（`--brand-flag` 激活指示线）；左面板搜索框上提至 3 个分页共用并新增清空按钮；左树操作栏精简为单行图标+短文案（`Expand / Collapse / Show / Hide` + 仅图标重置透明度），右检查器顶部 3 按钮精简为单行 **`Copy` / `Fit View` / `Export`**（中文 `复制` / `适应视图` / `导出`）。
+  2. **扁平构件树、彩色几何类型图标与全量去 Emoji**: 移除厚重树卡片边框，计数精简为纯数字胶囊；叶子构件改用按类别/材质色着色的 `13px` 细线 SVG 几何类型图标（点 / 2D·3D 线 / 面·地形 / 3D 实体），顶层文件节点区分 3D 模型、DXF 图纸、KML、GIS/LandXML、点云、3D Tiles/3MX 与 2D 在线底图；全界面 UI Emoji 统一替换为 `1.6px` 细线矢量 SVG。
+  3. **顶栏文件名动态展开、扩展名徽标与 28px 底部状态栏**: 顶栏标题区按可用空间动态扩展（`--title-box-max-w`），右侧尚有余量时完整显示长文件名并将扩展名渲染为圆角等宽胶囊徽标；底部栏精简至 `28px`，移除重复的 `ELEMENTS` 分类芯片并改为左侧轻量上下文状态区（保留 `categoryStates` 供左树 `Elements` 分页使用）。
+  1. **Borderless Underline Tabs, Persistent Search & Compact Toolbars**: Unified left tree, right inspector, and floating tools on flat 2px bottom-underline tabs (`--brand-flag` active line); hoisted `#tree-search-input` above all 3 left-sidebar tabs with a clear button; compacted left tree actions into a non-clipped single row (`Expand / Collapse / Show / Hide` + icon-only opacity reset) and right inspector actions into single-line **`Copy` / `Fit View` / `Export`**.
+  2. **Flat Hierarchy Tree, Colored Geometry-Type Icons & SVG Unification**: Removed heavy boxed tree borders and shortened count pills to pure numbers; replaced leaf dots with colored `13px` thin-stroke SVG geometry-type icons (Point / 2D·3D Line / Surface·Terrain / 3D Solid) and distinct file-root icons across 3D models, DXF, KML, GIS/LandXML, point clouds, 3D Tiles/3MX, and 2D basemaps; replaced UI emojis with unified `1.6px` stroke SVGs.
+  3. **Dynamic Topbar Filename Expansion, Extension Badge & 28px Status Bar**: Expanded `.project-title-box` dynamically via `--title-box-max-w` so long filenames display in full when space permits, rendering file extensions as rounded monospace pill badges; slimmed `#bottom-bar` to `28px` with a lightweight left context readout, removing redundant bottom `ELEMENTS` chips while keeping `categoryStates` intact for the `Elements` tab.
+
+- **按需渲染休眠省电、ResizeObserver 与管线升格 v3 / On-Demand Render Sleep, ResizeObserver & v3 Release Pipeline**
+  1. **真正按需渲染休眠与 `ResizeObserver`**: 将 `needsRender` 升级为带自动唤醒的 getter/setter，配合 `scheduleRenderFrame()` 在无交互、无动画、无流式加载时彻底暂停空转 rAF 并于 `500 ms` 后将 `CPU` 读数归零；新增 `ResizeObserver` 缓存视口尺寸，消除每帧 `clientWidth / clientHeight` 同步布局回流读取。
+  2. **小缺陷清理与 `v3` 版本管线升级**: 移除日照 `#solar-date-input` 硬编码的旧日期 `2026-09-29`（对齐当天默认日期）；清理失效的 `#btn-tool-compare` 监听并修正帮助引导目标；将 `calc_time.py` / `sync_variant_b.py` 的 `(?:v1|v2)` 正则通用化为 `v\d+`，PWA Service Worker 缓存升级为 `v3`。
+  1. **True On-Demand rAF Sleep & `ResizeObserver`**: Converted `needsRender` into an auto-scheduling getter/setter paired with `scheduleRenderFrame()` so idle scenes stop rAF polling completely and settle `CPU` readout to `0%` after `500 ms`; replaced per-frame `clientWidth / clientHeight` reads with `ResizeObserver`-cached dimensions.
+  2. **Bug Fixes & `v3` Pipeline Generalization**: Removed hardcoded solar date `2026-09-29` from `#solar-date-input` to match today's default date; removed the dead `#btn-tool-compare` listener and fixed the matching guided-tour target; generalized `calc_time.py` / `sync_variant_b.py` regexes from `(?:v1|v2)` to `v\d+`, and bumped PWA Service Worker caches to `v3`.
 
 ---
 
