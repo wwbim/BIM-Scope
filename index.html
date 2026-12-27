@@ -230,6 +230,17 @@
   --panel-glow-c3: rgba(56, 189, 248, 0.012);
   --panel-glow-c4: rgba(56, 189, 248, 0);
 
+  /* Dual-Layer Fluent Reveal Tokens (Neutral Surface Sheen + 1px Border Reveal) */
+  --reveal-surface-rgb: 255, 255, 255;
+  --reveal-border-color: rgba(255, 255, 255, 0.34);
+  --reveal-border-mid: rgba(255, 255, 255, 0.12);
+
+  /* Fluent 2 Range Slider Tokens */
+  --slider-track: rgba(255, 255, 255, 0.22);
+  --slider-track-hover: rgba(255, 255, 255, 0.30);
+  --slider-thumb-ring: #ffffff;
+  --slider-thumb-shadow: 0 0 0 1px rgba(0, 0, 0, 0.32), 0 1px 4px rgba(0, 0, 0, 0.48);
+
   /* Neutral 3D Viewport Backdrop */
   --viewport-bg: radial-gradient(circle at 50% 48%, #1e2024 0%, #121316 100%);
   --viewport-grid: #27292e;
@@ -343,6 +354,17 @@
   --panel-glow-c3: rgba(2, 132, 199, 0.006);
   --panel-glow-c4: rgba(2, 132, 199, 0);
 
+  /* Dual-Layer Fluent Reveal Tokens (Neutral Surface Sheen + Brand-Tinted 1px Border Reveal) */
+  --reveal-surface-rgb: 15, 23, 42;
+  --reveal-border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  --reveal-border-mid: color-mix(in srgb, var(--accent) 18%, transparent);
+
+  /* Fluent 2 Range Slider Tokens */
+  --slider-track: rgba(0, 0, 0, 0.20);
+  --slider-track-hover: rgba(0, 0, 0, 0.28);
+  --slider-thumb-ring: #ffffff;
+  --slider-thumb-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.22);
+
   /* Neutral 3D Viewport Backdrop */
   --viewport-bg: radial-gradient(circle at 50% 48%, #ffffff 0%, #e8eaee 100%);
   --viewport-grid: #d4d7dc;
@@ -401,7 +423,7 @@ html, body {
 }
 
 
-/* PANEL AMBIENT CURSOR SPOTLIGHT GLOW (Fluent Reveal — tokens in 01_tokens.css) */
+/* DUAL-LAYER FLUENT REVEAL (Neutral Surface Sheen + Precision 1px Border Reveal) */
 .panel-glow-boundary {
   position: absolute;
   top: 0;
@@ -423,25 +445,94 @@ html, body {
   height: 220px;
   margin-top: -110px;
   margin-left: -110px;
-  border-radius: 50%;
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(
-    circle at center,
-    var(--panel-glow-c0) 0%,
-    var(--panel-glow-c1) 25%,
-    var(--panel-glow-c2) 50%,
-    var(--panel-glow-c3) 75%,
-    var(--panel-glow-c4) 100%
+    circle closest-side at center,
+    rgba(var(--reveal-surface-rgb), 0.072) 0%,
+    rgba(var(--reveal-surface-rgb), 0.066) 14%,
+    rgba(var(--reveal-surface-rgb), 0.052) 28%,
+    rgba(var(--reveal-surface-rgb), 0.032) 44%,
+    rgba(var(--reveal-surface-rgb), 0.016) 60%,
+    rgba(var(--reveal-surface-rgb), 0.006) 76%,
+    rgba(var(--reveal-surface-rgb), 0.002) 88%,
+    rgba(var(--reveal-surface-rgb), 0) 96%
   );
-  filter: blur(12px);
   will-change: transform, opacity;
   transform: translate3d(-9999px, -9999px, 0);
-  transition: opacity 0.3s ease;
+  transition: opacity 0.22s ease;
   contain: strict;
 }
 
-.panel-glow-boundary.active .panel-glow-spotlight {
+[data-theme="light"] .panel-glow-spotlight {
+  background: radial-gradient(
+    circle closest-side at center,
+    rgba(var(--reveal-surface-rgb), 0.048) 0%,
+    rgba(var(--reveal-surface-rgb), 0.044) 14%,
+    rgba(var(--reveal-surface-rgb), 0.034) 28%,
+    rgba(var(--reveal-surface-rgb), 0.021) 44%,
+    rgba(var(--reveal-surface-rgb), 0.010) 60%,
+    rgba(var(--reveal-surface-rgb), 0.004) 76%,
+    rgba(var(--reveal-surface-rgb), 0.001) 88%,
+    rgba(var(--reveal-surface-rgb), 0) 96%
+  );
+}
+
+.panel-reveal-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    200px circle at var(--reveal-x, -999px) var(--reveal-y, -999px),
+    var(--reveal-border-color) 0%,
+    var(--reveal-border-mid) 45%,
+    transparent 75%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 0.22s ease;
+}
+
+.panel-glow-boundary.active .panel-glow-spotlight,
+.panel-glow-boundary.active .panel-reveal-border {
+  opacity: 1;
+}
+
+/* Inner Card & Button 1px Border Reveal inside Reveal-Enabled Panels & Dialogs */
+[data-reveal-panel]
+  :is(.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .measure-mode-btn, .measure-result-card, .tree-action-btn, .small-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone) {
+  position: relative;
+}
+
+[data-reveal-panel]
+  :is(.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .measure-mode-btn, .measure-result-card, .tree-action-btn, .small-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(
+    150px circle at var(--rx, -999px) var(--ry, -999px),
+    var(--reveal-border-color) 0%,
+    var(--reveal-border-mid) 48%,
+    transparent 78%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 0.18s ease;
+}
+
+[data-reveal-panel] .reveal-near::after {
   opacity: 1;
 }
 
@@ -486,7 +577,9 @@ html, body {
 
 /* Reduce Motion & Fast-Orbit Safeguards for Reveal Spotlight */
 @media (prefers-reduced-motion: reduce) {
-  .panel-glow-spotlight {
+  .panel-glow-spotlight,
+  .panel-reveal-border,
+  .reveal-near::after {
     display: none !important;
   }
   *, *::before, *::after {
@@ -494,7 +587,9 @@ html, body {
     transition-duration: 0.01ms !important;
   }
 }
-body.fast-orbiting .panel-glow-spotlight {
+body.fast-orbiting .panel-glow-spotlight,
+body.fast-orbiting .panel-reveal-border,
+body.fast-orbiting .reveal-near::after {
   opacity: 0 !important;
 }
 
@@ -554,7 +649,6 @@ body.fast-orbiting .panel-glow-spotlight {
   display: block;
   flex-shrink: 0;
   color: var(--accent);
-  filter: drop-shadow(0 0 6px var(--brand-stroke));
 }
 
 .brand-name {
@@ -868,9 +962,10 @@ body.nav-views-floating .floating-settings-panel {
 }
 
 #btn-view-proj.active {
-  background: var(--brand-primary);
-  color: var(--text-on-accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  background: var(--brand-tint-subtle);
+  border-color: var(--brand-stroke);
+  color: var(--accent);
+  box-shadow: none;
 }
 
 
@@ -973,12 +1068,52 @@ body.nav-views-floating .floating-settings-panel {
   z-index: 50;
   user-select: none;
   background: transparent;
-  transition: background 0.15s ease;
 }
-.sidebar-resizer:hover,
-.sidebar-resizer.dragging {
+.sidebar-resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--accent) 72%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease 0.08s, background-color 0.15s ease;
+}
+.sidebar-resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 28px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%) scaleY(0.75);
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease 0.08s, height 0.15s ease, transform 0.16s ease 0.08s, background-color 0.15s ease;
+}
+.sidebar-resizer:hover::before {
+  opacity: 1;
+}
+.sidebar-resizer:hover::after {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleY(1);
+}
+.sidebar-resizer.dragging::before {
+  opacity: 1;
+  background: var(--accent);
+  transition-delay: 0s;
+}
+.sidebar-resizer.dragging::after {
+  opacity: 1;
+  height: 40px;
+  background: var(--accent);
+  transform: translate(-50%, -50%) scaleY(1);
+  transition-delay: 0s;
 }
 
 .inspector-header {
@@ -1269,6 +1404,81 @@ body.nav-views-floating .floating-settings-panel {
   transition: color 0.2s ease;
 }
 
+/* Fixed-width monospace slots so live number changes never shift left neighbors */
+#coord-x,
+#coord-y,
+#coord-rl,
+#stat-triangles-val,
+#stat-vertices-val,
+#stat-ram-val,
+#stat-cpu-val,
+#stat-draw-val,
+#stat-fps-val {
+  display: inline-block;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Right-align fixed-decimal coordinates so the decimal point stays pinned horizontally */
+#coord-x,
+#coord-y,
+#coord-rl {
+  text-align: right;
+}
+
+#coord-x,
+#coord-y { min-width: 8ch; }
+#coord-rl { min-width: 7ch; }
+#stat-triangles-val,
+#stat-vertices-val { min-width: 10ch; }
+#stat-ram-val { min-width: 7ch; }
+#stat-cpu-val { min-width: 4ch; }
+#stat-draw-val { min-width: 5ch; }
+#stat-fps-val { min-width: 3ch; }
+
+.bottom-coord-copy-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-left: -4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.bottom-coord-copy-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.bottom-coord-copy-btn:active {
+  background: var(--surface-pressed);
+}
+
+.bottom-coord-copy-btn .coord-check-ico {
+  display: none;
+}
+
+.bottom-coord-copy-btn.copied {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+}
+
+.bottom-coord-copy-btn.copied .coord-copy-ico {
+  display: none;
+}
+
+.bottom-coord-copy-btn.copied .coord-check-ico {
+  display: block;
+}
+
 
 /* NAVBAR VISIBLE DISTANCE CONTROL */
 .nav-dist-box {
@@ -1284,7 +1494,7 @@ body.nav-views-floating .floating-settings-panel {
 
 .nav-dist-box:hover, .nav-dist-box:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: inset 0 -1px 0 var(--accent);
 }
 
 .nav-dist-icon {
@@ -1312,23 +1522,7 @@ body.nav-views-floating .floating-settings-panel {
 
 .nav-dist-slider {
   width: 90px;
-  -webkit-appearance: none;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border-light);
-  outline: none;
-  cursor: pointer;
-}
-
-.nav-dist-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent-glow);
-  cursor: pointer;
+  margin: 0;
 }
 
 
@@ -1418,7 +1612,7 @@ svg.nav-arrow-icon {
 
 .tool-btn {
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
@@ -1428,7 +1622,7 @@ svg.nav-arrow-icon {
   display: flex;
   align-items: center;
   gap: 5px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
 }
 
@@ -1438,9 +1632,10 @@ svg.nav-arrow-icon {
 }
 
 .tool-btn.active {
-  background: var(--brand-primary);
-  color: var(--text-on-accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  background: var(--brand-tint-subtle);
+  border-color: var(--brand-stroke);
+  color: var(--accent);
+  box-shadow: none;
 }
 
 .tool-btn svg {
@@ -1455,23 +1650,23 @@ svg.nav-arrow-icon {
   min-width: 28px;
   max-width: 28px;
   padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--border-color);
-  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
   color: var(--text-secondary);
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   flex-shrink: 0;
 }
 
 .tool-btn.icon-circle-btn:hover {
   background: var(--bg-hover);
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  border-color: transparent;
+  color: var(--text-primary);
+  box-shadow: none;
 }
 
 .tool-btn.icon-circle-btn svg,
@@ -1498,13 +1693,6 @@ svg.help-btn-svg {
   fill: none;
 }
 
-#btn-tool-settings.active {
-  background: var(--bg-card-subtle);
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-glow);
-}
-
 .divider {
   width: 1px;
   height: 20px;
@@ -1515,7 +1703,7 @@ svg.help-btn-svg {
 .btn-primary {
   background: var(--brand-primary);
   color: var(--text-on-accent);
-  border: 1px solid var(--accent);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 11.5px;
   font-weight: 600;
   padding: 6px 12px;
@@ -1524,12 +1712,16 @@ svg.help-btn-svg {
   display: flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, filter 0.1s ease;
+}
+
+[data-theme="light"] .btn-primary {
+  border-color: rgba(0, 0, 0, 0.08);
 }
 
 .btn-primary:hover {
   background: var(--brand-primary-hover);
-  box-shadow: 0 0 10px var(--accent-glow);
+  box-shadow: var(--shadow-sm);
 }
 
 /* TOP NAVBAR ROUNDED ACTION BUTTON (OPEN) */
@@ -1543,11 +1735,11 @@ svg.help-btn-svg {
 
 #btn-open-file:hover {
   background: var(--brand-primary-hover);
-  box-shadow: 0 0 12px var(--accent-glow);
+  box-shadow: var(--shadow-sm);
 }
 
 #btn-open-file:active {
-  transform: translateY(1px);
+  filter: brightness(0.94);
 }
 
 
@@ -1729,7 +1921,7 @@ svg.help-btn-svg {
   border-color: var(--accent) !important;
   color: #ffffff !important;
   opacity: 1.0 !important;
-  box-shadow: 0 0 8px var(--brand-primary) !important;
+  box-shadow: none !important;
   transition: none !important;
 }
 
@@ -1762,13 +1954,17 @@ svg.help-btn-svg {
 .split-btn-group .split-main-btn {
   border-top-right-radius: 0 !important;
   border-bottom-right-radius: 0 !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.22) !important;
+  height: 28px;
 }
 
 .split-btn-group .split-arrow-btn {
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
-  padding: 0 7px !important;
+  border-left: none !important;
+  height: 28px;
+  width: 22px;
+  padding: 0 !important;
   font-size: 11px !important;
   line-height: 1 !important;
   cursor: pointer;
@@ -1799,7 +1995,9 @@ svg.help-btn-svg {
   width: 100%;
   height: 32px;
   background: var(--surface-sunken);
-  border: 1px solid var(--stroke-default);
+  border: 1px solid var(--stroke-subtle);
+  border-bottom-color: var(--stroke-strong);
+  box-shadow: inset 0 -1px 0 var(--stroke-strong);
   border-radius: var(--radius-sm);
   padding: 0 28px 0 30px;
   color: var(--text-primary);
@@ -1850,8 +2048,9 @@ svg.help-btn-svg {
 }
 
 .search-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--focus-ring);
+  border-color: var(--stroke-default);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .search-icon {
@@ -2250,32 +2449,64 @@ svg.help-btn-svg {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--border-light);
-  transition: .2s;
+  background-color: transparent;
+  border: 1px solid var(--stroke-strong);
+  box-sizing: border-box;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
   border-radius: var(--radius-pill);
+}
+
+.toggle-switch:hover .slider-switch,
+.toggle-switch:hover .slider {
+  border-color: var(--text-secondary);
+  background-color: var(--surface-hover);
 }
 
 .slider-switch:before,
 .toggle-switch .slider:before {
   position: absolute;
   content: "";
-  height: 12px;
-  width: 12px;
+  height: 10px;
+  width: 10px;
+  top: 2px;
   left: 2px;
-  bottom: 2px;
-  background-color: white;
-  transition: .2s;
+  background-color: var(--text-secondary);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.16s ease;
   border-radius: 50%;
+}
+
+.toggle-switch:hover .slider-switch:before,
+.toggle-switch:hover .slider:before {
+  transform: scale(1.08);
 }
 
 input:checked + .slider-switch,
 input:checked + .slider {
   background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.toggle-switch:hover input:checked + .slider-switch,
+.toggle-switch:hover input:checked + .slider {
+  background-color: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
 }
 
 input:checked + .slider-switch:before,
 input:checked + .slider:before {
+  background-color: #ffffff;
   transform: translateX(12px);
+}
+
+.toggle-switch:hover input:checked + .slider-switch:before,
+.toggle-switch:hover input:checked + .slider:before {
+  transform: translateX(12px) scale(1.08);
+}
+
+input:focus-visible + .slider-switch,
+input:focus-visible + .slider {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* OPACITY SLIDER ROW */
@@ -2288,25 +2519,120 @@ input:checked + .slider:before {
   color: var(--text-muted);
 }
 
+/* Fluent 2 Canonical Range Slider (Dual-Color Rail + Inner-Dot Outer-Ring Thumb) */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  min-height: 4px;
+  max-height: 4px;
+  padding: 0;
+  border: none;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--slider-fill, var(--accent)) 0%,
+    var(--slider-fill, var(--accent)) var(--slider-pct, 0%),
+    var(--slider-track, var(--stroke-strong)) var(--slider-pct, 0%),
+    var(--slider-track, var(--stroke-strong)) 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"]:hover {
+  --slider-fill: var(--accent-hover);
+  --slider-track: var(--slider-track-hover);
+}
+
+input[type="range"]:active {
+  --slider-fill: var(--brand-primary);
+}
+
+input[type="range"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--slider-fill, var(--accent));
+  background-clip: padding-box;
+  border: 4px solid var(--slider-thumb-ring, #ffffff);
+  box-shadow: var(--slider-thumb-shadow);
+  cursor: pointer;
+  transition: border-width 120ms cubic-bezier(0.33, 0, 0.67, 1),
+              background-color 120ms ease,
+              box-shadow 120ms ease;
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  border-width: 3px;
+}
+
+input[type="range"]:active::-webkit-slider-thumb {
+  border-width: 4.5px;
+}
+
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--slider-track, var(--stroke-strong));
+  border: none;
+}
+
+input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--slider-fill, var(--accent));
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: var(--slider-fill, var(--accent));
+  background-clip: padding-box;
+  border: 4px solid var(--slider-thumb-ring, #ffffff);
+  box-shadow: var(--slider-thumb-shadow);
+  cursor: pointer;
+  transition: border-width 120ms cubic-bezier(0.33, 0, 0.67, 1),
+              background-color 120ms ease,
+              box-shadow 120ms ease;
+}
+
+input[type="range"]:hover::-moz-range-thumb {
+  border-width: 3px;
+}
+
+input[type="range"]:active::-moz-range-thumb {
+  border-width: 4.5px;
+}
+
 .range-slider {
   flex: 1;
-  -webkit-appearance: none;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border-light);
-  outline: none;
+  min-width: 0;
   margin: 0;
 }
 
-.range-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-  box-shadow: 0 0 5px var(--accent-glow);
+/* Column-flex sliders must not stretch vertically via flex: 1 */
+.control-section > .range-slider,
+.element-opacity-control > .range-slider {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 5px 0;
 }
 
 /* SECTIONING PANEL CONTROLS */
@@ -2366,15 +2692,58 @@ input:checked + .slider:before {
   box-shadow: 0 0 0 2px var(--accent-glow);
 }
 
-/* SEGMENTED CONTROL & AXIS BUTTONS */
+/* SEGMENTED CONTROL & AXIS BUTTONS (Fluent 2 Sliding Indicator) */
 .segmented-control {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-color);
+  background: var(--surface-sunken);
+  border: 1px solid var(--stroke-subtle);
   border-radius: var(--radius-sm);
-  padding: 3px;
-  gap: 4px;
+  padding: 2px;
+  gap: 2px;
   width: 100%;
+  box-sizing: border-box;
+}
+
+.segment-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: var(--radius-xs);
+  background: var(--brand-tint-subtle);
+  border: 1px solid var(--brand-stroke);
+  box-sizing: border-box;
+  opacity: 0;
+  will-change: transform, width;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              width 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.18s ease,
+              border-color 0.18s ease,
+              opacity 0.15s ease;
+}
+
+.segment-indicator[data-axis="x"] {
+  background: rgba(255, 71, 87, 0.16);
+  border-color: rgba(255, 71, 87, 0.55);
+}
+
+.segment-indicator[data-axis="y"] {
+  background: rgba(46, 213, 115, 0.16);
+  border-color: rgba(46, 213, 115, 0.55);
+}
+
+.segment-indicator[data-axis="z"] {
+  background: var(--brand-tint-subtle);
+  border-color: var(--brand-stroke);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment-indicator {
+    transition: none;
+  }
 }
 
 .clipping-mode-row,
@@ -2397,62 +2766,68 @@ input:checked + .slider:before {
 }
 
 .segment-btn {
+  position: relative;
+  z-index: 1;
   flex: 1;
-  background: var(--btn-unselected-bg);
-  border: 1px solid var(--btn-unselected-border);
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   border-radius: var(--radius-xs);
   padding: 4px 6px;
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
   white-space: nowrap;
   text-align: center;
+  box-shadow: none;
 }
 
-.segment-btn:hover {
-  background: var(--bg-hover);
+.segment-btn:not(.active):hover {
+  background: var(--surface-acrylic-control);
   color: var(--text-primary);
-  border-color: var(--border-light);
+  border-color: transparent;
 }
 
-.segment-btn.active {
-  background: var(--bg-card-subtle);
-  border-color: var(--accent);
+.segment-btn.active,
+.segment-btn.active:hover {
+  background: transparent;
+  border-color: transparent;
   color: var(--accent);
   font-weight: 600;
-  box-shadow: 0 0 0 1px var(--accent-glow);
-}
-
-.segment-btn.active:hover {
-  background: var(--bg-card-subtle);
-  border-color: var(--accent);
-  color: var(--accent);
+  box-shadow: none;
 }
 
 .axis-segmented .axis-btn-x.active {
-  background: rgba(255, 71, 87, 0.18) !important;
-  border-color: rgba(255, 71, 87, 0.6) !important;
+  background: transparent !important;
+  border-color: transparent !important;
   color: #ff4757 !important;
   font-weight: 600;
-  box-shadow: 0 0 0 1px rgba(255, 71, 87, 0.25) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .axis-segmented .axis-btn-x.active {
+  color: #dc2626 !important;
 }
 
 .axis-segmented .axis-btn-y.active {
-  background: rgba(46, 213, 115, 0.18) !important;
-  border-color: rgba(46, 213, 115, 0.6) !important;
+  background: transparent !important;
+  border-color: transparent !important;
   color: #2ed573 !important;
   font-weight: 600;
-  box-shadow: 0 0 0 1px rgba(46, 213, 115, 0.25) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .axis-segmented .axis-btn-y.active {
+  color: #15803d !important;
 }
 
 .axis-segmented .axis-btn-z.active {
-  background: var(--bg-card-subtle) !important;
-  border-color: var(--accent) !important;
+  background: transparent !important;
+  border-color: transparent !important;
   color: var(--accent) !important;
   font-weight: 600;
-  box-shadow: 0 0 0 1px var(--accent-glow) !important;
+  box-shadow: none !important;
 }
 
 
@@ -2603,10 +2978,11 @@ input:checked + .slider:before {
 }
 
 .element-opacity-slider {
+  flex: 0 0 auto !important;
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  margin: 0 !important;
+  margin: 6px 0 !important;
   padding: 0 !important;
   box-sizing: border-box !important;
   display: block;
@@ -3124,16 +3500,20 @@ input:checked + .slider:before {
 .pset-search-input {
   width: 100%;
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--stroke-subtle);
+  border-bottom-color: var(--stroke-strong);
+  box-shadow: inset 0 -1px 0 var(--stroke-strong);
   color: var(--text-primary);
   border-radius: 5px;
   padding: 6px 26px 6px 9px;
   font-size: 11px;
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .pset-search-input:focus {
-  border-color: var(--accent);
+  border-color: var(--stroke-default);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 .pset-clear-btn {
   position: absolute;
@@ -4047,20 +4427,21 @@ body.scrubbing-ns * {
   max-width: 580px;
   background: var(--surface-acrylic-strong);
   border: 1px solid var(--accent-glow);
-  border-radius: 16px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px var(--accent-glow);
-  padding: 24px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  padding: 0;
+  overflow: hidden;
   transform: translateY(20px) scale(0.97);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 0;
 }
 
 [data-theme="light"] .las-modal-card {
   background: rgba(255, 255, 255, 0.96);
   border-color: var(--brand-tint-hover);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22), 0 0 25px var(--brand-tint-subtle);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
 }
 
 .las-converter-modal-overlay.visible .las-modal-card {
@@ -4071,15 +4452,16 @@ body.scrubbing-ns * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border-color);
-  padding-bottom: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--stroke-subtle);
+  flex-shrink: 0;
 }
 
 .las-modal-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent);
-  letter-spacing: 0.5px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: 0;
 }
 
 .las-modal-subtitle {
@@ -4089,18 +4471,24 @@ body.scrubbing-ns * {
 }
 
 .las-modal-close {
-  background: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
   border: none;
   color: var(--text-secondary);
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .las-modal-close:hover {
-  background: var(--bg-hover);
+  background: var(--surface-acrylic-control-hover);
   color: var(--text-primary);
 }
 
@@ -4108,6 +4496,10 @@ body.scrubbing-ns * {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  padding: 16px 20px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .las-file-badge {
@@ -4206,9 +4598,41 @@ body.scrubbing-ns * {
 
 .las-modal-footer {
   display: flex;
+  align-items: center;
   gap: 10px;
-  border-top: 1px solid var(--border-color);
-  padding-top: 14px;
+  border-top: 1px solid var(--stroke-subtle);
+  padding: 12px 20px;
+  flex-shrink: 0;
+}
+
+.las-modal-footer .small-btn,
+.las-modal-footer .btn-primary {
+  height: 32px;
+  min-width: 88px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.las-modal-footer .small-btn {
+  background: var(--surface-acrylic-control);
+  border: 1px solid var(--stroke-default);
+  color: var(--text-primary);
+}
+
+.las-modal-footer .small-btn:hover {
+  background: var(--surface-acrylic-control-hover);
+  border-color: var(--stroke-strong);
+}
+
+.las-modal-footer .btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .las-btn-download {
@@ -4224,7 +4648,7 @@ body.scrubbing-ns * {
   font-weight: 700;
   padding: 10px 18px;
   border-radius: 8px;
-  box-shadow: 0 4px 14px var(--accent-glow);
+  box-shadow: none;
   transition: all 0.2s ease;
   cursor: pointer;
 }
@@ -4318,7 +4742,7 @@ body.scrubbing-ns * {
   color: var(--accent, var(--accent));
   font-weight: 800;
   opacity: 1;
-  text-shadow: 0 0 6px var(--brand-accent-glow, var(--brand-stroke));
+  text-shadow: none;
 }
 
 
@@ -4340,7 +4764,7 @@ body.scrubbing-ns * {
 .pc-tree-item.selected {
   background: var(--brand-tint-hover) !important;
   border-color: var(--accent) !important;
-  box-shadow: 0 0 8px var(--brand-tint-hover);
+  box-shadow: none;
 }
 
 .pc-tree-focus-btn:hover {
@@ -4488,7 +4912,7 @@ body.scrubbing-ns * {
   backdrop-filter: var(--acrylic-filter);
   -webkit-backdrop-filter: var(--acrylic-filter);
   border: 1px solid var(--brand-stroke);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65), 0 0 12px var(--brand-tint-hover);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
   border-radius: 20px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 12px;
@@ -4660,30 +5084,7 @@ body.scrubbing-ns * {
 
 .tiles3d-range {
   width: 100%;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-@supports not (accent-color: auto) {
-  .tiles3d-range {
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent;
-  }
-  .tiles3d-range::-webkit-slider-runnable-track {
-    height: 6px;
-    border-radius: 3px;
-    background: linear-gradient(to right, var(--accent) var(--progress, 50%), rgba(148, 163, 184, 0.35) var(--progress, 50%));
-  }
-  .tiles3d-range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--accent);
-    margin-top: -4px;
-  }
+  margin: 6px 0;
 }
 
 dialog.tiles3d-guidance-dialog {
@@ -4700,7 +5101,7 @@ dialog.tiles3d-guidance-dialog .las-modal-card {
   transform: none;
   margin: 0;
   max-height: calc(100vh - 32px);
-  overflow-y: auto;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
@@ -4748,6 +5149,8 @@ dialog.online-tiles3d-dialog::backdrop {
 
 .online-t3d-card {
   width: min(500px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  outline: none;
   transform: none;
 }
 
@@ -4813,18 +5216,25 @@ dialog.online-tiles3d-dialog::backdrop {
 
 .online-t3d-input {
   width: 100%;
+  height: 30px;
   box-sizing: border-box;
-  padding: 7px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-  background: var(--surface-acrylic);
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--stroke-subtle);
+  border-bottom-color: var(--stroke-strong);
+  box-shadow: inset 0 -1px 0 var(--stroke-strong);
+  background: var(--surface-acrylic-control);
   color: var(--text-primary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-[data-theme="light"] .online-t3d-input {
-  background: #ffffff;
+.online-t3d-input:focus {
+  border-color: var(--stroke-default);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  outline: none;
 }
 
 .online-t3d-eye-btn {
@@ -4978,11 +5388,11 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .settings-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
   margin-bottom: 2px;
 }
 
@@ -5165,7 +5575,7 @@ dialog.online-tiles3d-dialog::backdrop {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
-  box-shadow: 0 0 6px var(--accent-glow);
+  box-shadow: none;
 }
 
 [data-theme="light"] .snap-toggle-btn.active {
@@ -5206,12 +5616,12 @@ dialog.online-tiles3d-dialog::backdrop {
   color: var(--accent);
   border-color: var(--accent);
   background: var(--bg-card-subtle);
-  box-shadow: 0 0 6px var(--accent-glow);
+  box-shadow: none;
 }
 
 .snap-magnet-btn.flyout-open {
   border-color: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: none;
 }
 
 #btn-tool-snap.snap-standby {
@@ -5247,7 +5657,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: var(--surface-acrylic-strong);
   color: var(--accent);
   border: 1px solid var(--accent);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 8px rgba(0, 170, 255, 0.4);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
   transform: translate3d(-50%, -140%, 0);
   transition: opacity 0.1s ease;
 }
@@ -5256,7 +5666,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: rgba(255, 255, 255, 0.96);
   color: var(--brand-primary);
   border-color: var(--accent);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), 0 0 6px rgba(0, 136, 255, 0.3);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 }
 
 /* 3D SNAPPING HUD TOOLTIP */
@@ -5276,7 +5686,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: var(--surface-acrylic-strong);
   color: var(--accent);
   border: 1px solid var(--accent);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), 0 0 8px var(--accent-glow);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
   transform: translate3d(-50%, -135%, 0);
   transition: opacity 0.12s ease;
 }
@@ -5285,7 +5695,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: rgba(255, 255, 255, 0.96);
   color: var(--accent);
   border-color: var(--accent);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), 0 0 6px var(--accent-glow);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 }
 
 .snap-hud-icon {
@@ -5367,7 +5777,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 #compass-container:hover::before {
   border-color: var(--accent);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75), 0 0 14px var(--accent-glow);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.75);
 }
 
 [data-theme="light"] #compass-container::before {
@@ -5376,7 +5786,7 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 [data-theme="light"] #compass-container:hover::before {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), 0 0 12px var(--accent-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
 #compass-container.dragging {
@@ -5435,7 +5845,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: var(--brand-primary);
   border-color: var(--accent);
   color: #ffffff;
-  box-shadow: 0 0 10px var(--accent-glow);
+  box-shadow: none;
 }
 
 .compass-view-lock-btn.locked .icon-unlocked {
@@ -5604,7 +6014,7 @@ dialog.online-tiles3d-dialog::backdrop {
 .measure-point-callout.active {
   border-color: var(--accent);
   border-left: 3px solid var(--accent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 12px var(--accent-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
   z-index: 33;
 }
 
@@ -5622,7 +6032,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 [data-theme="light"] .measure-point-callout.active {
   border-color: var(--accent);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), 0 0 12px var(--accent-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 
 .measure-callout-header {
@@ -5833,9 +6243,8 @@ dialog.online-tiles3d-dialog::backdrop {
 
 /* FLOATING TOOLS PANEL BUTTON STYLES (Translucent over single outer Acrylic blur) */
 .floating-tools-body .small-btn,
-.floating-tools-body .segment-btn,
 .floating-tools-body .measure-mode-btn,
-.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn) {
+.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn):not(.segment-btn) {
   background: var(--surface-acrylic-control);
   border: 1px solid var(--stroke-subtle);
   color: var(--text-secondary);
@@ -5843,18 +6252,16 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .floating-tools-body .small-btn:hover,
-.floating-tools-body .segment-btn:hover,
 .floating-tools-body .measure-mode-btn:hover,
-.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn):hover {
+.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn):not(.segment-btn):hover {
   background: var(--surface-acrylic-control-hover);
   color: var(--text-primary);
   border-color: var(--stroke-default);
 }
 
 .floating-tools-body .small-btn.active,
-.floating-tools-body .segment-btn.active,
 .floating-tools-body .measure-mode-btn.active,
-.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn).active {
+.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn):not(.segment-btn).active {
   background: var(--brand-tint-subtle);
   border-color: var(--brand-stroke);
   color: var(--accent);
@@ -5863,18 +6270,16 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .floating-tools-body .small-btn.active:hover,
-.floating-tools-body .segment-btn.active:hover,
 .floating-tools-body .measure-mode-btn.active:hover,
-.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn).active:hover {
+.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn):not(.segment-btn).active:hover {
   background: var(--brand-tint-hover);
   border-color: var(--accent);
   color: var(--accent);
 }
 
 .floating-tools-body .small-btn.active svg,
-.floating-tools-body .segment-btn.active svg,
 .floating-tools-body .measure-mode-btn.active svg,
-.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn).active svg {
+.floating-tools-body button:not(.floating-tools-close-btn):not(.dist-tick):not(.btn-primary):not(.measure-val-copy-btn):not(.segment-btn).active svg {
   color: var(--accent);
 }
 
@@ -5949,7 +6354,7 @@ dialog.online-tiles3d-dialog::backdrop {
 .dropzone-half.dropzone-top.active-zone {
   border-color: var(--accent);
   background: var(--brand-tint-subtle);
-  box-shadow: inset 0 0 28px var(--brand-tint-hover);
+  box-shadow: none;
 }
 
 .dropzone-half.dropzone-top.active-zone .drop-icon-sm,
@@ -6008,33 +6413,50 @@ dialog.online-tiles3d-dialog::backdrop {
   right: 0;
   background: var(--surface-acrylic);
   border: 1px solid var(--stroke-default);
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-acrylic);
   padding: 4px;
-  min-width: 175px;
+  min-width: 184px;
   z-index: 1000;
+  animation: menuFadeIn 0.13s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .open-dropdown-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  font-size: 12.5px;
+  gap: 9px;
+  padding: 6px 10px;
+  min-height: 28px;
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-primary);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
   white-space: nowrap;
 }
 
 .open-dropdown-item:hover {
-  background: var(--brand-tint-subtle);
-  color: var(--accent);
+  background: var(--surface-acrylic-control-hover);
+  color: var(--text-primary);
 }
 
 .open-dropdown-item svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--text-secondary);
   flex-shrink: 0;
+  transition: color 0.12s ease;
+}
+
+.open-dropdown-item:hover svg {
+  color: var(--text-primary);
 }
 
 
@@ -6164,12 +6586,9 @@ dialog.online-tiles3d-dialog::backdrop {
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--surface-acrylic);
-  backdrop-filter: var(--acrylic-filter);
-  -webkit-backdrop-filter: var(--acrylic-filter);
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--stroke-default);
+  box-shadow: var(--shadow-acrylic);
   color: var(--text-primary);
   font-size: 11.5px;
   font-weight: 500;
@@ -6178,18 +6597,11 @@ dialog.online-tiles3d-dialog::backdrop {
   user-select: none;
 }
 
-[data-theme="light"] .bg-task-pill {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: rgba(0, 0, 0, 0.12);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
-  color: #1e293b;
-}
-
 .bg-task-spinner {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid rgba(148, 163, 184, 0.35);
+  border: 2px solid var(--stroke-strong);
   border-top-color: var(--accent);
   animation: bgTaskSpin 0.8s linear infinite;
   flex-shrink: 0;
@@ -6199,7 +6611,7 @@ dialog.online-tiles3d-dialog::backdrop {
   to { transform: rotate(360deg); }
 }
 
-/* TOAST NOTIFICATION (3D Viewport Bottom-Center Floating Stack) */
+/* TOAST NOTIFICATION (Fluent 2 Decoupled Acrylic + Semantic Icon) */
 #toast-container {
   position: absolute;
   bottom: 24px;
@@ -6221,30 +6633,45 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .toast {
-  background: var(--surface-acrylic-strong);
-  backdrop-filter: var(--acrylic-filter);
-  -webkit-backdrop-filter: var(--acrylic-filter);
-  border: 1px solid var(--border-light);
-  border-left: 4px solid var(--accent);
-  color: #fff;
-  padding: 9px 16px;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  font-size: 12.5px;
-  line-height: 1.45;
-  text-align: center;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--stroke-default);
+  color: var(--text-primary);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-acrylic);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
   max-width: 100%;
   word-break: break-word;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-[data-theme="light"] .toast {
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--text-primary);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+.toast-icon {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.toast-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.toast-msg {
+  min-width: 0;
 }
 
 .toast.show {
@@ -6254,69 +6681,113 @@ dialog.online-tiles3d-dialog::backdrop {
 
 .toast.exiting {
   opacity: 0;
-  transform: translateY(-18px);
+  transform: translateY(-6px);
+}
+
+.toast.success {
+  border-color: color-mix(in srgb, var(--success) 40%, var(--stroke-default));
+}
+
+.toast.success .toast-icon {
+  color: var(--success);
 }
 
 .toast.warning {
-  border-left-color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--stroke-default));
+}
+
+.toast.warning .toast-icon {
+  color: var(--warning);
 }
 
 .toast.danger {
-  border-left-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--stroke-default));
+}
+
+.toast.danger .toast-icon {
+  color: var(--danger);
 }
 
 
-/* 3D VIEWPORT CUSTOM CONTEXT MENU */
+/* 3D VIEWPORT & TREE CUSTOM CONTEXT MENU (Fluent 2 MenuFlyout) */
 .custom-context-menu {
   position: absolute;
   z-index: 1000;
-  background: var(--dropdown-bg);
-  backdrop-filter: var(--acrylic-filter);
-  -webkit-backdrop-filter: var(--acrylic-filter);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-lg);
-  min-width: 175px;
-  padding: 5px 0;
+  border: 1px solid var(--stroke-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-acrylic);
+  min-width: 184px;
+  padding: 4px;
   display: flex;
   flex-direction: column;
+  gap: 1px;
   user-select: none;
-  animation: menuFadeIn 0.12s ease-out;
+  animation: menuFadeIn 0.13s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes menuFadeIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; translate: 0 -4px; }
+  to { opacity: 1; translate: 0 0; }
 }
 
 .context-menu-item {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 12px;
-  font-size: 11.5px;
+  padding: 6px 10px;
+  min-height: 28px;
+  box-sizing: border-box;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-primary);
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .context-menu-item:hover {
-  background: var(--bg-hover);
+  background: var(--surface-acrylic-control-hover);
   color: var(--text-primary);
 }
 
 .context-menu-item svg {
-  width: 15px;
-  height: 15px;
-  fill: var(--accent);
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--text-secondary);
   flex-shrink: 0;
+  transition: color 0.12s ease;
+}
+
+.context-menu-item:hover svg {
+  color: var(--text-primary);
+}
+
+.context-menu-item.menu-danger {
+  color: var(--danger);
+}
+
+.context-menu-item.menu-danger svg {
+  color: var(--danger);
+}
+
+.context-menu-item.menu-danger:hover {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.context-menu-item.menu-danger:hover svg {
+  color: var(--danger);
 }
 
 .context-menu-divider {
   height: 1px;
-  background: var(--border-color);
-  margin: 4px 0;
+  background: var(--stroke-subtle);
+  margin: 4px 8px;
 }
 
 /* TEXTURE ASSEMBLY MODAL */
@@ -6335,7 +6806,7 @@ dialog.online-tiles3d-dialog::backdrop {
 .texture-dropzone.dragover {
   border-color: var(--accent);
   background: var(--accent-glow);
-  box-shadow: 0 0 12px var(--accent-glow);
+  box-shadow: none;
 }
 
 .texture-checklist {
@@ -6436,7 +6907,7 @@ dialog.online-tiles3d-dialog::backdrop {
   -webkit-backdrop-filter: var(--acrylic-filter);
   border: 1px solid var(--tab-active-border);
   border-radius: 28px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 14px var(--accent-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
   z-index: 95;
   user-select: none;
   transition: opacity 0.25s ease, transform 0.25s ease;
@@ -6444,7 +6915,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 [data-theme="light"] .anim-player-bar {
   background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 12px var(--accent-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 .anim-btn {
@@ -6478,7 +6949,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: var(--accent-glow);
   border-color: var(--accent);
   color: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: none;
 }
 
 .anim-svg {
@@ -6500,7 +6971,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--text-on-accent);
-  box-shadow: 0 0 10px var(--accent-glow);
+  box-shadow: none;
 }
 
 .anim-time-container {
@@ -6525,35 +6996,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 #anim-scrub-slider {
   width: 170px;
-  -webkit-appearance: none;
-  appearance: none;
-  height: 5px;
-  border-radius: 3px;
-  background: #334155;
-  outline: none;
   margin: 0;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-#anim-scrub-slider:hover {
-  background: #475569;
-}
-
-#anim-scrub-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-  box-shadow: 0 0 6px var(--accent-glow);
-  transition: transform 0.15s ease;
-}
-
-#anim-scrub-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
 }
 
 .anim-controls-group {
@@ -6900,7 +7343,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 .btn-compare-primary:hover:not(:disabled) {
   background: var(--brand-primary-hover);
-  box-shadow: 0 4px 14px var(--accent-glow);
+  box-shadow: none;
   transform: translateY(-1px);
 }
 
@@ -6921,7 +7364,7 @@ dialog.online-tiles3d-dialog::backdrop {
   backdrop-filter: var(--acrylic-filter);
   -webkit-backdrop-filter: var(--acrylic-filter);
   border: 1px solid var(--tab-active-border);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 16px var(--accent-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   border-radius: 24px;
   padding: 5px 14px 5px 16px;
   display: none;
@@ -6936,7 +7379,7 @@ dialog.online-tiles3d-dialog::backdrop {
 [data-theme="light"] #compare-status-banner {
   background: rgba(255, 255, 255, 0.94);
   color: var(--text-primary);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 12px var(--accent-glow);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 #compare-status-banner.active {
@@ -6954,7 +7397,7 @@ dialog.online-tiles3d-dialog::backdrop {
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  box-shadow: none;
   animation: pulseDot 1.8s infinite;
 }
 
@@ -7048,28 +7491,8 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .compare-slider {
-  -webkit-appearance: none;
   width: 100%;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--border-color);
-  outline: none;
-  cursor: pointer;
-}
-
-.compare-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-  box-shadow: 0 0 6px var(--accent-glow);
-  transition: transform 0.1s ease;
-}
-
-.compare-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.2);
+  margin: 5px 0;
 }
 
 /* 3 Rounded Metric Pill Badges */
@@ -7383,32 +7806,33 @@ dialog.online-tiles3d-dialog::backdrop {
    HELP SYSTEM & ONBOARDING GUIDED TOUR STYLES
    ========================================================================== */
 
-/* CIRCULAR GHOST HELP BUTTON */
+/* SQUARE FLUENT 2 GHOST HELP BUTTON */
 .icon-circle-btn {
   width: 28px !important;
   height: 28px !important;
   min-width: 28px !important;
-  border-radius: 50% !important;
+  border-radius: var(--radius-sm) !important;
   padding: 0 !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.22)) !important;
+  border: 1px solid transparent !important;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  margin-left: 4px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  margin-left: 2px;
 }
 .icon-circle-btn:hover {
-  border-color: var(--accent) !important;
-  color: var(--accent) !important;
-  background: var(--model-info-banner-bg) !important;
-  box-shadow: 0 0 10px var(--accent-glow) !important;
-  transform: translateY(-1px);
+  border-color: transparent !important;
+  color: var(--text-primary) !important;
+  background: var(--bg-hover) !important;
+  box-shadow: none !important;
+  transform: none;
 }
 .icon-circle-btn:active {
-  transform: translateY(0);
+  background: var(--bg-active) !important;
+  transform: none;
 }
 
 /* TOUR ONBOARDING OVERLAY & WELCOME MODAL */
@@ -7436,7 +7860,7 @@ dialog.online-tiles3d-dialog::backdrop {
   border-radius: 8px;
   box-sizing: border-box;
   border: 2px solid var(--accent);
-  box-shadow: 0 0 16px var(--accent-glow), inset 0 0 10px var(--accent-glow);
+  box-shadow: none;
   animation: tourHaloPulse 2s infinite ease-in-out;
   transition: opacity 0.2s ease;
   z-index: 10052;
@@ -7444,10 +7868,10 @@ dialog.online-tiles3d-dialog::backdrop {
 
 @keyframes tourHaloPulse {
   0%, 100% {
-    box-shadow: 0 0 0 2px var(--accent), 0 0 16px var(--accent-glow);
+    box-shadow: 0 0 0 2px var(--accent);
   }
   50% {
-    box-shadow: 0 0 0 3px var(--accent), 0 0 28px var(--accent-glow);
+    box-shadow: 0 0 0 3px var(--accent);
   }
 }
 
@@ -7501,7 +7925,7 @@ dialog.online-tiles3d-dialog::backdrop {
   border: 1px solid var(--border-color);
   border-top: 3px solid var(--accent);
   border-radius: 14px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), 0 0 30px var(--accent-glow);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
   display: flex;
   flex-direction: column;
   z-index: 10060;
@@ -7510,7 +7934,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 [data-theme="light"] .tour-welcome-modal {
   background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 24px var(--accent-glow);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
 }
 
 @keyframes tourModalFadeIn {
@@ -7662,7 +8086,7 @@ dialog.online-tiles3d-dialog::backdrop {
   border: 1px solid var(--border-color);
   border-left: 3px solid var(--accent);
   border-radius: 12px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 20px var(--accent-glow);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
   z-index: 10060;
@@ -7672,7 +8096,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 [data-theme="light"] .tour-callout-card {
   background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22), 0 0 20px var(--accent-glow);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
 }
 
 .tour-callout-header {
@@ -7778,7 +8202,7 @@ dialog.online-tiles3d-dialog::backdrop {
   background: var(--accent);
   width: 18px;
   border-radius: 4px;
-  box-shadow: 0 0 6px var(--accent-glow);
+  box-shadow: none;
 }
 
 .tour-callout-actions {
@@ -7797,7 +8221,7 @@ dialog.online-tiles3d-dialog::backdrop {
   border: 1px solid var(--accent-glow);
   border-radius: 16px;
   padding: 14px 28px;
-  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.7), 0 0 25px var(--accent-glow);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.7);
   z-index: 10065;
   pointer-events: none;
   opacity: 0;
@@ -7810,7 +8234,7 @@ dialog.online-tiles3d-dialog::backdrop {
 
 [data-theme="light"] .tour-demo-hud {
   background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.22), 0 0 25px var(--accent-glow);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.22);
 }
 
 .tour-demo-hud.visible {
@@ -7837,7 +8261,7 @@ dialog.online-tiles3d-dialog::backdrop {
   font-family: var(--font-mono);
   font-size: 16px;
   font-weight: 700;
-  box-shadow: 0 4px 14px var(--accent-glow);
+  box-shadow: none;
   letter-spacing: 0.5px;
 }
 
@@ -7868,16 +8292,12 @@ dialog.online-tiles3d-dialog::backdrop {
 
 /* HELP MOUSE NAVIGATION CARD IN SECTION 7 */
 .help-mouse-nav-card {
-  background: var(--surface-acrylic);
-  border: 1px solid var(--border-color);
+  background: var(--surface-acrylic-control);
+  border: 1px solid var(--stroke-subtle);
   border-left: 3px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 12px 14px;
   margin-bottom: 14px;
-}
-
-[data-theme="light"] .help-mouse-nav-card {
-  background: rgba(241, 245, 249, 0.75);
 }
 
 .help-mouse-nav-title {
@@ -7957,7 +8377,7 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .floating-help-dialog.repositioned-avoid {
-  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.8), 0 0 24px var(--accent-glow);
+  box-shadow: 0 24px 68px rgba(0, 0, 0, 0.8);
 }
 
 .help-dialog-header {
@@ -7984,21 +8404,21 @@ dialog.online-tiles3d-dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: var(--model-info-banner-bg);
-  border: 1px solid var(--tab-active-border);
+  height: 26px;
+  background: var(--brand-tint-subtle);
+  border: 1px solid var(--brand-stroke);
   color: var(--accent);
   font-size: 11px;
   font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 12px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .help-dialog-rerun-btn:hover {
-  background: var(--accent-glow);
-  box-shadow: 0 0 8px var(--accent-glow);
-  transform: translateY(-1px);
+  background: var(--brand-tint-hover);
+  box-shadow: none;
 }
 
 .help-rerun-icon {
@@ -8039,19 +8459,24 @@ dialog.online-tiles3d-dialog::backdrop {
 .help-dialog-close-btn {
   position: relative;
   z-index: 2;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 4px;
-  transition: all 0.15s ease;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .help-dialog-close-btn:hover {
   color: var(--text-primary);
-  background: var(--bg-hover);
+  background: var(--surface-acrylic-control-hover);
 }
 
 .help-dialog-body {
@@ -8068,17 +8493,20 @@ dialog.online-tiles3d-dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  background: var(--surface-acrylic-control);
+  border: 1px solid var(--stroke-subtle);
+  border-bottom-color: var(--stroke-strong);
+  box-shadow: inset 0 -1px 0 var(--stroke-strong);
+  border-radius: var(--radius-sm);
   padding: 5px 8px 5px 10px;
-  transition: all 0.2s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   flex-shrink: 0;
 }
 
 .help-search-bar-row:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 10px var(--accent-glow);
+  border-color: var(--stroke-default);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .help-search-input-wrapper {
@@ -8137,8 +8565,8 @@ dialog.online-tiles3d-dialog::backdrop {
   font-size: 10px;
   font-family: var(--font-mono);
   color: var(--text-muted);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  background: var(--surface-acrylic-card);
+  border: 1px solid var(--stroke-subtle);
   padding: 2px 5px;
   border-radius: 4px;
   user-select: none;
@@ -8169,15 +8597,16 @@ mark.help-match-highlight {
 }
 
 .help-accordion-item {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  background: var(--surface-acrylic-card);
+  border: 1px solid var(--stroke-subtle);
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .help-accordion-item.active {
-  border-color: var(--tab-active-border);
+  border-color: var(--stroke-default);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .help-accordion-header {
@@ -8191,7 +8620,7 @@ mark.help-match-highlight {
 }
 
 .help-accordion-header:hover {
-  background: var(--bg-hover);
+  background: var(--surface-acrylic-control);
 }
 
 .help-acc-icon {
@@ -8219,7 +8648,7 @@ mark.help-match-highlight {
 .help-accordion-content {
   display: none;
   padding: 10px 14px 14px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--stroke-subtle);
   font-size: 12px;
   line-height: 1.6;
   color: var(--text-secondary);
@@ -8263,7 +8692,7 @@ mark.help-match-highlight {
   border: 1px solid var(--tab-active-border);
   color: var(--accent);
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -8275,7 +8704,7 @@ mark.help-match-highlight {
   background: var(--accent);
   color: var(--text-on-accent);
   border-color: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: none;
   transform: translateY(-1px);
 }
 
@@ -8320,7 +8749,7 @@ mark.help-match-highlight {
   border-radius: 8px;
   box-sizing: border-box;
   border: 2px solid var(--accent);
-  box-shadow: 0 0 16px var(--accent-glow), inset 0 0 10px var(--accent-glow);
+  box-shadow: none;
   animation: tourHaloPulse 1.8s infinite ease-in-out;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 10001;
@@ -8378,7 +8807,7 @@ mark.help-match-highlight {
   background: var(--brand-primary);
   border-color: var(--accent);
   color: #ffffff;
-  box-shadow: 0 0 6px var(--brand-primary);
+  box-shadow: none;
 }
 
 [data-theme="light"] .measure-angle-mode-toggle,
@@ -8402,14 +8831,14 @@ mark.help-match-highlight {
   border-color: var(--accent) !important;
   color: #ffffff !important;
   font-weight: 700;
-  box-shadow: 0 0 8px var(--brand-stroke);
+  box-shadow: none;
   transition: all 0.15s ease;
 }
 
 .measure-done-btn:hover {
   background: var(--brand-primary-hover) !important;
   border-color: #7dd3fc !important;
-  box-shadow: 0 0 12px var(--brand-primary);
+  box-shadow: none;
 }
 
 .measure-multi-count-badge {
@@ -8557,7 +8986,7 @@ mark.help-match-highlight {
   pointer-events: none;
   user-select: none;
   z-index: 36;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 10px var(--brand-stroke);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
   transition: opacity 0.12s ease;
 }
 
@@ -8565,7 +8994,7 @@ mark.help-match-highlight {
   background: rgba(255, 255, 255, 0.96);
   border-color: var(--brand-primary);
   color: var(--brand-primary-hover);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12), 0 0 8px var(--brand-stroke);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 
@@ -8583,7 +9012,7 @@ mark.help-match-highlight {
   color: #ffffff;
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 11.5px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 12px var(--brand-stroke);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   z-index: 55;
   display: flex;
   flex-direction: column;
@@ -8643,7 +9072,7 @@ mark.help-match-highlight {
   background: rgba(255, 255, 255, 0.96);
   border-color: var(--brand-primary);
   color: #0f172a;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 10px var(--brand-tint-hover);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 [data-theme="light"] .measure-closure-btn-cancel {
@@ -8746,7 +9175,7 @@ mark.help-match-highlight {
   background: var(--brand-primary);
   border-color: var(--accent);
   color: #ffffff;
-  box-shadow: 0 0 6px var(--brand-primary);
+  box-shadow: none;
 }
 
 [data-theme="light"] .measure-area-mode-toggle {
@@ -8786,13 +9215,10 @@ mark.help-match-highlight {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 6px;
-  background: var(--surface-acrylic-strong);
-  backdrop-filter: var(--acrylic-filter);
-  -webkit-backdrop-filter: var(--acrylic-filter);
-  border: 1px solid var(--brand-stroke);
-  border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 16px var(--brand-tint-hover);
+  padding: 4px;
+  border: 1px solid var(--stroke-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-acrylic);
   z-index: 155;
   min-width: 200px;
   max-width: 320px;
@@ -8810,115 +9236,87 @@ mark.help-match-highlight {
 .shortcuts-candidate-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 10px;
-  border-radius: 6px;
+  gap: 9px;
+  padding: 6px 10px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
   user-select: none;
-  transition: background 0.12s ease, transform 0.12s ease;
+  transition: background-color 0.12s ease;
 }
 
 .shortcuts-candidate-item:hover {
-  background: var(--brand-tint-hover);
-  transform: translateX(2px);
+  background: var(--surface-acrylic-control-hover);
 }
 
-.shortcuts-cand-key {
+.shortcuts-cand-key,
+.shortcuts-capsule-kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 26px;
+  min-width: 22px;
   height: 20px;
-  padding: 0 5px;
+  padding: 0 6px;
   background: var(--brand-tint-subtle);
-  border: 1px solid var(--accent);
-  border-radius: 4px;
+  border: 1px solid var(--brand-stroke);
+  border-radius: var(--radius-xs);
   color: var(--accent);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
-.shortcuts-cand-name {
-  color: #f1f5f9;
+.shortcuts-cand-name,
+.shortcuts-capsule-desc {
+  color: var(--text-primary);
+  font-family: var(--font-family);
   font-size: 12px;
   font-weight: 500;
+  letter-spacing: normal;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-[data-theme="light"] .shortcuts-candidate-panel {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: var(--brand-primary);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), 0 0 16px var(--brand-tint-subtle);
-}
-
-[data-theme="light"] .shortcuts-candidate-item:hover {
-  background: var(--brand-tint-subtle);
-}
-
-[data-theme="light"] .shortcuts-cand-key {
-  background: var(--brand-tint-subtle);
-  border-color: var(--brand-primary);
-  color: var(--brand-primary);
-}
-
-[data-theme="light"] .shortcuts-cand-name {
-  color: #0f172a;
-}
-
-/* 1b. Revit 2-Letter Floating Input Capsule in Viewport (Reduced 1 size: 12px) */
+/* 1b. Fluent 2 Shortcut Input / Feedback Capsule */
 .shortcuts-key-capsule {
   position: absolute;
-  bottom: 48px;
+  bottom: 44px;
   left: 50%;
-  transform: translateX(-50%) translateY(10px) scale(0.95);
-  display: flex;
+  transform: translateX(-50%) translateY(6px);
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px;
-  background: var(--surface-acrylic-strong);
-  backdrop-filter: var(--acrylic-filter);
-  -webkit-backdrop-filter: var(--acrylic-filter);
-  border: 1px solid var(--accent);
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 12px var(--brand-stroke);
-  color: var(--accent);
-  font-family: var(--font-mono, monospace);
+  padding: 6px 12px;
+  border: 1px solid var(--stroke-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-acrylic);
+  color: var(--text-primary);
+  font-family: var(--font-family);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
+  font-weight: 500;
+  letter-spacing: normal;
   z-index: 150;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease, transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.15s ease;
+}
+
+#shortcuts-capsule-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .shortcuts-key-capsule.visible {
   opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
+  transform: translateX(-50%) translateY(0);
 }
 
 .shortcuts-key-capsule.matched {
-  background: var(--brand-primary);
-  border-color: var(--accent);
-  color: #ffffff;
-  box-shadow: 0 0 20px var(--accent);
-  transform: translateX(-50%) translateY(0) scale(1.06);
-}
-
-[data-theme="light"] .shortcuts-key-capsule {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: var(--brand-primary);
-  color: var(--brand-primary);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 12px var(--brand-tint-hover);
-}
-
-[data-theme="light"] .shortcuts-key-capsule.matched {
-  background: var(--brand-primary);
-  color: #ffffff;
+  border-color: var(--brand-stroke);
 }
 
 /* 2. Fullscreen Frosted Cheatsheet HUD Modal */
@@ -8993,30 +9391,42 @@ mark.help-match-highlight {
 }
 
 .shortcuts-hud-segmented {
+  position: relative;
+  isolation: isolate;
   margin-left: auto;
   display: inline-flex;
-  background: rgba(0, 0, 0, 0.28);
+  background: var(--surface-acrylic-control);
   padding: 2px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--stroke-subtle);
 }
 
 .shortcuts-hud-tab-btn {
+  position: relative;
+  z-index: 1;
   padding: 4px 12px;
   font-size: 11px;
-  font-weight: 600;
-  border-radius: 4px;
-  color: var(--text-muted, #94a3b8);
+  font-weight: 500;
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.shortcuts-hud-tab-btn:not(.active):hover {
+  background: var(--surface-acrylic-control);
+  color: var(--text-primary);
 }
 
 .shortcuts-hud-tab-btn.active {
-  background: var(--brand-primary);
-  color: #ffffff;
-  box-shadow: 0 2px 6px var(--brand-stroke);
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .shortcuts-hud-close-btn {
@@ -9284,6 +9694,20 @@ mark.help-match-highlight {
   background: var(--bg-card-subtle);
 }
 
+.bm2d-layer-card > :not(.bm2d-layer-header) {
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+
+.bm2d-layer-card.is-unchecked > :not(.bm2d-layer-header) {
+  opacity: 0.42;
+  filter: grayscale(0.45);
+  pointer-events: none;
+}
+
+.bm2d-layer-card.is-unchecked .bm2d-layer-check {
+  color: var(--text-secondary);
+}
+
 .bm2d-layer-header {
   display: flex;
   align-items: center;
@@ -9380,20 +9804,34 @@ mark.help-match-highlight {
 
 .bm2d-wayback-select {
   width: 100%;
-  height: 28px;
+  height: 30px;
   padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-input, var(--surface-acrylic));
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--stroke-subtle);
+  border-bottom-color: var(--stroke-strong);
+  box-shadow: inset 0 -1px 0 var(--stroke-strong);
+  background: var(--surface-acrylic-control);
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 11.5px;
   cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-[data-theme="light"] .bm2d-wayback-select {
-  background: #ffffff;
-  color: #0f172a;
+.bm2d-wayback-select:hover:not(:disabled) {
+  background: var(--surface-acrylic-control-hover);
+}
+
+.bm2d-wayback-select:focus {
+  border-color: var(--stroke-default);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+  outline: none;
+}
+
+.bm2d-wayback-select option {
+  background: var(--surface-card);
+  color: var(--text-primary);
 }
 
 .bm2d-wayback-meta-row {
@@ -9474,8 +9912,7 @@ mark.help-match-highlight {
   width: 170px;
   min-width: 90px;
   flex: 1 1 150px;
-  accent-color: var(--accent);
-  cursor: pointer;
+  margin: 0;
 }
 
 .wayback-hud-btn {
@@ -9559,6 +9996,9 @@ mark.help-match-highlight {
 .wayback-timeline-hud,
 .anim-player-bar,
 .bg-task-pill,
+.toast,
+.shortcuts-key-capsule,
+.shortcuts-candidate-panel,
 .plan-lock-popover,
 #compare-status-banner {
   isolation: isolate;
@@ -9583,6 +10023,9 @@ mark.help-match-highlight {
 .wayback-timeline-hud::before,
 .anim-player-bar::before,
 .bg-task-pill::before,
+.toast::before,
+.shortcuts-key-capsule::before,
+.shortcuts-candidate-panel::before,
 #compare-status-banner::before {
   content: "";
   position: absolute;
@@ -9631,6 +10074,13 @@ mark.help-match-highlight {
   -webkit-backdrop-filter: var(--acrylic-filter) !important;
 }
 
+.toast::before,
+.shortcuts-key-capsule::before,
+.shortcuts-candidate-panel::before,
+.bg-task-pill::before {
+  background: var(--surface-acrylic-strong);
+}
+
 /* Ensure Open Dropdown hover follows active brand tokens on both themes & variants */
 .open-file-dropdown {
   border: 1px solid var(--stroke-default);
@@ -9641,8 +10091,8 @@ mark.help-match-highlight {
   border-radius: var(--radius-xs);
 }
 .open-dropdown-item:hover {
-  background: var(--brand-tint-subtle);
-  color: var(--accent);
+  background: var(--surface-acrylic-control-hover);
+  color: var(--text-primary);
 }
 
 /* Keep Floating Tools / Settings Panel headers crisp with single-blur translucent layer */
@@ -9679,11 +10129,42 @@ mark.help-match-highlight {
 
 .floating-tools-panel .segmented-control,
 .floating-settings-panel .segmented-control,
+.las-modal-card .segmented-control,
+.modal-card .segmented-control,
+.compare-modal-card .segmented-control,
 .floating-tools-panel .select-input,
 .floating-tools-panel .date-input,
 .floating-settings-panel .color-picker-input {
   background: var(--surface-acrylic-control);
   border-color: var(--stroke-subtle);
+}
+
+.floating-tools-panel .select-input,
+.floating-tools-panel .date-input {
+  border-bottom-color: var(--stroke-strong);
+  box-shadow: inset 0 -1px 0 var(--stroke-strong);
+}
+
+.floating-tools-panel .select-input:focus,
+.floating-tools-panel .date-input:focus {
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* Fluent 2 subtle entrance animation (no persistent transform so Acrylic text stays razor-sharp) */
+@keyframes fluentPanelIn {
+  from { opacity: 0; translate: 0 -6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.floating-tools-panel,
+.floating-settings-panel {
+  animation: fluentPanelIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .floating-tools-panel,
+  .floating-settings-panel {
+    animation: none;
+  }
 }
 
 .floating-tools-panel .measure-result-card .measure-detail-val {
@@ -10159,7 +10640,7 @@ mark.help-match-highlight {
           <svg class="brand-lens-icon" viewBox="0 0 24 24" width="22" height="22">
             <circle cx="12" cy="12" r="9.6" stroke="currentColor" stroke-width="1.6" fill="none"/>
             <circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.8" fill="none"/>
-            <circle cx="12" cy="12" r="4.8" stroke="currentColor" stroke-width="1.4" fill="rgba(0, 229, 255, 0.08)"/>
+            <circle cx="12" cy="12" r="4.8" stroke="currentColor" stroke-width="1.4" fill="currentColor" fill-opacity="0.12"/>
             <path d="M 6.6 8.4 A 6.2 6.2 0 0 1 12 5.8" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" fill="none"/>
             <path d="M 8.2 9.6 A 4.8 4.8 0 0 1 11.6 7.4" stroke="currentColor" stroke-width="1.0" stroke-linecap="round" stroke-opacity="0.6" fill="none"/>
             <line x1="12" y1="1.8" x2="12" y2="4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -10278,7 +10759,7 @@ mark.help-match-highlight {
             <svg aria-hidden="true" style="width:14px;height:14px;fill:currentColor" viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/></svg>
             <span data-i18n="openFile">Open</span>
           </button>
-          <button class="btn-primary split-arrow-btn" id="btn-open-dropdown" title="File Options" aria-haspopup="true">▾</button>
+          <button class="btn-primary split-arrow-btn" id="btn-open-dropdown" title="File Options" aria-haspopup="true"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
           <div class="open-file-dropdown" id="open-file-dropdown" style="display:none">
             <div class="open-dropdown-item" id="menu-open-folder">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
@@ -11350,116 +11831,116 @@ mark.help-match-highlight {
         <!-- 3D Viewport Custom Context Menu -->
         <div id="context-menu" class="custom-context-menu" style="display:none">
           <div class="context-menu-item" id="menu-show-all">
-            <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
             <span data-i18n="menuShowAll">Show All</span>
           </div>
           <div class="context-menu-item" id="menu-zoom-global">
-            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             <span data-i18n="menuZoomGlobal">Fit to Model</span>
           </div>
           <div class="context-menu-item" id="menu-reset-view">
-            <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             <span data-i18n="menuResetView">Reset Initial View</span>
           </div>
           <div class="context-menu-divider" id="menu-selected-divider" style="display:none"></div>
           <div class="context-menu-item" id="menu-hide" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a19.7 19.7 0 0 1 4.65-5.36"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c6.5 0 10 8 10 8a19.5 19.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
             <span data-i18n="menuHide">Hide</span>
           </div>
           <div class="context-menu-item" id="menu-isolate" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
             <span data-i18n="menuIsolate">Isolate</span>
           </div>
           <div class="context-menu-item" id="menu-zoom-to" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             <span data-i18n="menuZoomTo">Zoom to</span>
           </div>
           <div class="context-menu-item" id="menu-enable-sec-plane-here" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M3 11h18v2H3v-2zm9-7l-4 4h3v2h2V8h3l-4-4zm0 16l4-4h-3v-2h-2v2H8l4 4z"/></svg>
+            <svg viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><polyline points="8 7 12 3 16 7"/><polyline points="8 17 12 21 16 17"/></svg>
             <span id="menu-enable-sec-plane-here-text" data-i18n="menuEnableSectionPlaneHere">Enable Section Plane Here</span>
           </div>
           <div class="context-menu-item" id="menu-enable-sec-box-here" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 7h4v4H7zm6 0h4v4h-4zm-6 6h4v4H7zm6 0h4v4h-4z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
             <span id="menu-enable-sec-box-here-text" data-i18n="menuEnableSectionBoxHere">Enable Section Box Here</span>
           </div>
           <div class="context-menu-item" id="menu-move-sec-here" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+            <svg viewBox="0 0 24 24"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
             <span id="menu-move-sec-here-text" data-i18n="menuMoveSectionPlaneToHere">Move Section Plane to Here</span>
           </div>
           <div class="context-menu-item" id="menu-group-isolate" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
             <span id="menu-group-isolate-text" data-i18n="menuIsolateGroup">Isolate Group</span>
           </div>
           <div class="context-menu-item" id="menu-group-hide" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a19.7 19.7 0 0 1 4.65-5.36"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c6.5 0 10 8 10 8a19.5 19.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
             <span id="menu-group-hide-text" data-i18n="menuHideGroup">Hide Group</span>
           </div>
           <div class="context-menu-item" id="menu-group-zoom" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             <span id="menu-group-zoom-text" data-i18n="menuZoomGroup">Zoom to Group</span>
           </div>
           <div class="context-menu-item" id="menu-group-sec-box" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zM7 7h4v4H7zm6 0h4v4h-4zm-6 6h4v4H7zm6 0h4v4h-4z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
             <span id="menu-group-sec-box-text" data-i18n="menuFitSectionBoxToGroup">Fit Section Box to Group</span>
           </div>
           <div class="context-menu-divider" id="menu-sectioning-divider" style="display:none"></div>
           <div class="context-menu-item" id="menu-toggle-section-box" style="display:none">
-            <svg id="menu-toggle-section-box-icon" viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>
+            <svg id="menu-toggle-section-box-icon" viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a19.7 19.7 0 0 1 4.65-5.36"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c6.5 0 10 8 10 8a19.5 19.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
             <span id="menu-toggle-section-box-text" data-i18n="menuHideSectionBox">Hide Section Box</span>
           </div>
           <div class="context-menu-item" id="menu-reset-sec-rot" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
             <span data-i18n="menuResetSecRot">Reset Sectioning Rotation</span>
           </div>
           <div class="context-menu-item" id="menu-disable-sectioning" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             <span id="menu-disable-sectioning-text" data-i18n="menuDisableSectioning">Turn Off Sectioning</span>
           </div>
           <div class="context-menu-divider" id="menu-measure-divider" style="display:none"></div>
           <div class="context-menu-item" id="menu-measure-create-point" style="display:none">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="fill:none;stroke:var(--accent)"><circle cx="12" cy="12" r="3"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
             <span data-i18n="menuCreateMeasurePoint">Create Measurement Point</span>
           </div>
           <div class="context-menu-item" id="menu-measure-delete-point" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
             <span data-i18n="menuDeleteMeasurePoint">Delete Measurement Point</span>
           </div>
           <div class="context-menu-item" id="menu-measure-delete-measurement" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
             <span data-i18n="menuDeleteMeasurement">Delete Measurement</span>
           </div>
           <div class="context-menu-item" id="menu-measure-insert-point" style="display:none">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><line x1="12" y1="5" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="19"></line><line x1="4" y1="12" x2="1" y2="12"></line><line x1="23" y1="12" x2="20" y2="12"></line></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><line x1="12" y1="5" x2="12" y2="2"></line><line x1="12" y1="22" x2="12" y2="19"></line><line x1="4" y1="12" x2="1" y2="12"></line><line x1="23" y1="12" x2="20" y2="12"></line></svg>
             <span data-i18n="menuInsertMeasurePoint">Insert Measurement Point</span>
           </div>
           <div class="context-menu-item" id="menu-measure-prepend-point" style="display:none">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>
+            <svg viewBox="0 0 24 24"><path d="M19 12H5"></path><polyline points="12 19 5 12 12 5"></polyline></svg>
             <span data-i18n="menuPrependMeasurePoint">Add Point Before</span>
           </div>
           <div class="context-menu-item" id="menu-measure-append-point" style="display:none">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><polyline points="12 5 19 12 12 19"></polyline></svg>
+            <svg viewBox="0 0 24 24"><path d="M5 12h14"></path><polyline points="12 5 19 12 12 19"></polyline></svg>
             <span data-i18n="menuAppendMeasurePoint">Add Point After</span>
           </div>
           <div class="context-menu-item" id="menu-measure-break-closure" style="display:none">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="6" y1="9" x2="6" y2="15"></line><line x1="9" y1="18" x2="15" y2="18"></line></svg>
+            <svg viewBox="0 0 24 24"><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="6" y1="9" x2="6" y2="15"></line><line x1="9" y1="18" x2="15" y2="18"></line></svg>
             <span data-i18n="menuBreakClosure">Break Closed Polyline</span>
           </div>
           <div class="context-menu-divider" id="menu-file-divider" style="display:none"></div>
           <div class="context-menu-item" id="menu-file-zoom" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             <span id="menu-file-zoom-text" data-i18n="menuFileZoom">Zoom to File</span>
           </div>
           <div class="context-menu-item" id="menu-file-isolate" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
             <span id="menu-file-isolate-text" data-i18n="menuFileIsolate">Isolate File</span>
           </div>
           <div class="context-menu-item" id="menu-file-hide" style="display:none">
-            <svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a19.7 19.7 0 0 1 4.65-5.36"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c6.5 0 10 8 10 8a19.5 19.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
             <span id="menu-file-hide-text" data-i18n="menuFileHide">Hide File</span>
           </div>
           <div class="context-menu-item menu-danger" id="menu-file-remove" style="display:none">
-            <svg viewBox="0 0 24 24" style="fill:#ef4444"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-            <span id="menu-file-remove-text" data-i18n="menuFileRemove" style="color:#ef4444;font-weight:600">Remove from Scene</span>
+            <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            <span id="menu-file-remove-text" data-i18n="menuFileRemove">Remove from Scene</span>
           </div>
         </div>
 
@@ -11539,6 +12020,10 @@ mark.help-match-highlight {
         <div class="status-metric">X: <span id="coord-x">0.0</span></div>
         <div class="status-metric">Y: <span id="coord-y">0.0</span></div>
         <div class="status-metric">RL: <span id="coord-rl">0.00</span></div>
+        <button type="button" class="bottom-coord-copy-btn" id="btn-copy-coords" title="Copy Coordinates (Alt+C)" data-i18n-title="copyCoordsTitle" aria-label="Copy Coordinates">
+          <svg class="coord-copy-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <svg class="coord-check-ico" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
         <div class="divider"></div>
         <div class="status-metric"><span data-i18n="statTriangles">Triangles</span>: <span id="stat-triangles-val">0</span></div>
         <div class="status-metric"><span data-i18n="statVertices">Vertices</span>: <span id="stat-vertices-val">0</span></div>
@@ -11895,6 +12380,13 @@ mark.help-match-highlight {
               <span class="keys-revit" style="display:none;"><span class="shortcuts-hud-kbd">Delete</span></span>
             </div>
           </div>
+          <div class="shortcuts-item-row">
+            <span class="shortcuts-item-desc" data-i18n="shortcutsDescCopyCoords">Copy Hovered Coordinates (CSV)</span>
+            <div class="shortcuts-item-keys">
+              <span class="keys-standard"><span class="shortcuts-hud-kbd">Alt</span>+<span class="shortcuts-hud-kbd">C</span></span>
+              <span class="keys-revit" style="display:none;"><span class="shortcuts-hud-kbd">Alt</span>+<span class="shortcuts-hud-kbd">C</span></span>
+            </div>
+          </div>
         </div>
 
         <!-- Group 2: Sectioning & Clipping -->
@@ -12086,7 +12578,7 @@ mark.help-match-highlight {
   </div>
   <!-- ONLINE 3D TILES MODAL -->
   <dialog id="online-tiles3d-modal" class="online-tiles3d-dialog" closedby="any" aria-labelledby="online-t3d-modal-title">
-    <div class="las-modal-card online-t3d-card">
+    <div class="las-modal-card online-t3d-card" tabindex="-1">
       <div class="las-modal-header">
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="font-size:20px;">🌐</span>
@@ -12252,8 +12744,8 @@ mark.help-match-highlight {
         <div id="online-t3d-error" class="online-t3d-error" style="display:none;"></div>
       </div>
       <div class="las-modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
-        <button type="button" class="small-btn" id="btn-online-t3d-cancel" style="padding:7px 16px;" data-i18n="btnCancel">Cancel</button>
-        <button type="button" class="btn-primary" id="btn-online-t3d-load" style="padding:7px 18px;" data-i18n="onlineTilesLoadBtn" disabled>Overlay Online Tiles</button>
+        <button type="button" class="small-btn" id="btn-online-t3d-cancel" data-i18n="btnCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="btn-online-t3d-load" data-i18n="onlineTilesLoadBtn" disabled>Overlay Online Tiles</button>
       </div>
     </div>
   </dialog>
@@ -30961,6 +31453,7 @@ const I18N = {
       shortcutsDescMeasureRadius: "Radius / Curvature",
       shortcutsDescZoomFit: "Zoom to Fit / Model Extents",
       shortcutsDescMeasureClear: "Clear Current Measurements",
+      shortcutsDescCopyCoords: "Copy Hovered Coordinates (CSV)",
       shortcutsDescSectionPlane: "Toggle Section Plane",
       shortcutsDescSectionBox: "Toggle Section Box",
       shortcutsDescSectionFlip: "Flip Cut Direction",
@@ -31096,6 +31589,8 @@ const I18N = {
       showShort: "Show",
       hideShort: "Hide",
       statusReady: "Ready",
+      copyCoordsTitle: "Copy Coordinates (Alt+C)",
+      coordsCopied: "Copied Coords",
       shortcutsHudFooterTip: "Tip: Configure shortcuts in Settings. Press '?' or Esc to dismiss.",
       resetOpacity: "Reset Opacity",
       opacityLabel: "Opacity makes a building see-through without hiding it",
@@ -31730,6 +32225,7 @@ const I18N = {
       shortcutsDescMeasureRadius: "圆弧/曲率半径测量",
       shortcutsDescZoomFit: "全局缩放 / 最大化居中",
       shortcutsDescMeasureClear: "清空当前测量标注",
+      shortcutsDescCopyCoords: "复制当前悬停坐标 (CSV)",
       shortcutsDescSectionPlane: "开启/关闭单剖切面",
       shortcutsDescSectionBox: "开启/关闭六向剖切盒",
       shortcutsDescSectionFlip: "翻转剖切切除方向",
@@ -31865,6 +32361,8 @@ const I18N = {
       showShort: "显示",
       hideShort: "隐藏",
       statusReady: "就绪",
+      copyCoordsTitle: "复制坐标 (Alt+C)",
+      coordsCopied: "已复制坐标",
       shortcutsHudFooterTip: "提示：可在「设置」中切换快捷键方案，按 '?' 或 Esc 关闭。",
       resetOpacity: "重置透明度",
       opacityLabel: "调节结构透明度可透视内部细节而无需隐藏建筑",
@@ -51299,10 +51797,10 @@ self.onmessage = function(e) {
         if (this.activeSource === 'basemap2d') {
           const paneG = this._el('online-t3d-pane-google');
           const storageRow = document.querySelector('#online-tiles3d-modal .online-t3d-storage-row');
-          const showG = Boolean(bmChkG && bmChkG.checked);
-          this._mountGoogleAuthPane(showG);
-          if (paneG) paneG.style.display = showG ? 'block' : 'none';
-          if (storageRow) storageRow.style.display = showG ? 'flex' : 'none';
+          this._mountGoogleAuthPane(true);
+          if (paneG) paneG.style.display = 'block';
+          if (storageRow) storageRow.style.display = 'flex';
+          this._syncBm2dCardStates();
           this._refreshSessionBadge();
           this._refreshAnchorStatus();
         }
@@ -51395,6 +51893,27 @@ self.onmessage = function(e) {
       this.applyLocalization();
     }
 
+    _syncBm2dCardStates() {
+      const ids = ['bm2d-chk-google', 'bm2d-chk-wayback', 'bm2d-chk-onemap'];
+      const waybackReady = Array.isArray(this._waybackModalCatalog) && this._waybackModalCatalog.length > 0;
+      ids.forEach((chkId) => {
+        const chk = this._el(chkId);
+        if (!chk) return;
+        const card = chk.closest('.bm2d-layer-card');
+        if (!card) return;
+        const enabled = Boolean(chk.checked);
+        card.classList.toggle('is-unchecked', !enabled);
+        card.querySelectorAll('button, input, select').forEach((ctrl) => {
+          if (ctrl === chk) return;
+          if (ctrl.id === 'bm2d-modal-wayback-select') {
+            ctrl.disabled = !enabled || !waybackReady;
+          } else {
+            ctrl.disabled = !enabled;
+          }
+        });
+      });
+    }
+
     _mountGoogleAuthPane(intoGoogle2dCard) {
       const paneG = this._el('online-t3d-pane-google');
       const slot = this._el('bm2d-google-auth-slot');
@@ -51406,6 +51925,9 @@ self.onmessage = function(e) {
       } else {
         if (paneG.parentElement !== home) home.appendChild(paneG);
         slot.style.display = 'none';
+        paneG.querySelectorAll('button, input, select').forEach((ctrl) => {
+          ctrl.disabled = false;
+        });
       }
     }
 
@@ -51425,19 +51947,19 @@ self.onmessage = function(e) {
       if (tabB) tabB.classList.toggle('active', this.activeSource === 'basemap2d');
       if (tabC) tabC.classList.toggle('active', this.activeSource === 'cesium');
 
-      const intoGoogle2d = this.activeSource === 'basemap2d' && Boolean(bmChkG && bmChkG.checked);
+      const intoGoogle2d = this.activeSource === 'basemap2d';
       const showGoogleAuth = this.activeSource === 'google' || intoGoogle2d;
-      const needsCredentials = this.activeSource !== 'basemap2d' || Boolean(bmChkG && bmChkG.checked);
       this._mountGoogleAuthPane(intoGoogle2d);
       if (paneB) paneB.style.display = this.activeSource === 'basemap2d' ? 'block' : 'none';
       if (paneG) paneG.style.display = showGoogleAuth ? 'block' : 'none';
       if (paneC) paneC.style.display = this.activeSource === 'cesium' ? 'block' : 'none';
       if (radiusSec) radiusSec.style.display = this.activeSource === 'basemap2d' ? 'none' : 'block';
-      if (storageRow) storageRow.style.display = needsCredentials ? 'flex' : 'none';
+      if (storageRow) storageRow.style.display = 'flex';
 
       if (this.activeSource === 'basemap2d') {
         this._initWaybackModalPicker();
       }
+      this._syncBm2dCardStates();
       this._refreshAnchorStatus();
       this._refreshSessionBadge();
       this._setError('');
@@ -51463,7 +51985,7 @@ self.onmessage = function(e) {
       if (prevVal && list.some((it) => String(it.releaseNum) === prevVal)) {
         sel.value = prevVal;
       }
-      sel.disabled = false;
+      sel.disabled = !Boolean(this._el('bm2d-chk-wayback')?.checked);
       if (statusEl) {
         if (wantLocal && Array.isArray(this._waybackModalLocal)) {
           statusEl.textContent = t('bm2dWaybackCountLocal', { n: this._waybackModalLocal.length, total: all.length },
@@ -51691,9 +52213,14 @@ self.onmessage = function(e) {
         if (remChk) remChk.checked = Boolean(saved.googlePasscode || saved.googleApiKey || saved.cesiumToken);
       }
 
+      this._syncBm2dCardStates();
       this._refreshSessionBadge();
       if (!modal.open) {
         modal.showModal();
+        const card = modal.querySelector('.online-t3d-card');
+        if (card && typeof card.focus === 'function') {
+          card.focus({ preventScroll: true });
+        }
       }
     }
 
@@ -60559,6 +61086,9 @@ class BIMHelpSystem {
         <div class="help-dialog-resizer" id="help-dialog-resizer" title="Resize"></div>
       `;
       document.body.appendChild(helpDialog);
+      if (this.app && typeof this.app.attachPanelAmbientGlow === 'function') {
+        this.app.attachPanelAmbientGlow(helpDialog);
+      }
     }
 
     // 3. Spotlight Overlay for Help Manual Feature Locating
@@ -61246,7 +61776,7 @@ class BIMHelpSystem {
     }
   }
 
-  renderHelpDialogContent(resetSearch = true) {
+  renderHelpDialogContent(resetSearch = true, preserveState = false) {
     const data = this.getData();
     const title = document.getElementById('help-dialog-title');
     const rerunText = document.getElementById('help-btn-rerun-text');
@@ -61254,6 +61784,22 @@ class BIMHelpSystem {
     const clearBtn = document.getElementById('help-search-clear-btn');
     const emptyState = document.getElementById('help-search-empty-state');
     const accordionList = document.getElementById('help-accordion-list');
+    const bodyEl = document.getElementById('help-dialog-body');
+
+    const savedScrollTop = (preserveState && bodyEl) ? bodyEl.scrollTop : 0;
+    const savedExpandedIds = new Set();
+    let hasExistingItems = false;
+    if (preserveState && accordionList) {
+      const existing = accordionList.querySelectorAll('.help-accordion-item');
+      hasExistingItems = existing.length > 0;
+      existing.forEach((el) => {
+        if (el.classList.contains('active')) {
+          const secId = el.getAttribute('data-sec-id');
+          if (secId) savedExpandedIds.add(secId);
+        }
+      });
+    }
+    const savedQuery = (preserveState && !resetSearch && searchInput) ? searchInput.value : '';
 
     if (title) {
       title.textContent = data.helpTitle;
@@ -61281,8 +61827,9 @@ class BIMHelpSystem {
     if (accordionList) {
       let html = '';
       data.helpSections.forEach((sec, idx) => {
-        // Expand first section by default
-        const isActive = idx === 0 ? 'active' : '';
+        const isActive = (preserveState && hasExistingItems)
+          ? (savedExpandedIds.has(sec.id) ? 'active' : '')
+          : (idx === 0 ? 'active' : '');
         html += `
           <div class="help-accordion-item ${isActive}" data-sec-id="${sec.id}">
             <div class="help-accordion-header">
@@ -61297,6 +61844,13 @@ class BIMHelpSystem {
         `;
       });
       accordionList.innerHTML = html;
+
+      if (preserveState && savedQuery && savedQuery.trim().length > 0) {
+        this.filterHelpContent(savedQuery);
+      }
+      if (preserveState && bodyEl) {
+        bodyEl.scrollTop = savedScrollTop;
+      }
     }
   }
 
@@ -61665,7 +62219,7 @@ class BIMHelpSystem {
   // --- LANGUAGE CHANGE HOOK ---
   onLanguageChanged() {
     if (this.isHelpDialogOpen) {
-      this.renderHelpDialogContent();
+      this.renderHelpDialogContent(false, true);
     }
     if (this.isTourActive) {
       const welcome = document.getElementById('tour-welcome-modal');
@@ -70302,12 +70856,62 @@ class BIMViewerApp {
       return;
     }
 
-    const prevModelFileCollapsedMap = new Map();
-    if (this.virtualStructTree && this.virtualStructTree.groups) {
-      this.virtualStructTree.groups.forEach(fg => {
-        if (fg.key) prevModelFileCollapsedMap.set(fg.key, fg.collapsed);
+    const snapshotTreeState = (tree) => {
+      const snap = {
+        fileCollapsed: new Map(),
+        groupCollapsed: new Map(),
+        scrollTop: (tree && tree.container) ? tree.container.scrollTop : 0
+      };
+      const walkGroups = (fileKey, groups, prefix) => {
+        (groups || []).forEach(g => {
+          const gKey = g.fullPath || (prefix ? `${prefix} / ${g.name}` : g.name);
+          snap.groupCollapsed.set(`${fileKey}::${gKey}`, Boolean(g.collapsed));
+          if (g.children && g.children.length > 0) {
+            walkGroups(fileKey, g.children, gKey);
+          }
+        });
+      };
+      if (tree && tree.groups) {
+        tree.groups.forEach(fg => {
+          if (!fg.key) return;
+          snap.fileCollapsed.set(fg.key, Boolean(fg.collapsed));
+          if (fg.groups && fg.groups.length > 0) {
+            walkGroups(fg.key, fg.groups, '');
+          }
+        });
+      }
+      return snap;
+    };
+
+    const applyTreeState = (files, snap) => {
+      if (!snap) return;
+      const walkGroups = (fileKey, groups, prefix) => {
+        (groups || []).forEach(g => {
+          const gKey = g.fullPath || (prefix ? `${prefix} / ${g.name}` : g.name);
+          const fullKey = `${fileKey}::${gKey}`;
+          if (snap.groupCollapsed.has(fullKey)) {
+            g.collapsed = snap.groupCollapsed.get(fullKey);
+          }
+          if (g.children && g.children.length > 0) {
+            walkGroups(fileKey, g.children, gKey);
+          }
+        });
+      };
+      (files || []).forEach(fg => {
+        if (!fg.key) return;
+        if (snap.fileCollapsed.has(fg.key)) {
+          fg.collapsed = snap.fileCollapsed.get(fg.key);
+        }
+        if (fg.groups && fg.groups.length > 0) {
+          walkGroups(fg.key, fg.groups, '');
+        }
       });
-    }
+    };
+
+    const structSnap = snapshotTreeState(this.virtualStructTree);
+    const levelsSnap = snapshotTreeState(this.virtualLevelsTree);
+    const elemSnap = snapshotTreeState(this.virtualElemTree);
+    const prevModelFileCollapsedMap = structSnap.fileCollapsed;
 
     const structureFiles = [];
     const levelFiles = [];
@@ -70565,6 +71169,10 @@ class BIMViewerApp {
       });
     }
 
+    applyTreeState(structureFiles, structSnap);
+    applyTreeState(levelFiles, levelsSnap);
+    applyTreeState(elementFiles, elemSnap);
+
     this.virtualLevelsData = levelFiles;
     this.virtualElemData = elementFiles;
 
@@ -70592,6 +71200,18 @@ class BIMViewerApp {
       if (this.virtualLevelsTree) this.virtualLevelsTree.setFilter(activeFilterQ);
       if (this.virtualElemTree) this.virtualElemTree.setFilter(activeFilterQ);
     }
+
+    const restoreScrollAndSelection = (tree, snap) => {
+      if (!tree) return;
+      if (tree.container && snap && snap.scrollTop > 0) {
+        tree.container.scrollTop = Math.min(snap.scrollTop, Math.max(0, tree.totalHeight - (tree.container.clientHeight || 0)));
+      }
+      tree.render();
+      tree.syncSelection();
+    };
+    restoreScrollAndSelection(this.virtualStructTree, structSnap);
+    restoreScrollAndSelection(this.virtualLevelsTree, levelsSnap);
+    restoreScrollAndSelection(this.virtualElemTree, elemSnap);
   }
 
   isModelElementMesh(obj) {
@@ -78116,10 +78736,39 @@ class BIMViewerApp {
         }
       });
     });
+    this._lastTriCount = triCount;
+    this._lastVertCount = vertCount;
+    this.renderBottomGeoStats();
+  }
+
+  formatBottomGeoCount(count) {
+    const n = Math.round(Number(count) || 0);
+    if (n < 100000000) return n.toLocaleString();
+    const isZh = typeof I18N !== 'undefined' && I18N.currentLang === 'zh';
+    if (isZh) {
+      const qianwanTotal = Math.round(n / 1e7);
+      const yi = Math.floor(qianwanTotal / 10);
+      const qianwan = qianwanTotal % 10;
+      return qianwan > 0 ? `${yi}亿${qianwan}千万` : `${yi}亿`;
+    }
+    const millions = n / 1e6;
+    const formatted = millions >= 1000 ? Math.round(millions).toString() : millions.toFixed(1).replace(/\.0$/, '');
+    return `${formatted}M`;
+  }
+
+  renderBottomGeoStats() {
+    const triCount = this._lastTriCount || 0;
+    const vertCount = this._lastVertCount || 0;
     const triEl = document.getElementById('stat-triangles-val');
     const vertEl = document.getElementById('stat-vertices-val');
-    if (triEl) triEl.textContent = Math.round(triCount).toLocaleString();
-    if (vertEl) vertEl.textContent = Math.round(vertCount).toLocaleString();
+    if (triEl) {
+      triEl.textContent = this.formatBottomGeoCount(triCount);
+      triEl.title = triCount >= 100000000 ? Math.round(triCount).toLocaleString() : '';
+    }
+    if (vertEl) {
+      vertEl.textContent = this.formatBottomGeoCount(vertCount);
+      vertEl.title = vertCount >= 100000000 ? Math.round(vertCount).toLocaleString() : '';
+    }
   }
   
   // Window Responsive Adaptive Layout:
@@ -79804,8 +80453,8 @@ class BIMViewerApp {
         }
         if (itemToggleSecBoxIcon) {
           itemToggleSecBoxIcon.innerHTML = isVis ? 
-            '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>' :
-            '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+            '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a19.7 19.7 0 0 1 4.65-5.36"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c6.5 0 10 8 10 8a19.5 19.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>' :
+            '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
         }
       } else {
         itemToggleSecBox.style.display = 'none';
@@ -79998,8 +80647,8 @@ class BIMViewerApp {
         }
         if (itemToggleSecBoxIcon) {
           itemToggleSecBoxIcon.innerHTML = isVis ? 
-            '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>' :
-            '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+            '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a19.7 19.7 0 0 1 4.65-5.36"/><path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c6.5 0 10 8 10 8a19.5 19.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>' :
+            '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
         }
       } else {
         itemToggleSecBox.style.display = 'none';
@@ -80059,6 +80708,40 @@ class BIMViewerApp {
     // Global keyboard handling (Escape, Enter, Alt+Arrows, CAD shortcuts) centralized in handleGlobalKeyDown()
 
     this.canvas.addEventListener('wheel', () => this.hideContextMenu(), { passive: true });
+
+    // Suppress native browser context menu on non-menu UI areas while keeping Cut/Copy/Paste
+    // for text inputs and right-clicks directly on highlighted text.
+    const nonTextInputTypes = new Set([
+      'checkbox', 'radio', 'range', 'color', 'button', 'submit', 'reset', 'file', 'image', 'hidden'
+    ]);
+    document.addEventListener('contextmenu', (e) => {
+      if (e.defaultPrevented) return;
+
+      const target = e.target;
+      if (target && target.nodeType === 1) {
+        const tag = target.tagName;
+        if (tag === 'TEXTAREA' || target.isContentEditable) return;
+        if (tag === 'INPUT' && !nonTextInputTypes.has((target.type || 'text').toLowerCase())) {
+          return;
+        }
+      }
+
+      const sel = window.getSelection ? window.getSelection() : null;
+      if (sel && !sel.isCollapsed && sel.toString().trim().length > 0 && sel.rangeCount > 0) {
+        const rects = sel.getRangeAt(0).getClientRects();
+        for (let i = 0; i < rects.length; i++) {
+          const r = rects[i];
+          if (e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4) {
+            return;
+          }
+        }
+      }
+
+      e.preventDefault();
+      if (!menu.contains(target)) {
+        this.hideContextMenu();
+      }
+    });
 
     // Menu Item Actions
     const btnShowAll = document.getElementById('menu-show-all');
@@ -80711,7 +81394,29 @@ class BIMViewerApp {
     }
     if (!this.shortcutsCapsuleEl) return;
     if (this.shortcutsCapsuleKeysEl) {
-      this.shortcutsCapsuleKeysEl.textContent = text;
+      this.shortcutsCapsuleKeysEl.textContent = '';
+      const raw = typeof text === 'string' ? text : String(text || '');
+      const sepIdx = raw.indexOf('  ');
+      if (sepIdx > 0) {
+        const kbd = document.createElement('kbd');
+        kbd.className = 'shortcuts-capsule-kbd';
+        kbd.textContent = raw.slice(0, sepIdx).trim();
+        const desc = document.createElement('span');
+        desc.className = 'shortcuts-capsule-desc';
+        desc.textContent = raw.slice(sepIdx + 2).trim();
+        this.shortcutsCapsuleKeysEl.appendChild(kbd);
+        this.shortcutsCapsuleKeysEl.appendChild(desc);
+      } else if (raw.length > 0 && raw.length <= 6) {
+        const kbd = document.createElement('kbd');
+        kbd.className = 'shortcuts-capsule-kbd';
+        kbd.textContent = raw.trim();
+        this.shortcutsCapsuleKeysEl.appendChild(kbd);
+      } else {
+        const desc = document.createElement('span');
+        desc.className = 'shortcuts-capsule-desc';
+        desc.textContent = raw;
+        this.shortcutsCapsuleKeysEl.appendChild(desc);
+      }
     }
     this.shortcutsCapsuleEl.classList.remove('matched');
     if (isMatched) {
@@ -80971,20 +81676,45 @@ class BIMViewerApp {
       return;
     }
 
-    // 4. Escape Key: dismiss current mode, popover, context menu, clear selection
+    // 4. Escape Key: strict Fluent 2 one-layer-per-press dismissal
     if (e.key === 'Escape') {
       this.resetShortcutsBuffer();
       this.hideShortcutsCapsule();
+
+      // Layer A: Open File Dropdown menu
+      const openMenu = document.getElementById('open-file-dropdown');
+      if (openMenu && openMenu.style.display === 'block') {
+        openMenu.style.display = 'none';
+        return;
+      }
+
+      // Layer B: Multi-point closure popover
       if (this.pendingClosureAction) {
         this.hideMultiPointClosurePopover();
         return;
       }
-      this.hideContextMenu();
+
+      // Layer C: Context menu
+      const ctxMenu = document.getElementById('context-menu');
+      if (ctxMenu && ctxMenu.style.display && ctxMenu.style.display !== 'none') {
+        this.hideContextMenu();
+        return;
+      }
+
+      // Layer D: Snap flyout bar
+      if (this.snapEngine && this.snapEngine.flyoutOpen) {
+        this.snapEngine.setFlyoutOpen(false);
+        return;
+      }
+
+      // Layer E: Active measurements
       if (this.pendingDistanceStart) {
         this.cancelPendingDistanceStart();
+        return;
       }
       if (this.pendingAngleState) {
         this.cancelPendingAngleStart();
+        return;
       }
       if (this.multiPointInsertSegIdx >= 0) {
         this.multiPointInsertSegIdx = -1;
@@ -81000,12 +81730,23 @@ class BIMViewerApp {
         } else {
           this.cancelPendingMultiPoint();
         }
+        return;
       }
-      if (this.snapEngine && this.snapEngine.flyoutOpen) {
-        this.snapEngine.setFlyoutOpen(false);
-      }
+
+      // Layer F: Active 3D selection
       if ((this.selectedMeshes && this.selectedMeshes.length > 0) || this.selectedMesh) {
         this.clearSelection();
+        return;
+      }
+
+      // Layer G: Floating Settings / Tools panels
+      if (this.isFloatingSettingsOpen) {
+        this.closeFloatingSettings();
+        return;
+      }
+      if (this.isFloatingToolsOpen) {
+        this.closeFloatingTools();
+        return;
       }
       return;
     }
@@ -81067,6 +81808,11 @@ class BIMViewerApp {
       e.preventDefault();
       this.unhideAll();
       this.showShortcutsCapsule('Alt+H  ' + (I18N.t('shortcutsDescUnhide') || 'Unhide All'), true);
+      return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'c' || e.key === 'C')) {
+      e.preventDefault();
+      this.copyCurrentCoordinates(true);
       return;
     }
 
@@ -88207,6 +88953,7 @@ class BIMViewerApp {
       this.buildHierarchyTree();
       this.updateBottomLegend();
       this.updateBottomStatusContext();
+      this.renderBottomGeoStats();
       this.updateClippingModeBtnWidths();
       this.updateLightModeBtnWidths();
       this.updateCameraProjUI();
@@ -88214,8 +88961,14 @@ class BIMViewerApp {
       this.updateViewHistoryUI();
       if (this.snapEngine) this.snapEngine.syncMagnetActiveState();
       if (this.onlineTiles3dController) this.onlineTiles3dController.applyLocalization();
+      const inspectorEl = document.getElementById('inspector-content');
+      const prevInspectorScroll = inspectorEl ? inspectorEl.scrollTop : 0;
       if (this.tiles3dManager && this.tiles3dManager.isTilesetSelected) {
         this.tiles3dManager.renderInspectorCard();
+      } else if (this.pointCloudManager && this.pointCloudManager.isPointCloudSelected) {
+        this.pointCloudManager.renderInspectorCard();
+      } else if (this.basemap2dManager && this.basemap2dManager.isLayerSelected) {
+        this.basemap2dManager.renderInspectorCard();
       } else if (this.selectedMeshes && this.selectedMeshes.length > 1) {
         this.selectElements(this.selectedMeshes);
       } else if (this.selectedMesh) {
@@ -88223,6 +88976,10 @@ class BIMViewerApp {
       } else {
         this.renderModelInfoInspector();
       }
+      if (inspectorEl && prevInspectorScroll > 0) {
+        inspectorEl.scrollTop = prevInspectorScroll;
+      }
+      this.syncTreeSelection();
     });
     
     // 2. Open File & Folder Input with Split Button & Append Menu
@@ -89506,78 +90263,390 @@ class BIMViewerApp {
 
     // Panel Ambient Cursor Spotlight Glow Setup
     this.initPanelAmbientGlow();
+
+    // Fluent 2 Sliding Segmented Control Indicator Setup
+    this.initSegmentedIndicators();
+
+    // Fluent 2 Range Slider Active Rail Sync
+    this.initSliderTrackFills();
+
+    // Bottom Bar Coordinate Copy Button
+    const btnCopyCoords = document.getElementById('btn-copy-coords');
+    if (btnCopyCoords) {
+      btnCopyCoords.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.copyCurrentCoordinates();
+      });
+    }
+  }
+
+  copyCurrentCoordinates(viaShortcut = false) {
+    const xEl = document.getElementById('coord-x');
+    const yEl = document.getElementById('coord-y');
+    const rlEl = document.getElementById('coord-rl');
+    const x = (xEl && xEl.textContent ? xEl.textContent.trim() : '') || '0.0';
+    const y = (yEl && yEl.textContent ? yEl.textContent.trim() : '') || '0.0';
+    const rl = (rlEl && rlEl.textContent ? rlEl.textContent.trim() : '') || '0.00';
+    const csv = `${x}, ${y}, ${rl}`;
+
+    const fallbackCopy = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = csv;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (_) {}
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(csv).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+
+    const btn = document.getElementById('btn-copy-coords');
+    if (btn) {
+      btn.classList.add('copied');
+      if (this._coordCopyTimer) clearTimeout(this._coordCopyTimer);
+      this._coordCopyTimer = setTimeout(() => {
+        btn.classList.remove('copied');
+        this._coordCopyTimer = null;
+      }, 1200);
+    }
+
+    const label = (typeof I18N !== 'undefined' && I18N.t('coordsCopied')) || 'Copied Coords';
+    if (this.showShortcutsCapsule) {
+      const msg = viaShortcut ? `Alt+C  ${label}: ${csv}` : `${label}: ${csv}`;
+      this.showShortcutsCapsule(msg, true);
+    }
+  }
+
+  attachPanelAmbientGlow(panel) {
+    if (!panel || panel.nodeType !== 1 || panel.dataset.revealPanel === 'true') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const REVEAL_TARGET_SELECTOR = '.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .measure-mode-btn, .measure-result-card, .tree-action-btn, .small-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone';
+    const REVEAL_RADIUS_SQ = 150 * 150;
+
+    panel.dataset.revealPanel = 'true';
+    if (window.getComputedStyle(panel).position === 'static') {
+      panel.style.position = 'relative';
+    }
+
+    // Create isolated GPU-composited reveal boundary (neutral sheen + 1px border reveal)
+    const boundary = document.createElement('div');
+    boundary.className = 'panel-glow-boundary';
+    const spotlight = document.createElement('div');
+    spotlight.className = 'panel-glow-spotlight';
+    const borderReveal = document.createElement('div');
+    borderReveal.className = 'panel-reveal-border';
+    boundary.appendChild(spotlight);
+    boundary.appendChild(borderReveal);
+    panel.appendChild(boundary);
+
+    let isHovered = false;
+    let rafId = null;
+    let cachedRect = null;
+    let cachedTargets = null;
+    const activeTargets = new Set();
+    let latestClientX = 0;
+    let latestClientY = 0;
+
+    const clearActiveTargets = () => {
+      activeTargets.forEach(el => el.classList.remove('reveal-near'));
+      activeTargets.clear();
+    };
+
+    const invalidateCache = () => {
+      cachedRect = null;
+      cachedTargets = null;
+    };
+
+    const refreshTargets = () => {
+      cachedRect = panel.getBoundingClientRect();
+      const nodes = panel.querySelectorAll(REVEAL_TARGET_SELECTOR);
+      const list = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const el = nodes[i];
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        list.push({
+          el,
+          dx: r.left - cachedRect.left,
+          dy: r.top - cachedRect.top,
+          w: r.width,
+          h: r.height,
+        });
+      }
+      cachedTargets = list;
+    };
+
+    const renderGlow = () => {
+      rafId = null;
+      if (!isHovered) return;
+      if (!cachedRect || !cachedTargets) refreshTargets();
+      const x = Math.round(latestClientX - cachedRect.left);
+      const y = Math.round(latestClientY - cachedRect.top);
+      spotlight.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      boundary.style.setProperty('--reveal-x', `${x}px`);
+      boundary.style.setProperty('--reveal-y', `${y}px`);
+
+      for (let i = 0; i < cachedTargets.length; i++) {
+        const item = cachedTargets[i];
+        const cx = x < item.dx ? item.dx : (x > item.dx + item.w ? item.dx + item.w : x);
+        const cy = y < item.dy ? item.dy : (y > item.dy + item.h ? item.dy + item.h : y);
+        const distX = x - cx;
+        const distY = y - cy;
+        const distSq = distX * distX + distY * distY;
+        if (distSq <= REVEAL_RADIUS_SQ) {
+          item.el.style.setProperty('--rx', `${x - item.dx}px`);
+          item.el.style.setProperty('--ry', `${y - item.dy}px`);
+          if (!activeTargets.has(item.el)) {
+            item.el.classList.add('reveal-near');
+            activeTargets.add(item.el);
+          }
+        } else if (activeTargets.has(item.el)) {
+          item.el.classList.remove('reveal-near');
+          activeTargets.delete(item.el);
+        }
+      }
+    };
+
+    panel.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch') return;
+      isHovered = true;
+      refreshTargets();
+      boundary.classList.add('active');
+      latestClientX = e.clientX;
+      latestClientY = e.clientY;
+      if (!rafId) {
+        rafId = requestAnimationFrame(renderGlow);
+      }
+    });
+
+    panel.addEventListener('pointerleave', () => {
+      isHovered = false;
+      invalidateCache();
+      clearActiveTargets();
+      boundary.classList.remove('active');
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    });
+
+    panel.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      if (!isHovered) {
+        isHovered = true;
+        refreshTargets();
+        boundary.classList.add('active');
+      }
+      latestClientX = e.clientX;
+      latestClientY = e.clientY;
+      if (!rafId) {
+        rafId = requestAnimationFrame(renderGlow);
+      }
+    }, { passive: true });
+
+    panel.addEventListener('scroll', invalidateCache, { passive: true, capture: true });
+    panel.addEventListener('click', invalidateCache, { passive: true });
+    window.addEventListener('resize', invalidateCache, { passive: true });
   }
 
   initPanelAmbientGlow() {
-    const panelIds = ['left-sidebar', 'right-sidebar', 'floating-tools-panel'];
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const panelIds = ['left-sidebar', 'right-sidebar', 'floating-tools-panel', 'floating-settings-panel', 'floating-help-dialog'];
     panelIds.forEach(id => {
       const panel = document.getElementById(id);
-      if (!panel) return;
+      if (panel) this.attachPanelAmbientGlow(panel);
+    });
 
-      // Create isolated GPU-composited glow boundary and spotlight follower
-      const boundary = document.createElement('div');
-      boundary.className = 'panel-glow-boundary';
-      const spotlight = document.createElement('div');
-      spotlight.className = 'panel-glow-spotlight';
-      boundary.appendChild(spotlight);
-      panel.appendChild(boundary);
+    const modalSelector = '.online-t3d-card, .las-modal-card, .modal-card, .compare-modal-card, .shortcuts-hud-card, .floating-help-dialog';
+    document.querySelectorAll(modalSelector).forEach(el => this.attachPanelAmbientGlow(el));
 
-      let isHovered = false;
-      let rafId = null;
-      let cachedRect = null;
-      let latestClientX = 0;
-      let latestClientY = 0;
-
-      const updateRect = () => {
-        cachedRect = panel.getBoundingClientRect();
-      };
-
-      const renderGlow = () => {
-        rafId = null;
-        if (!isHovered) return;
-        if (!cachedRect) updateRect();
-        const x = Math.round(latestClientX - cachedRect.left);
-        const y = Math.round(latestClientY - cachedRect.top);
-        spotlight.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      };
-
-      panel.addEventListener('pointerenter', (e) => {
-        isHovered = true;
-        updateRect();
-        boundary.classList.add('active');
-        latestClientX = e.clientX;
-        latestClientY = e.clientY;
-        if (!rafId) {
-          rafId = requestAnimationFrame(renderGlow);
+    if (!this._revealBodyObserver && typeof MutationObserver !== 'undefined') {
+      this._revealBodyObserver = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+          const added = mutations[i].addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            const node = added[j];
+            if (!node || node.nodeType !== 1) continue;
+            if (node.matches && node.matches(modalSelector)) {
+              this.attachPanelAmbientGlow(node);
+            }
+            if (node.querySelectorAll) {
+              node.querySelectorAll(modalSelector).forEach(el => this.attachPanelAmbientGlow(el));
+            }
+          }
         }
       });
+      this._revealBodyObserver.observe(document.body, { childList: true, subtree: false });
+    }
+  }
 
-      panel.addEventListener('pointerleave', () => {
-        isHovered = false;
-        cachedRect = null;
-        boundary.classList.remove('active');
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
+  initSegmentedIndicators() {
+    const controls = document.querySelectorAll('.segmented-control, .shortcuts-hud-segmented');
+    if (!controls.length) return;
+
+    const syncMap = new WeakMap();
+    const sharedRO = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver((entries) => {
+          for (let i = 0; i < entries.length; i++) {
+            const fn = syncMap.get(entries[i].target);
+            if (fn) fn(false);
+          }
+        })
+      : null;
+
+    controls.forEach((ctrl) => {
+      let ind = ctrl.querySelector(':scope > .segment-indicator');
+      if (!ind) {
+        ind = document.createElement('span');
+        ind.className = 'segment-indicator';
+        ind.setAttribute('aria-hidden', 'true');
+        ctrl.insertBefore(ind, ctrl.firstChild);
+      }
+
+      const syncIndicator = (animate = true) => {
+        const activeBtn = ctrl.querySelector('.segment-btn.active, .shortcuts-hud-tab-btn.active');
+        if (!activeBtn || ctrl.offsetWidth === 0 || activeBtn.offsetWidth === 0) {
+          ind.style.opacity = '0';
+          ctrl._segReady = false;
+          return;
+        }
+        const left = activeBtn.offsetLeft;
+        const top = activeBtn.offsetTop;
+        const width = activeBtn.offsetWidth;
+        const height = activeBtn.offsetHeight;
+
+        if (ctrl.classList.contains('axis-segmented')) {
+          if (activeBtn.classList.contains('axis-btn-x')) ind.dataset.axis = 'x';
+          else if (activeBtn.classList.contains('axis-btn-y')) ind.dataset.axis = 'y';
+          else if (activeBtn.classList.contains('axis-btn-z')) ind.dataset.axis = 'z';
+          else delete ind.dataset.axis;
+        }
+
+        const shouldAnimate = animate && !!ctrl._segReady;
+        if (!shouldAnimate) {
+          ind.style.transition = 'none';
+          ind.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+          ind.style.width = `${width}px`;
+          ind.style.height = `${height}px`;
+          ind.style.opacity = '1';
+          void ind.offsetWidth;
+          ind.style.transition = '';
+          ctrl._segReady = true;
+        } else {
+          ind.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+          ind.style.width = `${width}px`;
+          ind.style.height = `${height}px`;
+          ind.style.opacity = '1';
+        }
+      };
+
+      syncMap.set(ctrl, syncIndicator);
+      if (sharedRO) sharedRO.observe(ctrl);
+
+      const mo = new MutationObserver((mutations) => {
+        for (let i = 0; i < mutations.length; i++) {
+          if (mutations[i].target !== ind) {
+            syncIndicator(true);
+            return;
+          }
         }
       });
+      mo.observe(ctrl, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
-      panel.addEventListener('pointermove', (e) => {
-        if (!isHovered) {
-          isHovered = true;
-          updateRect();
-          boundary.classList.add('active');
-        }
-        latestClientX = e.clientX;
-        latestClientY = e.clientY;
-        if (!rafId) {
-          rafId = requestAnimationFrame(renderGlow);
-        }
-      }, { passive: true });
+      syncIndicator(false);
+    });
+  }
 
-      window.addEventListener('resize', () => {
-        cachedRect = null;
-      }, { passive: true });
+  initSliderTrackFills() {
+    if (this._sliderTrackFillsInit) return;
+    this._sliderTrackFillsInit = true;
+
+    const syncRangeFill = (el) => {
+      if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return;
+      const min = el.min !== '' ? parseFloat(el.min) : 0;
+      const max = el.max !== '' ? parseFloat(el.max) : 100;
+      const val = parseFloat(el.value);
+      const span = max - min;
+      const pct = (Number.isFinite(val) && Number.isFinite(span) && span > 0)
+        ? Math.max(0, Math.min(100, ((val - min) / span) * 100))
+        : 0;
+      const pctStr = pct.toFixed(2) + '%';
+      if (el.dataset.sliderPct !== pctStr) {
+        el.dataset.sliderPct = pctStr;
+        el.style.setProperty('--slider-pct', pctStr);
+      }
+    };
+
+    // Sync all existing range inputs immediately
+    document.querySelectorAll('input[type="range"]').forEach(syncRangeFill);
+
+    // Delegated user interaction sync
+    const onSliderEvent = (e) => {
+      const t = e.target;
+      if (t && t.tagName === 'INPUT' && t.type === 'range') {
+        syncRangeFill(t);
+      }
+    };
+    document.addEventListener('input', onSliderEvent, true);
+    document.addEventListener('change', onSliderEvent, true);
+
+    // Catch programmatic slider.value = ... updates (animation scrub, resets, gizmos, saved prefs)
+    const valueDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    if (valueDesc && valueDesc.set && valueDesc.get && !HTMLInputElement.prototype.__bimScopeSliderPatched) {
+      Object.defineProperty(HTMLInputElement.prototype, 'value', {
+        configurable: true,
+        enumerable: valueDesc.enumerable,
+        get: valueDesc.get,
+        set(val) {
+          valueDesc.set.call(this, val);
+          if (this.type === 'range') syncRangeFill(this);
+        }
+      });
+      Object.defineProperty(HTMLInputElement.prototype, '__bimScopeSliderPatched', {
+        value: true,
+        enumerable: false
+      });
+    }
+
+    // Catch dynamically inserted sliders (Inspector, Point Cloud, 3D Tiles, Basemap, Compare) and min/max changes
+    const mo = new MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        const m = mutations[i];
+        if (m.type === 'attributes') {
+          if (m.target && m.target.tagName === 'INPUT' && m.target.type === 'range') {
+            syncRangeFill(m.target);
+          }
+        } else if (m.addedNodes && m.addedNodes.length) {
+          for (let j = 0; j < m.addedNodes.length; j++) {
+            const node = m.addedNodes[j];
+            if (!node || node.nodeType !== 1) continue;
+            if (node.tagName === 'INPUT' && node.type === 'range') {
+              syncRangeFill(node);
+            } else if (node.querySelectorAll) {
+              const nested = node.querySelectorAll('input[type="range"]');
+              for (let k = 0; k < nested.length; k++) syncRangeFill(nested[k]);
+            }
+          }
+        }
+      }
+    });
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['min', 'max']
     });
   }
   
@@ -90643,7 +91712,21 @@ function showToast(message, type = 'info', duration = 3000) {
 
   const t = document.createElement('div');
   t.className = `toast ${type}`;
-  t.textContent = message;
+  const iconSpan = document.createElement('span');
+  iconSpan.className = 'toast-icon';
+  iconSpan.setAttribute('aria-hidden', 'true');
+  const iconSvgs = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 16 9.5"/></svg>',
+    warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    danger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+  };
+  iconSpan.innerHTML = iconSvgs[type] || iconSvgs.info;
+  const msgSpan = document.createElement('span');
+  msgSpan.className = 'toast-msg';
+  msgSpan.textContent = message;
+  t.appendChild(iconSpan);
+  t.appendChild(msgSpan);
   container.appendChild(t);
 
   requestAnimationFrame(() => {
