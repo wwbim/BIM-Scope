@@ -13,6 +13,25 @@ This document records all formal version iterations and major changes of BIMScop
 
 ## [v3.261227] - 2026-12-27
 
+### 自研双层 BVH 射线加速引擎、应用源码模块化拆分、零依赖自动化回归基准套件与 Fluent 2 细节精修 / Custom Two-Level BVH Raycast Engine, Modular App Architecture, Automated CDP Regression Suite & Fluent 2 Polish
+- **自研零依赖双层 BVH 射线与捕捉加速引擎（`04_bvh_raycaster.js`）/ Zero-Dependency Two-Level BVH Raycast & Snap Acceleration Engine (`04_bvh_raycaster.js`)**
+  1. **对象级 TLAS + 三角形级 BLAS 双层加速**: 采用扁平 `TypedArray` 二叉空间树与固定栈无 GC 遍历，统一接管全场景表面拾取、悬停、光标缩放、穿透循环选择与 `BimSnapEngine` 视线遮挡检测；完整支持索引/非索引几何体、`FrontSide / BackSide / DoubleSide`、多材质 `groups`、非均匀缩放、矢量线点动态阈值及剖切面原生跳过（不误触发 `firstHitOnly`），并提供 `window.__BIM_DISABLE_BVH` 热开关与后台空闲分片预热。
+  2. **大模型实测与零误差对拍**: 在 `183.6 MB`（`33,110` 构件、`691 万` 三角面）真实 IFC 模型上，首次 TLAS 建树仅 `51.7 ms`，225 条射线与原生 Three.js 对拍误差 `maxErr = 0`；稳态表面拾取由 `2.346 ms` 降至 `0.010 ms`（`234×` 提速），捕捉遮挡检测由 `2.600 ms` 降至 `0.054 ms`（`48×` 提速），穿透全命中射线由 `2.129 ms` 降至 `0.062 ms`（`34×` 提速）。
+  1. **Two-Level TLAS + BLAS Acceleration**: Implemented flat `TypedArray` binary BVH trees with fixed-stack zero-GC traversal powering surface picking, hover, zoom-to-cursor, Selection Cycle, and `BimSnapEngine` occlusion checks; supports indexed/non-indexed geometries, `FrontSide / BackSide / DoubleSide`, multi-material groups, non-uniform scale, dynamic vector thresholds, native clipping-plane filtering during traversal, idle chunked pre-warming, and a `window.__BIM_DISABLE_BVH` fallback switch.
+  2. **Large-Model Benchmark & Bit-Exact Parity**: Verified `0` mismatches (`maxErr = 0`) against native Three.js r128 on a `183.6 MB` real IFC (`33,110` meshes, `6.91M` triangles) with `51.7 ms` initial TLAS build, reducing steady-state picking from `2.346 ms → 0.010 ms` (`234×`), snap occlusion from `2.600 ms → 0.054 ms` (`48×`), and Selection Cycle all-hits raycasting from `2.129 ms → 0.062 ms` (`34×`).
+
+- **应用源码模块化拆分与零依赖自动化回归基准套件 / Modular App Source Architecture & Zero-Dependency Automated Verification Suite**
+  1. **核心源码领域模块化拆分（`src/app/01_*.js` \~ `11_*.js`）**: 将 `29,487` 行单体 `src/app.js` 无损拆分为 11 个可独立 `node --check` 的清晰模块（涵盖指南针、虚拟树、捕捉引擎、BVH 引擎、核心状态、模型与合批、树与检查器、多格式加载、相机与交互、三维测量及 UI/渲染循环），同步更新 `build_viewer.py` 与 `sync_variant_b.py`，保持零打包器单文件离线 HTML 交付架构不变。
+  2. **纯 Python + Chrome CDP 自动化回归与性能基准套件（`Project/tests/`）**: 新增零外部依赖测试框架（`cdp_harness.py`、`regression_suite.py`、`bench_performance.py`、`run_all.py`），自动验证双版本 4 主题基线、滑块尺寸、切语状态保留、分层 `Esc`、右键守卫、空闲休眠渲染及 BVH vs 原生 Raycaster 全量对拍。
+  1. **Domain-Modular App Split (`src/app/01_*.js` \~ `11_*.js`)**: Losslessly split the 29,487-line monolithic `src/app.js` into 11 standalone syntax-checked modules covering compass, virtual tree, snap engine, BVH raycaster, core state, batching, tree/inspector, multi-format IO, camera/navigation, 3D measurement, and UI/render loop, updating `build_viewer.py` and `sync_variant_b.py` while preserving single-file offline HTML builds.
+  2. **Zero-Dependency Python + Chrome CDP Test & Benchmark Suite (`Project/tests/`)**: Added `cdp_harness.py`, `regression_suite.py`, `bench_performance.py`, and `run_all.py` covering dual-variant 4-theme baselines, slider geometry, language-switch preservation, layered `Esc`, context-menu guard, idle render sleep, and BVH vs native parity verification.
+
+- **Fluent 2 细节交互精修与状态保留 / Fluent 2 Interaction Polish & State Preservation**
+  1. **全站控件与浮层一致性升级**: 升级双层 Fluent Reveal 鼠标微光与 1px 边框照亮至全部面板、帮助手册与模态弹窗；分段按钮升级为流畅滑动指示胶囊；全站滑块统一为 `4px` 双色轨道 + 外白环内实心品牌圆点（并修复纵向 Flex 拉伸问题）；左右侧边栏拖拽条升级为 `2px` 细线 + 胶囊抓手；在线地图弹窗贴边头尾与未勾选卡片禁用态统一；全局屏蔽非菜单区默认右键菜单（保留输入框与划选文字）。
+  2. **中英文切换完整保留状态与坐标一键复制**: 切换语言时完整保留左面板三个分页的树节点展开状态、滚动位置、选中构件、点云/2D 底图检查器及帮助面板已展开卡片与搜索词；底栏指标与坐标锁定固定列宽与小数点对齐，并新增 `Alt+C` 一键复制坐标值。
+  1. **Consistent Controls & Overlays**: Extended dual-layer Fluent Reveal spotlight & 1px border glow across all panels, User Guide, and modals; upgraded segmented controls with sliding pill indicators; unified all sliders to `4px` dual-color rails with Fluent 2 inner-dot thumbs (fixing column-flex stretching); refined sidebar resizers to `2px` hairlines with pill grips; aligned Online Maps modal headers/footers and disabled unchecked map cards; suppressed browser context menus on blank UI while keeping text inputs and active selections.
+  2. **Language-Switch State Preservation & Coordinate Copy**: Preserved expanded tree nodes, scroll positions, selections, point cloud/2D map inspector cards, and User Guide expanded sections/search across EN/ZH toggles; locked bottom-bar metric widths and decimal-aligned coordinates with `Alt+C` one-click copy.
+
 ### Fluent 2 界面与亚克力毛玻璃重构、开源字体内嵌、构件树类型图标与共享搜索、动态文件名徽标及按需渲染休眠 / Fluent 2 & Acrylic Glass Overhaul, Embedded Open-Source Fonts, Geometry-Type Tree Icons & Shared Search, Dynamic Filename Badge & On-Demand Render Sleep
 - **Fluent 2 设计体系、双品牌四套配色与单层亚克力磨砂架构 / Fluent 2 Design System, Dual-Brand 4-Theme Matrix & Single-Pass Acrylic Architecture**
   1. **CSS 分层模块化与中性色板升级**: 将原 9,494 行单文件 `styles.css` 无损拆分为 `01_tokens` \~ `06_responsive` 六个语义模块；暗色基底全面切换为 Fluent 2 纯中性炭灰与暖白阶梯，彻底清除残留硬编码青蓝/暗色泄漏；WWBIM 版沿用天蓝强调色，SWBIM 版升级为「企业钴蓝主高亮 + 克制 Samwoh 红品牌点缀」。

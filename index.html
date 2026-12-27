@@ -62475,6 +62475,7 @@ window.BIMHelpSystem = BIMHelpSystem;
 
   </script>
   <script>
+// === app/01_compass.js ===
 /**
  * BIM Scope 3D BIM Viewer
  * @author WWBIM
@@ -63155,6 +63156,7 @@ class True3DCompass {
   }
 }
 
+// === app/02_virtual_tree.js ===
 // Unified 1.6px Thin-Stroke SVG Icon Set (Fluent 2 / Stitch Parity)
 const _UI_SVG = {
   chevron: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 6 8 10 12 6"/></svg>',
@@ -64108,6 +64110,7 @@ class VirtualBimTree {
   }
 }
 
+// === app/03_snap_engine.js ===
 // =========================================================================
 // 3D GEOMETRIC OBJECT SNAPPING ENGINE (ENDPOINT, MIDPOINT, CIRCLE/ARC CENTER)
 // =========================================================================
@@ -64821,7 +64824,17 @@ class BimSnapEngine {
     this._occludeRaycaster.near = 0.05;
     this._occludeRaycaster.far = maxDist;
 
-    const searchRoots = (this.app.loadedModels && this.app.loadedModels.length > 0) ? this.app.loadedModels : ((this.app.loadedModels && this.app.loadedModels.length > 0) ? this.app.loadedModels : (this.app.activeModel ? [this.app.activeModel] : this.app.scene.children));
+    const searchRoots = (this.app.loadedModels && this.app.loadedModels.length > 0)
+      ? this.app.loadedModels
+      : (this.app.activeModel ? [this.app.activeModel] : this.app.scene.children);
+    if (typeof this.app.raycastModels === 'function') {
+      const hits = this.app.raycastModels(this._occludeRaycaster, searchRoots, {
+        anyHit: true,
+        firstHitOnly: true,
+        clippingPlanes
+      });
+      return hits.length > 0 && hits[0].distance < maxDist;
+    }
     const hits = this._occludeRaycaster.intersectObjects(searchRoots, true);
     for (let i = 0; i < hits.length; i++) {
       const h = hits[i];
@@ -65282,6 +65295,1014 @@ class BimSnapEngine {
   }
 }
 
+// === app/04_bvh_raycaster.js ===
+/*!
+ * BIM Scope — 04_bvh_raycaster.js
+ * Zero-dependency Two-Level BVH Acceleration Engine (TLAS + BLAS) for Three.js r128.
+ * - TLAS: Object-level world AABB BVH per model root (TypedArray flat binary tree, zero GC traversal)
+ * - BLAS: Triangle-level BufferGeometry BVH (indexed & non-indexed, multi-material groups, Front/Back/DoubleSide)
+ * - Native clipping-plane filtering during traversal (never falsely triggers firstHitOnly on clipped faces)
+ * - Exact Three.js r128 Ray.intersectTriangle winding parity & IEEE-safe slab AABB intersection
+ */
+(function (global) {
+  'use strict';
+
+  const TLAS_LEAF_SIZE = 4;
+  const BLAS_TRI_THRESHOLD = 128;
+  const BLAS_LEAF_TRIS = 8;
+  const PREWARM_TRI_THRESHOLD = 1024;
+  const MAX_STACK_DEPTH = 128;
+
+  // Fixed reusable traversal stacks (zero per-ray allocations)
+  const _tlasStack = new Int32Array(MAX_STACK_DEPTH);
+  const _tlasDistStack = new Float32Array(MAX_STACK_DEPTH);
+  const _blasStack = new Int32Array(MAX_STACK_DEPTH);
+  const _blasDistStack = new Float32Array(MAX_STACK_DEPTH);
+
+  // Reusable Three.js scratch math objects
+  const _invMatrix = new THREE.Matrix4();
+  const _localRay = new THREE.Ray();
+  const _box = new THREE.Box3();
+  const _worldPt = new THREE.Vector3();
+  const _localPt = new THREE.Vector3();
+  const _hitNormal = new THREE.Vector3();
+  const _vA = new THREE.Vector3();
+  const _vB = new THREE.Vector3();
+  const _vC = new THREE.Vector3();
+  const _e1 = new THREE.Vector3();
+  const _e2 = new THREE.Vector3();
+  const _faceN = new THREE.Vector3();
+  const _triIdxA = new THREE.Vector2();
+  const _triIdxB = new THREE.Vector2();
+  const _triIdxC = new THREE.Vector2();
+
+  // IEEE-safe ray-AABB slab test (immune to 0 * Infinity -> NaN for strictly axis-aligned rays)
+  function _rayIntersectsBox(ox, oy, oz, dx, dy, dz, minX, minY, minZ, maxX, maxY, maxZ, maxDist) {
+    let tmin = 0;
+    let tmax = maxDist;
+
+    if (dx !== 0) {
+      const invX = 1 / dx;
+      let t1 = (minX - ox) * invX;
+      let t2 = (maxX - ox) * invX;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return -1;
+    } else if (ox < minX || ox > maxX) {
+      return -1;
+    }
+
+    if (dy !== 0) {
+      const invY = 1 / dy;
+      let t1 = (minY - oy) * invY;
+      let t2 = (maxY - oy) * invY;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return -1;
+    } else if (oy < minY || oy > maxY) {
+      return -1;
+    }
+
+    if (dz !== 0) {
+      const invZ = 1 / dz;
+      let t1 = (minZ - oz) * invZ;
+      let t2 = (maxZ - oz) * invZ;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return -1;
+    } else if (oz < minZ || oz > maxZ) {
+      return -1;
+    }
+
+    return tmin;
+  }
+
+  // Exact Three.js r128 Ray.intersectTriangle math with scalar floats (zero allocation)
+  function _intersectTriangleScalar(
+    ox, oy, oz, dx, dy, dz,
+    ax, ay, az, bx, by, bz, cx, cy, cz,
+    backfaceCulling, out
+  ) {
+    const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+    const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+    const nx = e1y * e2z - e1z * e2y;
+    const ny = e1z * e2x - e1x * e2z;
+    const nz = e1x * e2y - e1y * e2x;
+
+    let DdN = dx * nx + dy * ny + dz * nz;
+    let sign;
+    if (DdN > 0) {
+      if (backfaceCulling) return false;
+      sign = 1;
+    } else if (DdN < 0) {
+      sign = -1;
+      DdN = -DdN;
+    } else {
+      return false;
+    }
+
+    const qx = ox - ax, qy = oy - ay, qz = oz - az;
+
+    // cross(q, e2)
+    const cx1 = qy * e2z - qz * e2y;
+    const cy1 = qz * e2x - qx * e2z;
+    const cz1 = qx * e2y - qy * e2x;
+    const DdQxE2 = sign * (dx * cx1 + dy * cy1 + dz * cz1);
+    if (DdQxE2 < 0) return false;
+
+    // cross(e1, q)
+    const cx2 = e1y * qz - e1z * qy;
+    const cy2 = e1z * qx - e1x * qz;
+    const cz2 = e1x * qy - e1y * qx;
+    const DdE1xQ = sign * (dx * cx2 + dy * cy2 + dz * cz2);
+    if (DdE1xQ < 0) return false;
+
+    if (DdQxE2 + DdE1xQ > DdN) return false;
+
+    const QdN = -sign * (qx * nx + qy * ny + qz * nz);
+    if (QdN < 0) return false;
+
+    const t = QdN / DdN;
+    out.t = t;
+    out.nx = nx;
+    out.ny = ny;
+    out.nz = nz;
+    return true;
+  }
+
+  function _pointClipped(pt, clippingPlanes) {
+    if (!clippingPlanes || clippingPlanes.length === 0) return false;
+    for (let i = 0; i < clippingPlanes.length; i++) {
+      if (clippingPlanes[i].distanceToPoint(pt) < 0) return true;
+    }
+    return false;
+  }
+
+  function _isVisibleUnderRoot(obj, root) {
+    let curr = obj;
+    while (curr) {
+      if (curr.visible === false) return false;
+      if (curr === root) break;
+      curr = curr.parent;
+    }
+    return true;
+  }
+
+  function _matrixEqual(a, b) {
+    for (let i = 0; i < 16; i++) {
+      if (a[i] !== b[i]) return false;
+    }
+    return true;
+  }
+
+  function _getMinAxisScale(matrixElements) {
+    const e = matrixElements;
+    const sx = Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+    const sy = Math.sqrt(e[4] * e[4] + e[5] * e[5] + e[6] * e[6]);
+    const sz = Math.sqrt(e[8] * e[8] + e[9] * e[9] + e[10] * e[10]);
+    const m = Math.min(sx, sy, sz);
+    return (Number.isFinite(m) && m > 1e-8) ? m : 1.0;
+  }
+
+  function _swapInt(arr, i, j) {
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+
+  function _getTriangleCount(geometry) {
+    const pos = geometry && geometry.attributes ? geometry.attributes.position : null;
+    if (!pos) return 0;
+    const index = geometry.index;
+    const totalVerts = index ? index.count : pos.count;
+    const dr = geometry.drawRange;
+    const start = (dr && dr.start > 0) ? dr.start : 0;
+    const end = (dr && Number.isFinite(dr.count)) ? Math.min(totalVerts, start + dr.count) : totalVerts;
+    return end > start ? Math.floor((end - start) / 3) : 0;
+  }
+
+  function _buildGeometryBVH(geometry) {
+    const pos = geometry && geometry.attributes ? geometry.attributes.position : null;
+    if (!pos || pos.isInterleavedBufferAttribute) return null;
+    const posArr = pos.array;
+    const posItemSize = pos.itemSize;
+    if (!posArr || posItemSize < 3) return null;
+
+    const index = geometry.index;
+    const idxArr = index ? index.array : null;
+    const totalVerts = index ? index.count : pos.count;
+    const dr = geometry.drawRange;
+    const drStart = (dr && dr.start > 0) ? dr.start : 0;
+    const drEnd = (dr && Number.isFinite(dr.count)) ? Math.min(totalVerts, drStart + dr.count) : totalVerts;
+    const triCount = drEnd > drStart ? Math.floor((drEnd - drStart) / 3) : 0;
+    if (triCount < BLAS_TRI_THRESHOLD) return null;
+
+    // Precompute triangle bounding boxes & centroids
+    const triBounds = new Float32Array(triCount * 6);
+    const triCentroids = new Float32Array(triCount * 3);
+    const triIndices = new Uint32Array(triCount);
+
+    for (let t = 0; t < triCount; t++) {
+      const base = drStart + t * 3;
+      const i0 = (idxArr ? idxArr[base] : base) * posItemSize;
+      const i1 = (idxArr ? idxArr[base + 1] : base + 1) * posItemSize;
+      const i2 = (idxArr ? idxArr[base + 2] : base + 2) * posItemSize;
+
+      const x0 = posArr[i0], y0 = posArr[i0 + 1], z0 = posArr[i0 + 2];
+      const x1 = posArr[i1], y1 = posArr[i1 + 1], z1 = posArr[i1 + 2];
+      const x2 = posArr[i2], y2 = posArr[i2 + 1], z2 = posArr[i2 + 2];
+
+      const b6 = t * 6;
+      const mnX = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
+      const mnY = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
+      const mnZ = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
+      const mxX = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+      const mxY = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+      const mxZ = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+      triBounds[b6] = mnX; triBounds[b6 + 1] = mnY; triBounds[b6 + 2] = mnZ;
+      triBounds[b6 + 3] = mxX; triBounds[b6 + 4] = mxY; triBounds[b6 + 5] = mxZ;
+
+      const c3 = t * 3;
+      triCentroids[c3] = (mnX + mxX) * 0.5;
+      triCentroids[c3 + 1] = (mnY + mxY) * 0.5;
+      triCentroids[c3 + 2] = (mnZ + mxZ) * 0.5;
+      triIndices[t] = t;
+    }
+
+    const maxNodes = Math.max(2, Math.ceil((2 * triCount) / Math.max(1, BLAS_LEAF_TRIS)) + 64);
+    let bounds = new Float32Array(maxNodes * 6);
+    let leftOrStart = new Int32Array(maxNodes);
+    let rightOrCount = new Int32Array(maxNodes);
+    let nodeCount = 0;
+
+    const ensureCapacity = () => {
+      if (nodeCount < leftOrStart.length) return;
+      const newCap = leftOrStart.length * 2;
+      const nb = new Float32Array(newCap * 6); nb.set(bounds); bounds = nb;
+      const nl = new Int32Array(newCap); nl.set(leftOrStart); leftOrStart = nl;
+      const nr = new Int32Array(newCap); nr.set(rightOrCount); rightOrCount = nr;
+    };
+
+    // Iterative build queue: [nodeIdx, start, end]
+    const buildNodeStack = new Int32Array(MAX_STACK_DEPTH * 2);
+    const buildStartStack = new Int32Array(MAX_STACK_DEPTH * 2);
+    const buildEndStack = new Int32Array(MAX_STACK_DEPTH * 2);
+    let bsp = 0;
+
+    ensureCapacity();
+    const rootIdx = nodeCount++;
+    buildNodeStack[bsp] = rootIdx;
+    buildStartStack[bsp] = 0;
+    buildEndStack[bsp] = triCount;
+    bsp++;
+
+    while (bsp > 0) {
+      bsp--;
+      const nodeIdx = buildNodeStack[bsp];
+      const start = buildStartStack[bsp];
+      const end = buildEndStack[bsp];
+      const count = end - start;
+
+      let mnX = Infinity, mnY = Infinity, mnZ = Infinity;
+      let mxX = -Infinity, mxY = -Infinity, mxZ = -Infinity;
+      let cMnX = Infinity, cMnY = Infinity, cMnZ = Infinity;
+      let cMxX = -Infinity, cMxY = -Infinity, cMxZ = -Infinity;
+
+      for (let i = start; i < end; i++) {
+        const t = triIndices[i];
+        const b6 = t * 6;
+        if (triBounds[b6] < mnX) mnX = triBounds[b6];
+        if (triBounds[b6 + 1] < mnY) mnY = triBounds[b6 + 1];
+        if (triBounds[b6 + 2] < mnZ) mnZ = triBounds[b6 + 2];
+        if (triBounds[b6 + 3] > mxX) mxX = triBounds[b6 + 3];
+        if (triBounds[b6 + 4] > mxY) mxY = triBounds[b6 + 4];
+        if (triBounds[b6 + 5] > mxZ) mxZ = triBounds[b6 + 5];
+
+        const c3 = t * 3;
+        const cx = triCentroids[c3], cy = triCentroids[c3 + 1], cz = triCentroids[c3 + 2];
+        if (cx < cMnX) cMnX = cx; if (cx > cMxX) cMxX = cx;
+        if (cy < cMnY) cMnY = cy; if (cy > cMxY) cMxY = cy;
+        if (cz < cMnZ) cMnZ = cz; if (cz > cMxZ) cMxZ = cz;
+      }
+
+      const nb6 = nodeIdx * 6;
+      bounds[nb6] = mnX; bounds[nb6 + 1] = mnY; bounds[nb6 + 2] = mnZ;
+      bounds[nb6 + 3] = mxX; bounds[nb6 + 4] = mxY; bounds[nb6 + 5] = mxZ;
+
+      if (count <= BLAS_LEAF_TRIS || bsp >= buildNodeStack.length - 2) {
+        leftOrStart[nodeIdx] = start;
+        rightOrCount[nodeIdx] = -count; // negative => leaf
+        continue;
+      }
+
+      const extX = cMxX - cMnX;
+      const extY = cMxY - cMnY;
+      const extZ = cMxZ - cMnZ;
+      let axis = 0;
+      if (extY > extX && extY >= extZ) axis = 1;
+      else if (extZ > extX && extZ > extY) axis = 2;
+
+      const splitVal = axis === 0 ? (cMnX + cMxX) * 0.5 : (axis === 1 ? (cMnY + cMxY) * 0.5 : (cMnZ + cMxZ) * 0.5);
+      let mid = start;
+      for (let i = start; i < end; i++) {
+        if (triCentroids[triIndices[i] * 3 + axis] < splitVal) {
+          _swapInt(triIndices, i, mid);
+          mid++;
+        }
+      }
+      if (mid === start || mid === end) {
+        mid = (start + end) >>> 1;
+      }
+
+      ensureCapacity();
+      const leftIdx = nodeCount++;
+      ensureCapacity();
+      const rightIdx = nodeCount++;
+      leftOrStart[nodeIdx] = leftIdx;
+      rightOrCount[nodeIdx] = rightIdx;
+
+      buildNodeStack[bsp] = leftIdx; buildStartStack[bsp] = start; buildEndStack[bsp] = mid; bsp++;
+      buildNodeStack[bsp] = rightIdx; buildStartStack[bsp] = mid; buildEndStack[bsp] = end; bsp++;
+    }
+
+    // Build flat multi-material group lookup table if present
+    let groupLookup = null;
+    if (geometry.groups && geometry.groups.length > 0) {
+      groupLookup = geometry.groups.map((g) => ({
+        start: Math.max(0, Math.floor((g.start - drStart) / 3)),
+        end: Math.min(triCount, Math.ceil((g.start + g.count - drStart) / 3)),
+        materialIndex: g.materialIndex || 0
+      }));
+    }
+
+    return {
+      bounds: bounds.subarray(0, nodeCount * 6).slice(),
+      leftOrStart: leftOrStart.subarray(0, nodeCount).slice(),
+      rightOrCount: rightOrCount.subarray(0, nodeCount).slice(),
+      triIndices,
+      drStart,
+      triCount,
+      groupLookup,
+      version: geometry.attributes.position.version,
+      indexVersion: index ? index.version : -1,
+      drStartSig: drStart,
+      drEndSig: drEnd
+    };
+  }
+
+  class BimBvhRaycaster {
+    constructor(app) {
+      this.app = app;
+      this._geomCache = new WeakMap();
+      this._tlasCache = new WeakMap();
+      this._prewarmQueue = [];
+      this._prewarmScheduled = false;
+      this._stats = { tlasBuilds: 0, blasBuilds: 0, totalRays: 0, bvhHits: 0 };
+      this._triOut = { t: 0, nx: 0, ny: 0, nz: 0 };
+    }
+
+    getStats() {
+      return {
+        tlasBuilds: this._stats.tlasBuilds,
+        blasBuilds: this._stats.blasBuilds,
+        totalRays: this._stats.totalRays,
+        bvhHits: this._stats.bvhHits
+      };
+    }
+
+    markDirty(root = null) {
+      if (!root) {
+        this._tlasCache = new WeakMap();
+        return;
+      }
+      this._tlasCache.delete(root);
+    }
+
+    getGeometryBVH(geometry) {
+      if (!geometry || !geometry.attributes || !geometry.attributes.position) return null;
+      const dr = geometry.drawRange;
+      const pos = geometry.attributes.position;
+      const idx = geometry.index;
+      const drStart = (dr && dr.start > 0) ? dr.start : 0;
+      const totalVerts = idx ? idx.count : pos.count;
+      const drEnd = (dr && Number.isFinite(dr.count)) ? Math.min(totalVerts, drStart + dr.count) : totalVerts;
+
+      const cached = this._geomCache.get(geometry);
+      if (cached !== undefined) {
+        if (cached === null) return null;
+        if (
+          cached.version === pos.version &&
+          cached.indexVersion === (idx ? idx.version : -1) &&
+          cached.drStartSig === drStart &&
+          cached.drEndSig === drEnd
+        ) {
+          return cached;
+        }
+      }
+
+      const bvh = _buildGeometryBVH(geometry);
+      this._geomCache.set(geometry, bvh);
+      if (bvh) this._stats.blasBuilds++;
+      return bvh;
+    }
+
+    schedulePrewarm(root) {
+      if (!root) return;
+      const seen = new Set();
+      root.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry || seen.has(obj.geometry)) return;
+        if (this.app && typeof this.app.isModelElementMesh === 'function' && !this.app.isModelElementMesh(obj)) return;
+        seen.add(obj.geometry);
+        if (this._geomCache.has(obj.geometry)) return;
+        if (_getTriangleCount(obj.geometry) >= PREWARM_TRI_THRESHOLD) {
+          this._prewarmQueue.push(obj.geometry);
+        }
+      });
+      if (this._prewarmQueue.length > 0 && !this._prewarmScheduled) {
+        this._scheduleNextPrewarmSlice();
+      }
+    }
+
+    _scheduleNextPrewarmSlice() {
+      this._prewarmScheduled = true;
+      const runSlice = () => {
+        this._prewarmScheduled = false;
+        const startMs = performance.now();
+        while (this._prewarmQueue.length > 0 && performance.now() - startMs < 6) {
+          const geom = this._prewarmQueue.shift();
+          if (geom && !this._geomCache.has(geom)) {
+            this.getGeometryBVH(geom);
+          }
+        }
+        if (this._prewarmQueue.length > 0) {
+          this._scheduleNextPrewarmSlice();
+        }
+      };
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(runSlice, { timeout: 250 });
+      } else {
+        setTimeout(runSlice, 40);
+      }
+    }
+
+    _buildModelTLAS(root) {
+      if (root.updateMatrixWorld) root.updateMatrixWorld(false);
+      const meshes = [];
+      const vectors = [];
+      const isModelElem = (this.app && typeof this.app.isModelElementMesh === 'function')
+        ? (o) => this.app.isModelElementMesh(o)
+        : (o) => Boolean(o.isMesh || o.isLine || o.isLineSegments || o.isPoints);
+
+      root.traverse((obj) => {
+        if (!obj.geometry || !isModelElem(obj)) return;
+        if (obj.isMesh) {
+          meshes.push(obj);
+        } else if (obj.isLine || obj.isLineSegments || obj.isPoints) {
+          vectors.push(obj);
+        }
+      });
+
+      const count = meshes.length;
+      const tlas = {
+        root,
+        meshes,
+        vectors,
+        rootMatrixSig: new Float32Array(root.matrixWorld.elements),
+        bounds: null,
+        leftOrStart: null,
+        rightOrCount: null,
+        order: null
+      };
+
+      if (count === 0) {
+        this._stats.tlasBuilds++;
+        return tlas;
+      }
+
+      const objBounds = new Float32Array(count * 6);
+      const objCentroids = new Float32Array(count * 3);
+      const order = new Uint32Array(count);
+
+      for (let i = 0; i < count; i++) {
+        const m = meshes[i];
+        const g = m.geometry;
+        if (!g.boundingBox) g.computeBoundingBox();
+        _box.copy(g.boundingBox).applyMatrix4(m.matrixWorld);
+        const b6 = i * 6;
+        objBounds[b6] = _box.min.x; objBounds[b6 + 1] = _box.min.y; objBounds[b6 + 2] = _box.min.z;
+        objBounds[b6 + 3] = _box.max.x; objBounds[b6 + 4] = _box.max.y; objBounds[b6 + 5] = _box.max.z;
+        const c3 = i * 3;
+        objCentroids[c3] = (_box.min.x + _box.max.x) * 0.5;
+        objCentroids[c3 + 1] = (_box.min.y + _box.max.y) * 0.5;
+        objCentroids[c3 + 2] = (_box.min.z + _box.max.z) * 0.5;
+        order[i] = i;
+      }
+
+      const maxNodes = Math.max(2, Math.ceil((2 * count) / Math.max(1, TLAS_LEAF_SIZE)) + 64);
+      let bounds = new Float32Array(maxNodes * 6);
+      let leftOrStart = new Int32Array(maxNodes);
+      let rightOrCount = new Int32Array(maxNodes);
+      let nodeCount = 0;
+
+      const ensureCapacity = () => {
+        if (nodeCount < leftOrStart.length) return;
+        const newCap = leftOrStart.length * 2;
+        const nb = new Float32Array(newCap * 6); nb.set(bounds); bounds = nb;
+        const nl = new Int32Array(newCap); nl.set(leftOrStart); leftOrStart = nl;
+        const nr = new Int32Array(newCap); nr.set(rightOrCount); rightOrCount = nr;
+      };
+
+      const bNodes = new Int32Array(MAX_STACK_DEPTH * 2);
+      const bStarts = new Int32Array(MAX_STACK_DEPTH * 2);
+      const bEnds = new Int32Array(MAX_STACK_DEPTH * 2);
+      let bsp = 0;
+
+      ensureCapacity();
+      bNodes[bsp] = nodeCount++;
+      bStarts[bsp] = 0;
+      bEnds[bsp] = count;
+      bsp++;
+
+      while (bsp > 0) {
+        bsp--;
+        const nodeIdx = bNodes[bsp];
+        const start = bStarts[bsp];
+        const end = bEnds[bsp];
+        const n = end - start;
+
+        let mnX = Infinity, mnY = Infinity, mnZ = Infinity;
+        let mxX = -Infinity, mxY = -Infinity, mxZ = -Infinity;
+        let cMnX = Infinity, cMnY = Infinity, cMnZ = Infinity;
+        let cMxX = -Infinity, cMxY = -Infinity, cMxZ = -Infinity;
+
+        for (let i = start; i < end; i++) {
+          const idx = order[i];
+          const b6 = idx * 6;
+          if (objBounds[b6] < mnX) mnX = objBounds[b6];
+          if (objBounds[b6 + 1] < mnY) mnY = objBounds[b6 + 1];
+          if (objBounds[b6 + 2] < mnZ) mnZ = objBounds[b6 + 2];
+          if (objBounds[b6 + 3] > mxX) mxX = objBounds[b6 + 3];
+          if (objBounds[b6 + 4] > mxY) mxY = objBounds[b6 + 4];
+          if (objBounds[b6 + 5] > mxZ) mxZ = objBounds[b6 + 5];
+
+          const c3 = idx * 3;
+          const cx = objCentroids[c3], cy = objCentroids[c3 + 1], cz = objCentroids[c3 + 2];
+          if (cx < cMnX) cMnX = cx; if (cx > cMxX) cMxX = cx;
+          if (cy < cMnY) cMnY = cy; if (cy > cMxY) cMxY = cy;
+          if (cz < cMnZ) cMnZ = cz; if (cz > cMxZ) cMxZ = cz;
+        }
+
+        const nb6 = nodeIdx * 6;
+        bounds[nb6] = mnX; bounds[nb6 + 1] = mnY; bounds[nb6 + 2] = mnZ;
+        bounds[nb6 + 3] = mxX; bounds[nb6 + 4] = mxY; bounds[nb6 + 5] = mxZ;
+
+        if (n <= TLAS_LEAF_SIZE || bsp >= bNodes.length - 2) {
+          leftOrStart[nodeIdx] = start;
+          rightOrCount[nodeIdx] = -n;
+          continue;
+        }
+
+        const extX = cMxX - cMnX;
+        const extY = cMxY - cMnY;
+        const extZ = cMxZ - cMnZ;
+        let axis = 0;
+        if (extY > extX && extY >= extZ) axis = 1;
+        else if (extZ > extX && extZ > extY) axis = 2;
+
+        const splitVal = axis === 0 ? (cMnX + cMxX) * 0.5 : (axis === 1 ? (cMnY + cMxY) * 0.5 : (cMnZ + cMxZ) * 0.5);
+        let mid = start;
+        for (let i = start; i < end; i++) {
+          if (objCentroids[order[i] * 3 + axis] < splitVal) {
+            _swapInt(order, i, mid);
+            mid++;
+          }
+        }
+        if (mid === start || mid === end) {
+          mid = (start + end) >>> 1;
+        }
+
+        ensureCapacity();
+        const leftIdx = nodeCount++;
+        ensureCapacity();
+        const rightIdx = nodeCount++;
+        leftOrStart[nodeIdx] = leftIdx;
+        rightOrCount[nodeIdx] = rightIdx;
+
+        bNodes[bsp] = leftIdx; bStarts[bsp] = start; bEnds[bsp] = mid; bsp++;
+        bNodes[bsp] = rightIdx; bStarts[bsp] = mid; bEnds[bsp] = end; bsp++;
+      }
+
+      tlas.bounds = bounds.subarray(0, nodeCount * 6).slice();
+      tlas.leftOrStart = leftOrStart.subarray(0, nodeCount).slice();
+      tlas.rightOrCount = rightOrCount.subarray(0, nodeCount).slice();
+      tlas.order = order;
+      tlas.objBounds = objBounds;
+      this._stats.tlasBuilds++;
+      return tlas;
+    }
+
+    _getModelTLAS(root) {
+      let tlas = this._tlasCache.get(root);
+      if (tlas && _matrixEqual(tlas.rootMatrixSig, root.matrixWorld.elements)) {
+        return tlas;
+      }
+      tlas = this._buildModelTLAS(root);
+      this._tlasCache.set(root, tlas);
+      return tlas;
+    }
+
+    _raycastMesh(raycaster, mesh, maxWorldDist, options, outHits) {
+      const mat = mesh.material;
+      if (!mat) return maxWorldDist;
+      const isMulti = Array.isArray(mat);
+      const geometry = mesh.geometry;
+      const clippingPlanes = options.clippingPlanes;
+      const firstHitOnly = Boolean(options.firstHitOnly);
+      const anyHit = Boolean(options.anyHit);
+
+      const bvh = this.getGeometryBVH(geometry);
+      if (!bvh) {
+        // Small mesh (< BLAS_TRI_THRESHOLD tris): use native Three.js raycast
+        const tmp = [];
+        mesh.raycast(raycaster, tmp);
+        if (tmp.length === 0) return maxWorldDist;
+        let best = maxWorldDist;
+        for (let i = 0; i < tmp.length; i++) {
+          const h = tmp[i];
+          if (h.distance < raycaster.near || h.distance > best) continue;
+          if (_pointClipped(h.point, clippingPlanes)) continue;
+          if (anyHit) {
+            outHits.length = 0;
+            outHits.push(h);
+            return h.distance;
+          }
+          if (firstHitOnly) {
+            best = h.distance;
+            outHits.length = 0;
+            outHits.push(h);
+          } else {
+            outHits.push(h);
+          }
+        }
+        return best;
+      }
+
+      // Large mesh: traverse flat TypedArray BLAS in local space
+      const pos = geometry.attributes.position;
+      const posArr = pos.array;
+      const posItemSize = pos.itemSize;
+      const idxArr = geometry.index ? geometry.index.array : null;
+      const uvAttr = geometry.attributes.uv || null;
+      const drStart = bvh.drStart;
+
+      _invMatrix.copy(mesh.matrixWorld).invert();
+      _localRay.copy(raycaster.ray).applyMatrix4(_invMatrix);
+      const ox = _localRay.origin.x, oy = _localRay.origin.y, oz = _localRay.origin.z;
+      const dx = _localRay.direction.x, dy = _localRay.direction.y, dz = _localRay.direction.z;
+
+      const minScale = _getMinAxisScale(mesh.matrixWorld.elements);
+      let bestWorldDist = maxWorldDist;
+      // Conservative local max t bound (handles non-uniform scale safely)
+      const rayDirLen = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+      let localMaxT = bestWorldDist < Infinity ? (bestWorldDist / minScale) * rayDirLen : Infinity;
+
+      const bounds = bvh.bounds;
+      const leftOrStart = bvh.leftOrStart;
+      const rightOrCount = bvh.rightOrCount;
+      const triIndices = bvh.triIndices;
+      const groupLookup = bvh.groupLookup;
+      const out = this._triOut;
+
+      const resolveMat = (triIdx) => {
+        if (!isMulti) return { m: mat, mIdx: undefined };
+        if (groupLookup) {
+          for (let g = 0; g < groupLookup.length; g++) {
+            const grp = groupLookup[g];
+            if (triIdx >= grp.start && triIdx < grp.end) {
+              return { m: mat[grp.materialIndex], mIdx: grp.materialIndex };
+            }
+          }
+        }
+        return { m: mat[0], mIdx: 0 };
+      };
+
+      const rootDist = _rayIntersectsBox(
+        ox, oy, oz, dx, dy, dz,
+        bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5],
+        localMaxT
+      );
+      if (rootDist < 0) return bestWorldDist;
+
+      let sp = 0;
+      _blasStack[sp] = 0;
+      _blasDistStack[sp] = rootDist;
+      sp++;
+
+      let bestLocalHit = null;
+
+      while (sp > 0) {
+        sp--;
+        const nodeIdx = _blasStack[sp];
+        const nodeDist = _blasDistStack[sp];
+        if (nodeDist > localMaxT) continue;
+
+        const rc = rightOrCount[nodeIdx];
+        if (rc < 0) {
+          const start = leftOrStart[nodeIdx];
+          const count = -rc;
+          for (let i = start; i < start + count; i++) {
+            const triIdx = triIndices[i];
+            const rm = resolveMat(triIdx);
+            const triMat = rm.m;
+            if (!triMat) continue;
+
+            const side = triMat.side;
+            const backfaceCulling = (side !== THREE.DoubleSide);
+            const base = drStart + triIdx * 3;
+            const ia = idxArr ? idxArr[base] : base;
+            const ib = idxArr ? idxArr[base + 1] : base + 1;
+            const ic = idxArr ? idxArr[base + 2] : base + 2;
+
+            const pa = ia * posItemSize;
+            const pb = ib * posItemSize;
+            const pc = ic * posItemSize;
+
+            let hit = false;
+            if (side === THREE.BackSide) {
+              hit = _intersectTriangleScalar(
+                ox, oy, oz, dx, dy, dz,
+                posArr[pc], posArr[pc + 1], posArr[pc + 2],
+                posArr[pb], posArr[pb + 1], posArr[pb + 2],
+                posArr[pa], posArr[pa + 1], posArr[pa + 2],
+                true, out
+              );
+            } else {
+              hit = _intersectTriangleScalar(
+                ox, oy, oz, dx, dy, dz,
+                posArr[pa], posArr[pa + 1], posArr[pa + 2],
+                posArr[pb], posArr[pb + 1], posArr[pb + 2],
+                posArr[pc], posArr[pc + 1], posArr[pc + 2],
+                backfaceCulling, out
+              );
+            }
+            if (!hit || out.t > localMaxT) continue;
+
+            _localPt.set(ox + dx * out.t, oy + dy * out.t, oz + dz * out.t);
+            _worldPt.copy(_localPt).applyMatrix4(mesh.matrixWorld);
+            const worldDist = raycaster.ray.origin.distanceTo(_worldPt);
+            if (worldDist < raycaster.near || worldDist > bestWorldDist) continue;
+            if (_pointClipped(_worldPt, clippingPlanes)) continue;
+
+            const nLen = Math.sqrt(out.nx * out.nx + out.ny * out.ny + out.nz * out.nz);
+            _hitNormal.set(
+              nLen > 0 ? out.nx / nLen : 0,
+              nLen > 0 ? out.ny / nLen : 0,
+              nLen > 0 ? out.nz / nLen : 1
+            );
+            // Match Three.js r128 face normal winding (always computed from a, b, c)
+            if (side === THREE.BackSide) _hitNormal.negate();
+
+            const hitObj = {
+              distance: worldDist,
+              point: _worldPt.clone(),
+              object: mesh,
+              face: {
+                a: ia,
+                b: ib,
+                c: ic,
+                normal: _hitNormal.clone(),
+                materialIndex: rm.mIdx !== undefined ? rm.mIdx : 0
+              },
+              faceIndex: triIdx
+            };
+
+            if (uvAttr) {
+              _vA.set(posArr[pa], posArr[pa + 1], posArr[pa + 2]);
+              _vB.set(posArr[pb], posArr[pb + 1], posArr[pb + 2]);
+              _vC.set(posArr[pc], posArr[pc + 1], posArr[pc + 2]);
+              _triIdxA.fromBufferAttribute(uvAttr, ia);
+              _triIdxB.fromBufferAttribute(uvAttr, ib);
+              _triIdxC.fromBufferAttribute(uvAttr, ic);
+              hitObj.uv = THREE.Triangle.getUV(_localPt, _vA, _vB, _vC, _triIdxA, _triIdxB, _triIdxC, new THREE.Vector2());
+            }
+
+            if (anyHit) {
+              outHits.length = 0;
+              outHits.push(hitObj);
+              return worldDist;
+            }
+            if (firstHitOnly) {
+              bestWorldDist = worldDist;
+              localMaxT = (bestWorldDist / minScale) * rayDirLen;
+              bestLocalHit = hitObj;
+            } else {
+              outHits.push(hitObj);
+            }
+          }
+          continue;
+        }
+
+        const leftIdx = leftOrStart[nodeIdx];
+        const rightIdx = rc;
+        const lb = leftIdx * 6;
+        const rb = rightIdx * 6;
+        const dl = _rayIntersectsBox(
+          ox, oy, oz, dx, dy, dz,
+          bounds[lb], bounds[lb + 1], bounds[lb + 2], bounds[lb + 3], bounds[lb + 4], bounds[lb + 5],
+          localMaxT
+        );
+        const dr = _rayIntersectsBox(
+          ox, oy, oz, dx, dy, dz,
+          bounds[rb], bounds[rb + 1], bounds[rb + 2], bounds[rb + 3], bounds[rb + 4], bounds[rb + 5],
+          localMaxT
+        );
+
+        // Push farther child first so nearer child is popped first (faster firstHitOnly pruning)
+        if (dl >= 0 && dr >= 0) {
+          if (dl < dr) {
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = rightIdx; _blasDistStack[sp] = dr; sp++; }
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = leftIdx; _blasDistStack[sp] = dl; sp++; }
+          } else {
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = leftIdx; _blasDistStack[sp] = dl; sp++; }
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = rightIdx; _blasDistStack[sp] = dr; sp++; }
+          }
+        } else if (dl >= 0 && sp < MAX_STACK_DEPTH) {
+          _blasStack[sp] = leftIdx; _blasDistStack[sp] = dl; sp++;
+        } else if (dr >= 0 && sp < MAX_STACK_DEPTH) {
+          _blasStack[sp] = rightIdx; _blasDistStack[sp] = dr; sp++;
+        }
+      }
+
+      if (firstHitOnly && bestLocalHit) {
+        outHits.length = 0;
+        outHits.push(bestLocalHit);
+      }
+      return bestWorldDist;
+    }
+
+    raycastSingleMesh(raycaster, mesh, options = {}) {
+      const hits = [];
+      if (!mesh || !mesh.geometry) return hits;
+      this._stats.totalRays++;
+      const maxDist = Number.isFinite(raycaster.far) ? raycaster.far : Infinity;
+      this._raycastMesh(raycaster, mesh, maxDist, options, hits);
+      if (hits.length > 1) hits.sort((a, b) => a.distance - b.distance);
+      if (hits.length > 0) this._stats.bvhHits++;
+      return hits;
+    }
+
+    raycastRoots(raycaster, searchRoots, options = {}) {
+      const hits = [];
+      if (!raycaster || !searchRoots || searchRoots.length === 0) return hits;
+      this._stats.totalRays++;
+
+      const firstHitOnly = Boolean(options.firstHitOnly);
+      const anyHit = Boolean(options.anyHit);
+      const filterFn = typeof options.filterFn === 'function' ? options.filterFn : null;
+      const clippingPlanes = options.clippingPlanes || null;
+      const ox = raycaster.ray.origin.x, oy = raycaster.ray.origin.y, oz = raycaster.ray.origin.z;
+      const dx = raycaster.ray.direction.x, dy = raycaster.ray.direction.y, dz = raycaster.ray.direction.z;
+      let maxWorldDist = Number.isFinite(raycaster.far) ? raycaster.far : Infinity;
+
+      const meshOpts = { firstHitOnly, anyHit, clippingPlanes };
+
+      for (let r = 0; r < searchRoots.length; r++) {
+        const root = searchRoots[r];
+        if (!root || root.visible === false) continue;
+
+        const tlas = this._getModelTLAS(root);
+
+        // 1. Traverse mesh TLAS
+        if (tlas.bounds && tlas.meshes.length > 0) {
+          const bounds = tlas.bounds;
+          const leftOrStart = tlas.leftOrStart;
+          const rightOrCount = tlas.rightOrCount;
+          const order = tlas.order;
+          const objBounds = tlas.objBounds;
+          const meshes = tlas.meshes;
+
+          const rootDist = _rayIntersectsBox(
+            ox, oy, oz, dx, dy, dz,
+            bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5],
+            maxWorldDist
+          );
+          if (rootDist >= 0) {
+            let sp = 0;
+            _tlasStack[sp] = 0;
+            _tlasDistStack[sp] = rootDist;
+            sp++;
+
+            while (sp > 0) {
+              sp--;
+              const nodeIdx = _tlasStack[sp];
+              const nodeDist = _tlasDistStack[sp];
+              if (nodeDist > maxWorldDist) continue;
+
+              const rc = rightOrCount[nodeIdx];
+              if (rc < 0) {
+                const start = leftOrStart[nodeIdx];
+                const count = -rc;
+                for (let i = start; i < start + count; i++) {
+                  const mIdx = order[i];
+                  const b6 = mIdx * 6;
+                  if (_rayIntersectsBox(
+                    ox, oy, oz, dx, dy, dz,
+                    objBounds[b6], objBounds[b6 + 1], objBounds[b6 + 2],
+                    objBounds[b6 + 3], objBounds[b6 + 4], objBounds[b6 + 5],
+                    maxWorldDist
+                  ) < 0) continue;
+
+                  const mesh = meshes[mIdx];
+                  if (!raycaster.layers.test(mesh.layers)) continue;
+                  if (!_isVisibleUnderRoot(mesh, root)) continue;
+                  if (filterFn && !filterFn(mesh)) continue;
+
+                  maxWorldDist = this._raycastMesh(raycaster, mesh, maxWorldDist, meshOpts, hits);
+                  if (anyHit && hits.length > 0) {
+                    this._stats.bvhHits++;
+                    return hits;
+                  }
+                }
+                continue;
+              }
+
+              const leftIdx = leftOrStart[nodeIdx];
+              const rightIdx = rc;
+              const lb = leftIdx * 6;
+              const rb = rightIdx * 6;
+              const dl = _rayIntersectsBox(
+                ox, oy, oz, dx, dy, dz,
+                bounds[lb], bounds[lb + 1], bounds[lb + 2], bounds[lb + 3], bounds[lb + 4], bounds[lb + 5],
+                maxWorldDist
+              );
+              const dr = _rayIntersectsBox(
+                ox, oy, oz, dx, dy, dz,
+                bounds[rb], bounds[rb + 1], bounds[rb + 2], bounds[rb + 3], bounds[rb + 4], bounds[rb + 5],
+                maxWorldDist
+              );
+
+              if (dl >= 0 && dr >= 0) {
+                if (dl < dr) {
+                  if (sp < MAX_STACK_DEPTH) { _tlasStack[sp] = rightIdx; _tlasDistStack[sp] = dr; sp++; }
+                  if (sp < MAX_STACK_DEPTH) { _tlasStack[sp] = leftIdx; _tlasDistStack[sp] = dl; sp++; }
+                } else {
+                  if (sp < MAX_STACK_DEPTH) { _tlasStack[sp] = leftIdx; _tlasDistStack[sp] = dl; sp++; }
+                  if (sp < MAX_STACK_DEPTH) { _tlasStack[sp] = rightIdx; _tlasDistStack[sp] = dr; sp++; }
+                }
+              } else if (dl >= 0 && sp < MAX_STACK_DEPTH) {
+                _tlasStack[sp] = leftIdx; _tlasDistStack[sp] = dl; sp++;
+              } else if (dr >= 0 && sp < MAX_STACK_DEPTH) {
+                _tlasStack[sp] = rightIdx; _tlasDistStack[sp] = dr; sp++;
+              }
+            }
+          }
+        }
+
+        // 2. Test dynamic-threshold vector elements (DXF/KML lines & points) natively
+        if (tlas.vectors && tlas.vectors.length > 0) {
+          const tmp = [];
+          for (let i = 0; i < tlas.vectors.length; i++) {
+            const vec = tlas.vectors[i];
+            if (!raycaster.layers.test(vec.layers)) continue;
+            if (!_isVisibleUnderRoot(vec, root)) continue;
+            if (filterFn && !filterFn(vec)) continue;
+            tmp.length = 0;
+            vec.raycast(raycaster, tmp);
+            for (let j = 0; j < tmp.length; j++) {
+              const h = tmp[j];
+              if (h.distance < raycaster.near || h.distance > maxWorldDist) continue;
+              if (_pointClipped(h.point, clippingPlanes)) continue;
+              if (anyHit) {
+                hits.length = 0;
+                hits.push(h);
+                this._stats.bvhHits++;
+                return hits;
+              }
+              if (firstHitOnly) {
+                maxWorldDist = h.distance;
+                hits.length = 0;
+                hits.push(h);
+              } else {
+                hits.push(h);
+              }
+            }
+          }
+        }
+      }
+
+      if (hits.length > 1) hits.sort((a, b) => a.distance - b.distance);
+      if (hits.length > 0) this._stats.bvhHits++;
+      return hits;
+    }
+  }
+
+  global.BimBvhRaycaster = BimBvhRaycaster;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// === app/05_app_core.js ===
 // Main Application Controller for 3D BIM Viewer
 class BIMViewerApp {
   constructor() {
@@ -65596,6 +66617,7 @@ class BIMViewerApp {
       this.compareEngine = new ModelCompareEngine(this);
     }
     this.initPivotHelper();
+    this.bvhRaycaster = (typeof BimBvhRaycaster !== 'undefined') ? new BimBvhRaycaster(this) : null;
     this.initMeasurementSystem();
     this.initSelectionHelper();
     this.initOffscreenIndicator();
@@ -67231,6 +68253,46 @@ class BIMViewerApp {
     this.renderModelInfoInspector();
   }
   
+  raycastModels(raycaster, searchRoots, options = {}) {
+    if (!raycaster || !searchRoots || searchRoots.length === 0) return [];
+    const filterFn = typeof options.filterFn === 'function'
+      ? options.filterFn
+      : ((obj) => this.isPickableElement(obj));
+    const clippingPlanes = options.clippingPlanes || null;
+
+    if (!window.__BIM_DISABLE_BVH && this.bvhRaycaster) {
+      return this.bvhRaycaster.raycastRoots(raycaster, searchRoots, {
+        firstHitOnly: Boolean(options.firstHitOnly),
+        anyHit: Boolean(options.anyHit),
+        clippingPlanes,
+        filterFn
+      });
+    }
+
+    const raw = raycaster.intersectObjects(searchRoots, true);
+    if (!filterFn && (!clippingPlanes || clippingPlanes.length === 0)) {
+      return options.firstHitOnly && raw.length > 1 ? [raw[0]] : raw;
+    }
+    const out = [];
+    for (let i = 0; i < raw.length; i++) {
+      const h = raw[i];
+      if (filterFn && !filterFn(h.object)) continue;
+      if (clippingPlanes && clippingPlanes.length > 0) {
+        let clipped = false;
+        for (let p = 0; p < clippingPlanes.length; p++) {
+          if (clippingPlanes[p].distanceToPoint(h.point) < 0) {
+            clipped = true;
+            break;
+          }
+        }
+        if (clipped) continue;
+      }
+      out.push(h);
+      if (options.firstHitOnly || options.anyHit) break;
+    }
+    return out;
+  }
+
   revokeActiveBlobUrls() {
     if (this._activeBlobUrls && this._activeBlobUrls.size > 0) {
       this._activeBlobUrls.forEach(url => {
@@ -67239,9 +68301,17 @@ class BIMViewerApp {
       this._activeBlobUrls.clear();
     }
   }
+}
 
+// === app/06_app_model_batch.js ===
+/*!
+ * BIM Scope — 06_app_model_batch.js (Model Lifecycle, Render Batching & Edge Lines)
+ */
+(function () {
+  const _proto = class {
   clearModel(clearPointClouds = true, clearTilesets = true) {
     this.invalidateSceneBoxCache();
+    if (this.bvhRaycaster) this.bvhRaycaster.markDirty();
     this.revokeActiveBlobUrls();
     const modelsToDispose = (this.loadedModels && this.loadedModels.length > 0) ? [...this.loadedModels] : (this.activeModel ? [this.activeModel] : []);
     modelsToDispose.forEach(m => {
@@ -69587,6 +70657,10 @@ class BIMViewerApp {
     }
     
     // Update Hierarchy Tree & Dynamic Bottom Legend
+    if (this.bvhRaycaster) {
+      this.bvhRaycaster.markDirty(modelGroup);
+      this.bvhRaycaster.schedulePrewarm(modelGroup);
+    }
     this.buildHierarchyTree();
     this.updateBottomLegend();
     this.updateStats();
@@ -69758,6 +70832,10 @@ class BIMViewerApp {
       this.generateModelEdgesAsync(modelGroup);
     } else {
       this.generateModelEdges(modelGroup);
+    }
+    if (this.bvhRaycaster) {
+      this.bvhRaycaster.markDirty(modelGroup);
+      this.bvhRaycaster.schedulePrewarm(modelGroup);
     }
     return true;
   }
@@ -70840,6 +71918,18 @@ class BIMViewerApp {
     this.updateViewHistoryUI();
   }
   
+  }.prototype;
+  const _descs = Object.getOwnPropertyDescriptors(_proto);
+  delete _descs.constructor;
+  Object.defineProperties(BIMViewerApp.prototype, _descs);
+})();
+
+// === app/07_app_tree_inspector.js ===
+/*!
+ * BIM Scope — 07_app_tree_inspector.js (Hierarchy Tree & Inspector Panels)
+ */
+(function () {
+  const _proto = class {
   // Build High-Performance Virtual Hierarchy Tree in Left Sidebar
   buildHierarchyTree() {
     const hasModels = this.loadedModels && this.loadedModels.length > 0;
@@ -74683,7 +75773,18 @@ class BIMViewerApp {
     // 3. Fallback to pre-captured standard DataTransfer.files
     return rawFiles;
   }
+  }.prototype;
+  const _descs = Object.getOwnPropertyDescriptors(_proto);
+  delete _descs.constructor;
+  Object.defineProperties(BIMViewerApp.prototype, _descs);
+})();
 
+// === app/08_app_io.js ===
+/*!
+ * BIM Scope — 08_app_io.js (Multi-Format File Loading & Import Pipeline)
+ */
+(function () {
+  const _proto = class {
   beginLoadSession(cancelHook = null) {
     this._loadSessionId = (this._loadSessionId || 0) + 1;
     this._isLoadingModel = true;
@@ -78957,7 +80058,18 @@ class BIMViewerApp {
       this.updateBottomBarOverflow();
     }
   }
+  }.prototype;
+  const _descs = Object.getOwnPropertyDescriptors(_proto);
+  delete _descs.constructor;
+  Object.defineProperties(BIMViewerApp.prototype, _descs);
+})();
 
+// === app/09_app_camera_nav.js ===
+/*!
+ * BIM Scope — 09_app_camera_nav.js (Camera, Navigation, Sectioning & Events)
+ */
+(function () {
+  const _proto = class {
   initEventListeners() {
     // Window & Viewport Container Resize Handling
     window.addEventListener('resize', () => {
@@ -79062,8 +80174,7 @@ class BIMViewerApp {
         // Target activeModel children instead of entire scene to skip auxiliary cameras/lights/compass
         this._syncVectorRayThreshold(this.raycaster);
         const searchRoots = (this.loadedModels && this.loadedModels.length > 0) ? this.loadedModels : (this.activeModel ? [this.activeModel] : this.scene.children);
-        const intersects = this.raycaster.intersectObjects(searchRoots, true);
-        const valid = intersects.filter(hit => this.isPickableElement(hit.object));
+        const valid = this.raycastModels(this.raycaster, searchRoots, { firstHitOnly: true });
 
         // Evaluate snap whenever snap engine is enabled (works both when hovering over mesh and on edge silhouette)
         let snapResult = null;
@@ -79580,8 +80691,7 @@ class BIMViewerApp {
         const searchRoots = (this.loadedModels && this.loadedModels.length > 0) ? this.loadedModels : (this.activeModel ? [this.activeModel] : []);
         if (searchRoots.length > 0) {
           try {
-            const intersects = this.raycaster.intersectObjects(searchRoots, true);
-            const valid = intersects.filter(h => this.isPickableElement(h.object));
+            const valid = this.raycastModels(this.raycaster, searchRoots, { firstHitOnly: true });
             if (valid.length > 0) {
               hitPoint = valid[0].point;
               hitDist = valid[0].distance;
@@ -79708,8 +80818,7 @@ class BIMViewerApp {
         this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const searchRoots = (this.loadedModels && this.loadedModels.length > 0) ? this.loadedModels : (this.activeModel ? [this.activeModel] : this.scene.children);
-        const intersects = this.raycaster.intersectObjects(searchRoots, true);
-        const valid = intersects.filter(hit => this.isPickableElement(hit.object));
+        const valid = this.raycastModels(this.raycaster, searchRoots, { firstHitOnly: true });
         let effectiveHit = valid.length > 0 ? valid[0] : null;
         let isDragOppositeSnap = false;
         if (this.draggingMeasureMarker.mode === 'multipoint' && this.multiPointState && !this.multiPointState.isClosed && this.multiPointState.points.length >= 3) {
@@ -80325,8 +81434,7 @@ class BIMViewerApp {
 
       if (!this.contextMenuMeasureMarker && this.isMeasureMode && this.measureMode === 'point') {
         const searchRoots = (this.loadedModels && this.loadedModels.length > 0) ? this.loadedModels : (this.activeModel ? [this.activeModel] : this.scene.children);
-        const intersects = this.raycaster.intersectObjects(searchRoots, true);
-        const valid = intersects.filter(hit => this.isPickableElement(hit.object));
+        const valid = this.raycastModels(this.raycaster, searchRoots, { firstHitOnly: true });
         if (valid.length > 0) {
           this.contextMenuMeasureSurfaceHit = valid[0];
         }
@@ -82213,8 +83321,7 @@ class BIMViewerApp {
       : (this.activeModel && this.activeModel.visible !== false ? [this.activeModel] : []);
 
     if (searchRoots.length > 0) {
-      const intersects = raycaster.intersectObjects(searchRoots, true);
-      const valid = intersects.filter(hit => this.isPickableElement(hit.object));
+      const valid = this.raycastModels(raycaster, searchRoots, { firstHitOnly: true });
       if (valid.length > 0) {
         const h = valid[0];
         let worldNormal = null;
@@ -82796,32 +83903,19 @@ class BIMViewerApp {
     }
 
     const searchRoots = (this.loadedModels && this.loadedModels.length > 0) ? this.loadedModels : (this.activeModel ? [this.activeModel] : this.scene.children);
-    const intersects = this.raycaster.intersectObjects(searchRoots, true);
-    
-    // Filter and deduplicate unique meshes, excluding clipped intersections
-    const candidateHits = [];
-    const seenMeshes = new Set();
     const clippingPlanes = (this.clippingEngine && this.clippingEngine.enabled && this.clippingEngine.clippingPlanes) 
       ? this.clippingEngine.clippingPlanes 
       : [];
+    const intersects = this.raycastModels(this.raycaster, searchRoots, { firstHitOnly: false, clippingPlanes });
+    
+    // Deduplicate unique meshes in front-to-back order
+    const candidateHits = [];
+    const seenMeshes = new Set();
 
     for (let i = 0; i < intersects.length; i++) {
       const hit = intersects[i];
       const mesh = hit.object;
-      if (!this.isPickableElement(mesh)) continue;
       if (seenMeshes.has(mesh)) continue;
-
-      if (clippingPlanes.length > 0) {
-        let isClipped = false;
-        for (let p = 0; p < clippingPlanes.length; p++) {
-          if (clippingPlanes[p].distanceToPoint(hit.point) < 0) {
-            isClipped = true;
-            break;
-          }
-        }
-        if (isClipped) continue;
-      }
-
       seenMeshes.add(mesh);
       candidateHits.push(hit);
     }
@@ -83138,8 +84232,7 @@ class BIMViewerApp {
 
     const searchRoots = (this.loadedModels && this.loadedModels.length > 0) ? this.loadedModels : (this.activeModel ? [this.activeModel] : []);
     if (searchRoots.length > 0) {
-      const intersects = this.raycaster.intersectObjects(searchRoots, true);
-      const valid = intersects.filter(h => this.isPickableElement(h.object));
+      const valid = this.raycastModels(this.raycaster, searchRoots, { firstHitOnly: true });
       if (valid.length > 0) {
         hitPoint = valid[0].point;
         hitDist = valid[0].distance;
@@ -83273,8 +84366,7 @@ class BIMViewerApp {
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
     const searchRoots = (this.loadedModels && this.loadedModels.length > 0) ? this.loadedModels : (this.activeModel ? [this.activeModel] : this.scene.children);
-    const intersects = this.raycaster.intersectObjects(searchRoots, true);
-    const valid = intersects.filter(hit => this.isPickableElement(hit.object));
+    const valid = this.raycastModels(this.raycaster, searchRoots, { firstHitOnly: true });
     if (valid.length === 0) {
       let nonBimPt = null;
       let nonBimDist = Infinity;
@@ -83329,7 +84421,9 @@ class BIMViewerApp {
 
       const forwardRay = new THREE.Raycaster(this.camera.position, rayDir, 0.001, 1000);
       forwardRay.layers.enable(1);
-      const meshHits = forwardRay.intersectObject(hitMesh, true);
+      const meshHits = (this.bvhRaycaster && !window.__BIM_DISABLE_BVH)
+        ? this.bvhRaycaster.raycastSingleMesh(forwardRay, hitMesh, { firstHitOnly: false })
+        : forwardRay.intersectObject(hitMesh, true);
 
       // Restore original material sides
       if (Array.isArray(hitMesh.material)) {
@@ -83387,6 +84481,18 @@ class BIMViewerApp {
     return new BimSnapEngine(this);
   }
 
+  }.prototype;
+  const _descs = Object.getOwnPropertyDescriptors(_proto);
+  delete _descs.constructor;
+  Object.defineProperties(BIMViewerApp.prototype, _descs);
+})();
+
+// === app/10_app_measure.js ===
+/*!
+ * BIM Scope — 10_app_measure.js (3D Measurements, Markers & Closure UI)
+ */
+(function () {
+  const _proto = class {
   // =========================================================================
   // STANDARDIZED DRAGGABLE MEASUREMENT POINT & POINT MEASURE ENGINE
   // =========================================================================
@@ -88941,7 +90047,18 @@ class BIMViewerApp {
       this.requestRender(250);
     }
   }
-  
+  }.prototype;
+  const _descs = Object.getOwnPropertyDescriptors(_proto);
+  delete _descs.constructor;
+  Object.defineProperties(BIMViewerApp.prototype, _descs);
+})();
+
+// === app/11_app_ui_render.js ===
+/*!
+ * BIM Scope — 11_app_ui_render.js (UI Init, Controls, Fluent Reveal & Render Loop)
+ */
+(function () {
+  const _proto = class {
   initUI() {
     // 0. Theme System
     this.initThemeSystem();
@@ -91683,7 +92800,11 @@ class BIMViewerApp {
       }
     }
   }
-}
+  }.prototype;
+  const _descs = Object.getOwnPropertyDescriptors(_proto);
+  delete _descs.constructor;
+  Object.defineProperties(BIMViewerApp.prototype, _descs);
+})();
 
 // Global Toast System (3D Viewport bottom-center floating stack, max 4 visible)
 function showToast(message, type = 'info', duration = 3000) {
