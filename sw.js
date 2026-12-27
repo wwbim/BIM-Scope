@@ -11,7 +11,6 @@ const ASSETS_TO_CACHE = [
   './WWBIMScope.html',
   './manifest.json',
   './favicon.ico',
-  './favicon.png',
   './favicon.svg',
   './icon-192.png',
   './icon-512.png'
