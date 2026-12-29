@@ -11,6 +11,31 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v3.261229] - 2026-12-29
+
+### CSM + HDRI 着色器修复、SVY21 自动叠加 OneMap、移动端 30,000 元素 KML 加速与 Inspector 连续卡片流升级 / CSM + HDRI Shader Fix, SVY21 Auto OneMap, Mobile 30k KML Optimization & Inspector Continuous Card Stream
+- **CSM + HDRI Fragment Shader 宏冲突修复（`solar.js`）/ CSM + HDRI Fragment Shader Macro Collision Fix (`solar.js`)**
+  1. **消除线框退化**: 将 CSM 级联阴影着色器块内的局部变量 `m0` / `m1` / `m2`、`sc0` / `sc1` / `sc2`、`in0` / `in1` / `in2`、`s0` / `s1` / `s1b` / `s2b` 统一加 `csm` 前缀，彻底避免与 Three.js r128 `ENVMAP_TYPE_CUBE_UV` 宏 `#define m0 - 2.0` / `#define m1 - 1.0` 冲突导致 Vivaldi 及任意开启 CSM 阴影的浏览器出现着色器编译报错。
+  1. **Eliminated Wireframe Fallback**: Prefixed local variables inside the CSM shadow shader block with `csm` (`csmMargin0` / `csmMargin1` / `csmMargin2`, `csmSc0` \~ `csmSc2`, `csmIn0` \~ `csmIn2`, `csmS0` \~ `csmS2b`) to prevent preprocessor collisions with Three.js r128 `ENVMAP_TYPE_CUBE_UV` macros (`#define m0 - 2.0`, `#define m1 - 1.0`) when CSM shadows and HDRI run together.
+
+- **SVY21 文件自动加载 OneMap 叠加层（WWBIM Edition A）/ Automatic OneMap Overlay for SVY21 Models (WWBIM Edition A)**
+  1. **智能识别与持久化开关**: 在在线地图弹窗 OneMap 卡片内新增默认开启且始终可交互的持久化开关；加载显式 SVY21 或世界包围盒落入新加坡 SVY21 区间的模型、点云、3D Tiles / 3MX 时自动叠加 OneMap（排除内置 Demo 与对比模型），样式默认跟随明/暗主题；SWBIM Edition B 保持离线零外连。
+  1. **Auto-Detection & Persisted Toggle**: Added an always-interactive persisted toggle (default ON) inside the OneMap card of the Online Maps modal; models, point clouds, and 3D Tiles / 3MX with explicit SVY21 CRS or world bounds inside SVY21 automatically load a OneMap overlay matching the active theme (excluding Demo and compare models); SWBIM Edition B remains strictly offline.
+
+- **移动端 30,000 元素复杂 KML 全面性能优化 / Mobile 30,000-Element KML Performance Optimization**
+  1. **触摸加速与零临时几何体异步解析**: 单指旋转、双指平移/缩放、三指环视触摸拖动统一接入 `beginInteractionBoost()`；`kml_loader.js` 改用直接产出 `Float32Array` 的 `buildLineSegmentsPositions` 并新增每 2,500 要素让出一帧的 `parseKmlStringAsync`（实测 30,000 条 `LineString` 解析仅 `301 ms`）。
+  2. **Segment BVH 射线加速与移动端渲染预算**: `04_bvh_raycaster.js` 为顶点数 `> 2,000` 的非索引 `LineSegments` 懒构建扁平 `Float32Array` / `Int32Array` Segment BVH（精确三维 `ray.distanceSqToSegment` + 世界空间剖切面剔除，实测 60,000 顶点提速 `94×`、`maxErr = 0`）；触控窄屏 `auto` 模式 DPR 上限约束为 `1.25`，纯矢量场景跳过 GTAO 深度通道。
+  1. **Touch Boost & Zero-Temp-Geometry Async Parsing**: Wired `beginInteractionBoost()` into one-, two-, and three-finger touch `pointermove` handlers; refactored `kml_loader.js` to emit raw `Float32Array` segments via `buildLineSegmentsPositions` and added chunked `parseKmlStringAsync` yielding every 2,500 features (`301 ms` for 30,000 `LineString` placemarks).
+  2. **Segment BVH & Mobile Render Budget**: Added a lazy flat `Float32Array` / `Int32Array` Segment BVH in `04_bvh_raycaster.js` for non-indexed `LineSegments` (`> 2,000` vertices) using exact 3D `ray.distanceSqToSegment` and world-space clipping checks (`94×` speedup, `maxErr = 0` on 60k vertices); capped `auto` DPR to `1.25` on coarse-pointer narrow mobile viewports and skipped GTAO on pure-vector scenes.
+
+- **Inspector 属性面板升级、Raw JSON 安全序列化与引导对比度修复 / Inspector Continuous Card Stream, Safe Raw JSON & Guided Tour Contrast Fix**
+  1. **吸顶页签栏与连续卡片流（a + b 融合方案）**: 单选（含对比 `diff`）与多选检查器统一保留 Fluent 2 吸顶下划线页签栏，右侧新增「展开/收起全部」与 `≡` 解耦亚克力目录直达菜单，下方转为连续可折叠 `.inspector-section-card` 流并接入 `rAF` 节流双向 Scroll-Spy（支持 `prefers-reduced-motion` 与手动滚动/触摸解锁，防底部折叠区误抢焦点）。
+  2. **Raw JSON 安全懒加载与对比度达标**: 修复 `case 'raw'` 急切 `JSON.stringify(meta)` 在含 Three.js 引用时的栈溢出隐患，改为循环引用安全且展开时懒计算；连同此前引导提示卡片字体对比度修复，四套主题新控件最低 WCAG AA 对比度达 `4.92:1` \~ `7.67:1`。
+  1. **Sticky Tabs & Continuous Card Stream**: Upgraded single-element (including compare `diff`) and multi-select inspectors with a sticky Fluent 2 underline tab bar, pinned Expand/Collapse All and `≡` decoupled-acrylic jump menu controls, and collapsible `.inspector-section-card` streams backed by `rAF`-throttled bidirectional Scroll-Spy (respecting `prefers-reduced-motion` and manual-gesture unlock).
+  2. **Safe Lazy Raw JSON & Contrast Verification**: Replaced eager `JSON.stringify(meta)` in `case 'raw'` with a cycle-safe, Three.js-object-safe lazy serializer on `<details>` toggle; paired with the Guided Tour font contrast fix, new controls achieve `4.92:1` \~ `7.67:1` minimum WCAG AA contrast across all 4 themes.
+
+---
+
 ## [v3.261227] - 2026-12-27
 
 ### 自研双层 BVH 射线加速引擎、应用源码模块化拆分、零依赖自动化回归基准套件与 Fluent 2 细节精修 / Custom Two-Level BVH Raycast Engine, Modular App Architecture, Automated CDP Regression Suite & Fluent 2 Polish

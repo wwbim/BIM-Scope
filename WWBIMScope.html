@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <script>
     window.APP_NAME = "WWBIM Scope";
-    window.APP_VERSION = "v3.261227";
+    window.APP_VERSION = "v3.261229";
     window.ENABLE_ONLINE_TILES3D = true;
     window.GOOGLE_TILES_PROXY_URL = "https://3dtiles-proxy.wwbim.workers.dev";
     try {
@@ -30,9 +30,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:* http://localhost:* https:; worker-src 'self' blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none';">
   <meta name="author" content="WWBIM">
   <meta name="creator" content="WWBIM">
-  <meta name="version" content="v3.261227">
+  <meta name="version" content="v3.261229">
   <!--
-    Author: WWBIM | WWBIM Scope 3D Viewer | v3.261227
+    Author: WWBIM | WWBIM Scope 3D Viewer | v3.261229
     Copyright (c) WWBIM. All rights reserved.
     Standalone single-file HTML distribution provided free for end-user viewing; internal build project and scripts are kept private.
 
@@ -3427,9 +3427,173 @@ input[type="range"]:active::-moz-range-thumb {
 }
 
 .inspector-tabs-container {
-  margin-top: 4px;
+  position: sticky;
+  top: -12px;
+  z-index: 8;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: 0 -12px 0 -12px;
+  width: calc(100% + 24px);
   border-top: none;
-  padding: 0 4px;
+  padding: 0 6px 0 8px;
+  isolation: isolate;
+}
+
+.inspector-tabs-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg-panel-header);
+  backdrop-filter: var(--acrylic-filter);
+  -webkit-backdrop-filter: var(--acrylic-filter);
+  pointer-events: none;
+}
+
+.inspector-tabs-scroll-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+}
+
+.inspector-tabs-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding-left: 5px;
+  margin-left: 2px;
+  border-left: 1px solid var(--stroke-subtle);
+}
+
+.inspector-tabs-action-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.inspector-tabs-action-btn:hover {
+  background: var(--bg-hover, rgba(128, 128, 128, 0.14));
+  color: var(--text-primary);
+  border-color: var(--stroke-subtle);
+}
+
+.inspector-tabs-action-btn.active {
+  background: var(--brand-tint-subtle);
+  color: var(--accent);
+  border-color: var(--stroke-default);
+}
+
+.inspector-tabs-action-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.inspector-jump-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 6px;
+  min-width: 205px;
+  max-width: 270px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--stroke-default);
+  box-shadow: var(--shadow-acrylic);
+  display: none;
+  flex-direction: column;
+  gap: 1px;
+  z-index: 40;
+  isolation: isolate;
+}
+
+.inspector-jump-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  background: var(--bg-panel-header);
+  backdrop-filter: var(--acrylic-filter);
+  -webkit-backdrop-filter: var(--acrylic-filter);
+  pointer-events: none;
+}
+
+.inspector-jump-menu.open {
+  display: flex;
+}
+
+.inspector-jump-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-xs);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.inspector-jump-item:hover {
+  background: var(--bg-hover, rgba(128, 128, 128, 0.14));
+}
+
+.inspector-jump-item.active {
+  background: var(--brand-tint-subtle);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.inspector-jump-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--brand-flag);
+}
+
+.inspector-jump-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.inspector-jump-item .inspector-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.inspector-jump-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-tabs-nav {
@@ -3657,6 +3821,95 @@ input[type="range"]:active::-moz-range-thumb {
   position: relative;
   z-index: 1;
   animation: fadeInPane 0.15s ease-out;
+}
+.inspector-sections-stream {
+  padding: 8px 0 18px 0;
+  gap: 8px;
+}
+.inspector-section-card {
+  border: 1px solid var(--stroke-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-card-subtle);
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.inspector-section-card.is-jump-highlight {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.inspector-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  user-select: none;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 0.14s ease;
+}
+.inspector-section-header:hover {
+  background: var(--bg-hover, rgba(128, 128, 128, 0.12));
+}
+.inspector-section-header:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.inspector-section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.inspector-section-arrow {
+  font-size: 9px;
+  color: var(--text-secondary);
+  transition: transform 0.16s ease;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.inspector-section-card.open .inspector-section-arrow {
+  transform: rotate(90deg);
+}
+.inspector-section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.inspector-section-icon svg {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+.inspector-section-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector-section-body {
+  display: none;
+  padding: 8px;
+  border-top: 1px solid var(--stroke-subtle);
+}
+.inspector-section-card.open > .inspector-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inspector-section-arrow,
+  .inspector-section-card,
+  .inspector-tabs-action-btn,
+  .inspector-jump-item {
+    transition: none;
+  }
 }
 @keyframes fadeInPane {
   from { opacity: 0; transform: translateY(2px); }
@@ -8531,8 +8784,8 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .tour-lang-btn.active {
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--brand-primary);
+  color: var(--text-on-brand-primary, #ffffff);
   font-weight: 700;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
@@ -8546,20 +8799,20 @@ dialog.online-tiles3d-dialog::backdrop {
 }
 
 .tour-btn-primary {
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--brand-primary);
+  color: var(--text-on-brand-primary, #ffffff);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 7px 16px;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 2px 8px var(--accent-glow);
+  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: var(--shadow-sm);
 }
 
 .tour-btn-primary:hover {
-  background: var(--accent-hover);
+  background: var(--brand-primary-hover);
   transform: translateY(-1px);
 }
 
@@ -11647,7 +11900,7 @@ mark.help-match-highlight {
             <circle cx="32" cy="32" r="3.1" fill="#7dd3fc"/>
           </svg>
           <span class="brand-name">WWBIM Scope</span>
-          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v3.261227">v3.261227</span>
+          <span class="brand-version" id="brand-version-badge" title="WWBIM Scope v3.261229">v3.261229</span>
         </div>
         <div class="project-title-box">
           <div class="project-title">
@@ -13725,7 +13978,7 @@ mark.help-match-highlight {
 
       <div class="shortcuts-hud-footer">
         <span data-i18n="shortcutsHudFooterTip">Tip: Configure shortcuts in Settings. Press '?' or Esc to dismiss.</span>
-        <span>WWBIM Scope v3.261227</span>
+        <span>WWBIM Scope v3.261229</span>
       </div>
     </div>
   </div>
@@ -13818,6 +14071,12 @@ mark.help-match-highlight {
               <input type="range" id="bm2d-modal-onemap-op" class="range-slider" min="10" max="100" step="5" value="100">
               <span class="bm2d-op-val" id="bm2d-modal-onemap-op-val">100%</span>
               <span class="bm2d-op-hint" data-i18n="bm2dOpacityAfterLoadHint">Adjustable after load</span>
+            </div>
+            <div class="bm2d-autoload-row" id="bm2d-onemap-autoload-row" style="margin-top:8px;padding-top:6px;border-top:1px solid var(--stroke-subtle);">
+              <label class="bm2d-layer-check" style="font-size:11.5px;color:var(--text-secondary);">
+                <input type="checkbox" id="bm2d-chk-onemap-autoload" checked>
+                <span data-i18n="bm2dOneMapAutoLoad">Auto-load OneMap for SVY21 models</span>
+              </label>
             </div>
           </div>
           <div class="online-t3d-hint" style="margin-top:6px;" data-i18n="bm2dStackHint">Enable both to stack OneMap roads/labels or LandLot parcels over Google Satellite imagery. Each layer can be adjusted independently in the scene tree.</div>
@@ -32754,6 +33013,11 @@ const I18N = {
       compareReasonArea: "Area changed",
       compareReasonVol: "Volume changed",
       compareReasonRot: "Rotation / opening changed",
+      bm2dOneMapAutoLoad: "Auto-load OneMap for SVY21 models",
+      bm2dOneMapAutoLoadedToast: "Auto-loaded OneMap ({style}) for SVY21 scene.",
+      inspectorExpandAll: "Expand All Sections",
+      inspectorCollapseAll: "Collapse All Sections",
+      inspectorSectionMenu: "Jump to Section",
       compareShowGhostToggle: "Show old revision ghost overlay",
       compareDeletedReadOnly: "Deleted in New Revision (read-only snapshot from Old Baseline).",
       toolSection: "Section",
@@ -33604,6 +33868,11 @@ const I18N = {
       compareReasonArea: "表面积变化",
       compareReasonVol: "体积变化",
       compareReasonRot: "旋转或开洞变化",
+      bm2dOneMapAutoLoad: "加载 SVY21 文件时自动叠加 OneMap",
+      bm2dOneMapAutoLoadedToast: "已为 SVY21 场景自动叠加 OneMap（{style}）。",
+      inspectorExpandAll: "展开全部卡片",
+      inspectorCollapseAll: "收起全部卡片",
+      inspectorSectionMenu: "属性目录直达",
       compareShowGhostToggle: "显示旧版幽灵叠影",
       compareDeletedReadOnly: "该构件已在新版中删除（当前展示旧版基准只读快照）。",
       toolSection: "剖切",
@@ -34488,39 +34757,39 @@ class SolarEngine {
       '\t\t#if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 1 ) && ( UNROLLED_LOOP_INDEX == 0 )',
       '\t\t\tif ( all( bvec2( directLight.visible, receiveShadow ) ) ) {',
       '\t\t\t\tfloat csmShadow = 1.0;',
-      '\t\t\t\tvec3 sc0 = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;',
-      '\t\t\t\tfloat m0 = min( min( sc0.x, 1.0 - sc0.x ), min( sc0.y, 1.0 - sc0.y ) );',
-      '\t\t\t\tbool in0 = ( m0 > 0.0 ) && ( sc0.z >= 0.0 ) && ( sc0.z <= 1.0 );',
-      '\t\t\t\tvec3 sc1 = vDirectionalShadowCoord[ 1 ].xyz / vDirectionalShadowCoord[ 1 ].w;',
-      '\t\t\t\tfloat m1 = min( min( sc1.x, 1.0 - sc1.x ), min( sc1.y, 1.0 - sc1.y ) );',
-      '\t\t\t\tbool in1 = ( m1 > 0.0 ) && ( sc1.z >= 0.0 ) && ( sc1.z <= 1.0 );',
+      '\t\t\t\tvec3 csmSc0 = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;',
+      '\t\t\t\tfloat csmMargin0 = min( min( csmSc0.x, 1.0 - csmSc0.x ), min( csmSc0.y, 1.0 - csmSc0.y ) );',
+      '\t\t\t\tbool csmIn0 = ( csmMargin0 > 0.0 ) && ( csmSc0.z >= 0.0 ) && ( csmSc0.z <= 1.0 );',
+      '\t\t\t\tvec3 csmSc1 = vDirectionalShadowCoord[ 1 ].xyz / vDirectionalShadowCoord[ 1 ].w;',
+      '\t\t\t\tfloat csmMargin1 = min( min( csmSc1.x, 1.0 - csmSc1.x ), min( csmSc1.y, 1.0 - csmSc1.y ) );',
+      '\t\t\t\tbool csmIn1 = ( csmMargin1 > 0.0 ) && ( csmSc1.z >= 0.0 ) && ( csmSc1.z <= 1.0 );',
       '\t\t\t\t#if NUM_DIR_LIGHT_SHADOWS >= 3',
-      '\t\t\t\t\tvec3 sc2 = vDirectionalShadowCoord[ 2 ].xyz / vDirectionalShadowCoord[ 2 ].w;',
-      '\t\t\t\t\tfloat m2 = min( min( sc2.x, 1.0 - sc2.x ), min( sc2.y, 1.0 - sc2.y ) );',
-      '\t\t\t\t\tbool in2 = ( m2 > 0.0 ) && ( sc2.z >= 0.0 ) && ( sc2.z <= 1.0 );',
+      '\t\t\t\t\tvec3 csmSc2 = vDirectionalShadowCoord[ 2 ].xyz / vDirectionalShadowCoord[ 2 ].w;',
+      '\t\t\t\t\tfloat csmMargin2 = min( min( csmSc2.x, 1.0 - csmSc2.x ), min( csmSc2.y, 1.0 - csmSc2.y ) );',
+      '\t\t\t\t\tbool csmIn2 = ( csmMargin2 > 0.0 ) && ( csmSc2.z >= 0.0 ) && ( csmSc2.z <= 1.0 );',
       '\t\t\t\t#endif',
-      '\t\t\t\tif ( in0 ) {',
-      '\t\t\t\t\tfloat s0 = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );',
-      '\t\t\t\t\tif ( m0 < 0.10 && in1 ) {',
-      '\t\t\t\t\t\tfloat s1b = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
-      '\t\t\t\t\t\tcsmShadow = mix( s1b, s0, smoothstep( 0.0, 0.10, m0 ) );',
+      '\t\t\t\tif ( csmIn0 ) {',
+      '\t\t\t\t\tfloat csmS0 = getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowBias, directionalLightShadows[ 0 ].shadowRadius, vDirectionalShadowCoord[ 0 ] );',
+      '\t\t\t\t\tif ( csmMargin0 < 0.10 && csmIn1 ) {',
+      '\t\t\t\t\t\tfloat csmS1b = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
+      '\t\t\t\t\t\tcsmShadow = mix( csmS1b, csmS0, smoothstep( 0.0, 0.10, csmMargin0 ) );',
       '\t\t\t\t\t} else {',
-      '\t\t\t\t\t\tcsmShadow = s0;',
+      '\t\t\t\t\t\tcsmShadow = csmS0;',
       '\t\t\t\t\t}',
-      '\t\t\t\t} else if ( in1 ) {',
-      '\t\t\t\t\tfloat s1 = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
+      '\t\t\t\t} else if ( csmIn1 ) {',
+      '\t\t\t\t\tfloat csmS1 = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] );',
       '\t\t\t\t\t#if NUM_DIR_LIGHT_SHADOWS >= 3',
-      '\t\t\t\t\t\tif ( m1 < 0.10 && in2 ) {',
-      '\t\t\t\t\t\t\tfloat s2b = getShadow( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ].shadowMapSize, directionalLightShadows[ 2 ].shadowBias, directionalLightShadows[ 2 ].shadowRadius, vDirectionalShadowCoord[ 2 ] );',
-      '\t\t\t\t\t\t\tcsmShadow = mix( s2b, s1, smoothstep( 0.0, 0.10, m1 ) );',
+      '\t\t\t\t\t\tif ( csmMargin1 < 0.10 && csmIn2 ) {',
+      '\t\t\t\t\t\t\tfloat csmS2b = getShadow( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ].shadowMapSize, directionalLightShadows[ 2 ].shadowBias, directionalLightShadows[ 2 ].shadowRadius, vDirectionalShadowCoord[ 2 ] );',
+      '\t\t\t\t\t\t\tcsmShadow = mix( csmS2b, csmS1, smoothstep( 0.0, 0.10, csmMargin1 ) );',
       '\t\t\t\t\t\t} else {',
-      '\t\t\t\t\t\t\tcsmShadow = s1;',
+      '\t\t\t\t\t\t\tcsmShadow = csmS1;',
       '\t\t\t\t\t\t}',
       '\t\t\t\t\t#else',
-      '\t\t\t\t\t\tcsmShadow = s1;',
+      '\t\t\t\t\t\tcsmShadow = csmS1;',
       '\t\t\t\t\t#endif',
       '\t\t\t\t#if NUM_DIR_LIGHT_SHADOWS >= 3',
-      '\t\t\t\t} else if ( in2 ) {',
+      '\t\t\t\t} else if ( csmIn2 ) {',
       '\t\t\t\t\tcsmShadow = getShadow( directionalShadowMap[ 2 ], directionalLightShadows[ 2 ].shadowMapSize, directionalLightShadows[ 2 ].shadowBias, directionalLightShadows[ 2 ].shadowRadius, vDirectionalShadowCoord[ 2 ] );',
       '\t\t\t\t#endif',
       '\t\t\t\t}',
@@ -36137,12 +36406,28 @@ class GTAOEngine {
     list.length = 0;
   }
 
+  _objectHasOpaqueMesh(root) {
+    if (!root) return false;
+    if (!root.userData) root.userData = {};
+    if (typeof root.userData._hasOpaqueMesh === 'boolean') return root.userData._hasOpaqueMesh;
+    let found = false;
+    root.traverse((obj) => {
+      if (found) return;
+      if (obj.isMesh && !(obj.userData && (obj.userData.isEdgeLine || obj.userData.isMeasureMarker || obj.userData.isVectorElement))) {
+        found = true;
+      }
+    });
+    root.userData._hasOpaqueMesh = found;
+    return found;
+  }
+
   hasOpaqueGeometry() {
     const app = this.app;
     if (app.loadedModels && app.loadedModels.length > 0) {
-      return app.loadedModels.some(m => m && m.visible);
+      if (app.loadedModels.some(m => m && m.visible && this._objectHasOpaqueMesh(m))) return true;
+    } else if (app.activeModel && app.activeModel.visible && this._objectHasOpaqueMesh(app.activeModel)) {
+      return true;
     }
-    if (app.activeModel && app.activeModel.visible) return true;
     if (app.tiles3dManager && app.tiles3dManager.tilesets && app.tiles3dManager.tilesets.some(t => t && t.visible !== false)) {
       return true;
     }
@@ -40335,27 +40620,29 @@ class ClippingEngine {
     }
   }
 
-  function buildLineSegmentsGeometry(pts, anchorE, anchorN, closeLoop) {
-    const positions = [];
+  function buildLineSegmentsPositions(pts, anchorE, anchorN, closeLoop) {
     const segCount = closeLoop ? pts.length : pts.length - 1;
+    if (segCount <= 0) return null;
+    const tmp = new Float32Array(segCount * 6);
+    let w = 0;
     for (let i = 0; i < segCount; i++) {
       const a = pts[i];
       const b = pts[(i + 1) % pts.length];
       if (Math.abs(a.easting - b.easting) < 1e-7 && Math.abs(a.northing - b.northing) < 1e-7 && Math.abs(a.alt - b.alt) < 1e-7) {
         continue;
       }
-      positions.push(
-        a.easting - anchorE, a.alt, -(a.northing - anchorN),
-        b.easting - anchorE, b.alt, -(b.northing - anchorN)
-      );
+      tmp[w++] = a.easting - anchorE;
+      tmp[w++] = a.alt;
+      tmp[w++] = -(a.northing - anchorN);
+      tmp[w++] = b.easting - anchorE;
+      tmp[w++] = b.alt;
+      tmp[w++] = -(b.northing - anchorN);
     }
-    if (positions.length === 0) return null;
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    return geom;
+    if (w === 0) return null;
+    return w === tmp.length ? tmp : tmp.subarray(0, w);
   }
 
-  function parseKmlString(xmlText, fileName = 'scene.kml') {
+  function initKmlBuildContext(xmlText, fileName = 'scene.kml') {
     const Geo = global.BIMGeoTransform;
     if (!Geo) throw new Error('BIMGeoTransform engine not loaded');
     if (typeof DOMParser === 'undefined') throw new Error('DOMParser is unavailable');
@@ -40424,41 +40711,43 @@ class ClippingEngine {
       return m;
     };
 
-    const mergeFloatArrays = (chunks) => {
-      let total = 0;
-      for (let i = 0; i < chunks.length; i++) total += chunks[i].length;
-      const out = new Float32Array(total);
-      let off = 0;
-      for (let i = 0; i < chunks.length; i++) {
-        out.set(chunks[i], off);
-        off += chunks[i].length;
-      }
-      return out;
-    };
-
     const geomToNonIndexedPos = (geom) => {
       const g = geom.index ? geom.toNonIndexed() : geom;
       const pos = g.getAttribute('position');
-      return pos ? pos.array : null;
+      const arr = pos ? pos.array : null;
+      if (g !== geom) { try { g.dispose(); } catch (e) {} }
+      return arr;
     };
 
     const geomToNonIndexedNorm = (geom) => {
       const g = geom.index ? geom.toNonIndexed() : geom;
       if (!g.getAttribute('normal')) g.computeVertexNormals();
       const norm = g.getAttribute('normal');
-      return norm ? norm.array : null;
+      const arr = norm ? norm.array : null;
+      if (g !== geom) { try { g.dispose(); } catch (e) {} }
+      return arr;
     };
 
-    // Buckets keyed by: folderPath | geomKind | styleKey | propFingerprint
-    // Homogeneous elements (same layer, geometry type, visual style & semantic properties)
-    // merge into 1 BufferGeometry / InstancedMesh to cut 30,000+ draw calls down to dozens.
-    const polyCapBuckets = new Map();
-    const polyWallBuckets = new Map();
-    const lineBuckets = new Map();
-    const pointBuckets = new Map();
-    const stemBuckets = new Map();
-    const skipHeavyLabels = features.length > 500;
-    let elemSeq = 1;
+    return {
+      fileName, features, anchorE, anchorN, anchorGeo, sg, minAlt, maxAlt,
+      rootGroup, stats, pointGeoShared, getSharedMat,
+      geomToNonIndexedPos, geomToNonIndexedNorm,
+      polyCapBuckets: new Map(),
+      polyWallBuckets: new Map(),
+      lineBuckets: new Map(),
+      pointBuckets: new Map(),
+      stemBuckets: new Map(),
+      skipHeavyLabels: features.length > 500,
+      elemSeq: 1
+    };
+  }
+
+  function processKmlFeature(ctx, feat) {
+    const {
+      anchorE, anchorN, rootGroup, stats, pointGeoShared,
+      geomToNonIndexedPos, geomToNonIndexedNorm,
+      polyCapBuckets, polyWallBuckets, lineBuckets, pointBuckets, stemBuckets, skipHeavyLabels
+    } = ctx;
 
     const addBucketItem = (map, key, initMeta, posArr, normArr, geomToDispose) => {
       let b = map.get(key);
@@ -40474,182 +40763,197 @@ class ClippingEngine {
       }
     };
 
-    for (const feat of features) {
-      const folderName = feat.folder;
-      const folderKey = (feat.folderPath || [folderName]).join('\x1f');
-      const lineStyleColor = feat.style.lineColor || { hex: 0x38bdf8, alpha: 1.0 };
-      const polyStyleColor = feat.style.polyColor || { hex: 0x38bdf8, alpha: 0.35 };
-      const iconStyleColor = feat.style.iconColor || { hex: 0xf59e0b, alpha: 1.0 };
-      const polyFill = feat.style.polyFill !== false;
-      const polyOutline = feat.style.polyOutline !== false;
-      const baseLW = Math.max(0.5, Math.min(6, Number(feat.style && feat.style.lineWidth) || 1.0));
-      const desc = feat.description || '';
-      const extData = feat.extendedData || null;
-      const propKey = `${desc}\x1f${feat.extKey || ''}`;
+    const folderName = feat.folder;
+    const folderKey = (feat.folderPath || [folderName]).join('\x1f');
+    const lineStyleColor = feat.style.lineColor || { hex: 0x38bdf8, alpha: 1.0 };
+    const polyStyleColor = feat.style.polyColor || { hex: 0x38bdf8, alpha: 0.35 };
+    const iconStyleColor = feat.style.iconColor || { hex: 0xf59e0b, alpha: 1.0 };
+    const polyFill = feat.style.polyFill !== false;
+    const polyOutline = feat.style.polyOutline !== false;
+    const baseLW = Math.max(0.5, Math.min(6, Number(feat.style && feat.style.lineWidth) || 1.0));
+    const desc = feat.description || '';
+    const extData = feat.extendedData || null;
+    const propKey = `${desc}\x1f${feat.extKey || ''}`;
 
-      for (let gi = 0; gi < feat.geometries.length; gi++) {
-        const g = feat.geometries[gi];
-        const baseName = feat.geometries.length > 1 ? `${feat.name} #${gi + 1}` : feat.name;
-        const elemId = `KML_${elemSeq++}`;
+    for (let gi = 0; gi < feat.geometries.length; gi++) {
+      const g = feat.geometries[gi];
+      const baseName = feat.geometries.length > 1 ? `${feat.name} #${gi + 1}` : feat.name;
+      const elemId = `KML_${ctx.elemSeq++}`;
 
-        if (g.type === 'Point') {
-          stats.points++;
-          const stKey = `pt_${iconStyleColor.hex}`;
-          const bKey = `${folderKey}|pt|${stKey}|${propKey}`;
-          let b = pointBuckets.get(bKey);
-          if (!b) {
-            b = {
-              id: elemId, name: feat.name, sameName: true, folderName, folderPath: feat.folderPath,
-              colorHex: iconStyleColor.hex, desc, extData, transforms: [], firstPoint: g.point, stKey
-            };
-            pointBuckets.set(bKey, b);
-          } else if (b.sameName && b.name !== feat.name) {
-            b.sameName = false;
+      if (g.type === 'Point') {
+        stats.points++;
+        const stKey = `pt_${iconStyleColor.hex}`;
+        const bKey = `${folderKey}|pt|${stKey}|${propKey}`;
+        let b = pointBuckets.get(bKey);
+        if (!b) {
+          b = {
+            id: elemId, name: feat.name, sameName: true, folderName, folderPath: feat.folderPath,
+            colorHex: iconStyleColor.hex, desc, extData, transforms: [], firstPoint: g.point, stKey
+          };
+          pointBuckets.set(bKey, b);
+        } else if (b.sameName && b.name !== feat.name) {
+          b.sameName = false;
+        }
+        b.transforms.push(g.point.easting - anchorE, g.point.alt, -(g.point.northing - anchorN));
+
+        if (g.extrude && Math.abs(g.point.alt) > 0.01) {
+          const stemPos = new Float32Array([
+            g.point.easting - anchorE, g.point.alt, -(g.point.northing - anchorN),
+            g.point.easting - anchorE, 0, -(g.point.northing - anchorN)
+          ]);
+          addBucketItem(stemBuckets, `${folderKey}|stem|${stKey}`, { colorHex: iconStyleColor.hex, stKey, folderName, folderPath: feat.folderPath }, stemPos, null, null);
+        }
+
+        if (!skipHeavyLabels) {
+          const sprite = createTextLabelSprite(feat.name, iconStyleColor.hex);
+          if (sprite) {
+            sprite.position.set(g.point.easting - anchorE, g.point.alt + 1.8, -(g.point.northing - anchorN));
+            sprite.userData.folder = folderName;
+            sprite.userData.ownerElement = null;
+            rootGroup.add(sprite);
           }
-          b.transforms.push(g.point.easting - anchorE, g.point.alt, -(g.point.northing - anchorN));
+        }
+      } else if (g.type === 'LineString' || g.type === 'LinearRing') {
+        stats.lines++;
+        const isClosed = g.type === 'LinearRing';
+        const posArr = buildLineSegmentsPositions(g.points, anchorE, anchorN, isClosed);
+        if (!posArr) continue;
+        const lenM = computePolylineLength(g.points);
+        const stKey = `ln_${lineStyleColor.hex}_${lineStyleColor.alpha.toFixed(2)}_${baseLW.toFixed(1)}`;
+        const bKey = `${folderKey}|${g.type}|${stKey}|${propKey}|${g.altitudeMode}`;
+        let b = lineBuckets.get(bKey);
+        if (!b) {
+          b = {
+            id: elemId, name: baseName, sameName: true, folderName, folderPath: feat.folderPath,
+            gType: g.type, altitudeMode: g.altitudeMode, baseLW, color: lineStyleColor,
+            stKey, desc, extData, positions: [], count: 0, totalLenM: 0, totalVerts: 0
+          };
+          lineBuckets.set(bKey, b);
+        } else if (b.sameName && b.name !== baseName) {
+          b.sameName = false;
+        }
+        b.positions.push(posArr);
+        b.count++;
+        b.totalLenM += lenM;
+        b.totalVerts += g.points.length;
 
-          if (g.extrude && Math.abs(g.point.alt) > 0.01) {
-            const stemPos = new Float32Array([
-              g.point.easting - anchorE, g.point.alt, -(g.point.northing - anchorN),
-              g.point.easting - anchorE, 0, -(g.point.northing - anchorN)
-            ]);
-            addBucketItem(stemBuckets, `${folderKey}|stem|${stKey}`, { colorHex: iconStyleColor.hex, stKey, folderName, folderPath: feat.folderPath }, stemPos, null, null);
+        if (g.extrude) {
+          const wallGeom = buildExtrudeWallsGeometry(g.points, anchorE, anchorN, isClosed);
+          if (wallGeom) {
+            const wAlpha = Math.min(0.65, polyStyleColor.alpha);
+            const wStKey = `pw_${polyStyleColor.hex}_${wAlpha.toFixed(2)}_d`;
+            addBucketItem(
+              polyWallBuckets,
+              `${folderKey}|extwall|${wStKey}|${propKey}|${g.altitudeMode}`,
+              {
+                id: `${elemId}_ext`, name: baseName, folderName, folderPath: feat.folderPath,
+                category: 'KML Extrusion', type: 'KML Extrusion',
+                color: { hex: polyStyleColor.hex, alpha: wAlpha }, stKey: wStKey, depthWrite: false, desc
+              },
+              geomToNonIndexedPos(wallGeom), geomToNonIndexedNorm(wallGeom), wallGeom
+            );
           }
+        }
+      } else if (g.type === 'Polygon') {
+        stats.polygons++;
+        const areaM2 = Math.max(0, computeRingArea2D(g.outer) - g.holes.reduce((acc, h) => acc + computeRingArea2D(h), 0));
+        const perimM = computePolylineLength(g.outer.concat([g.outer[0]]));
+        const extraKey = `${propKey}|${g.altitudeMode}|${g.extrude ? 1 : 0}`;
 
-          if (!skipHeavyLabels) {
-            const sprite = createTextLabelSprite(feat.name, iconStyleColor.hex);
-            if (sprite) {
-              sprite.position.set(g.point.easting - anchorE, g.point.alt + 1.8, -(g.point.northing - anchorN));
-              sprite.userData.folder = folderName;
-              sprite.userData.ownerElement = null;
-              rootGroup.add(sprite);
+        if (polyFill) {
+          const capGeom = buildPolygonCapGeometry(g.outer, g.holes, anchorE, anchorN);
+          if (capGeom) {
+            const cStKey = `pc_${polyStyleColor.hex}_${polyStyleColor.alpha.toFixed(2)}`;
+            const cKey = `${folderKey}|polycap|${cStKey}|${extraKey}`;
+            let b = polyCapBuckets.get(cKey);
+            if (!b) {
+              b = {
+                id: elemId, name: baseName, sameName: true, folderName, folderPath: feat.folderPath,
+                category: 'KML Polygon', type: 'KML Polygon', color: polyStyleColor,
+                stKey: cStKey, desc, extData, altitudeMode: g.altitudeMode, extrude: g.extrude,
+                positions: [], normals: [], count: 0, totalAreaM2: 0, totalPerimM: 0
+              };
+              polyCapBuckets.set(cKey, b);
+            } else if (b.sameName && b.name !== baseName) {
+              b.sameName = false;
             }
+            b.positions.push(geomToNonIndexedPos(capGeom));
+            b.normals.push(geomToNonIndexedNorm(capGeom));
+            b.count++;
+            b.totalAreaM2 += areaM2;
+            b.totalPerimM += perimM;
+            try { capGeom.dispose(); } catch (e) {}
           }
-        } else if (g.type === 'LineString' || g.type === 'LinearRing') {
-          stats.lines++;
-          const isClosed = g.type === 'LinearRing';
-          const lineGeom = buildLineSegmentsGeometry(g.points, anchorE, anchorN, isClosed);
-          if (!lineGeom) continue;
-          const posArr = geomToNonIndexedPos(lineGeom);
-          const lenM = computePolylineLength(g.points);
-          const stKey = `ln_${lineStyleColor.hex}_${lineStyleColor.alpha.toFixed(2)}_${baseLW.toFixed(1)}`;
-          const bKey = `${folderKey}|${g.type}|${stKey}|${propKey}|${g.altitudeMode}`;
-          let b = lineBuckets.get(bKey);
-          if (!b) {
-            b = {
-              id: elemId, name: baseName, sameName: true, folderName, folderPath: feat.folderPath,
-              gType: g.type, altitudeMode: g.altitudeMode, baseLW, color: lineStyleColor,
-              stKey, desc, extData, positions: [], count: 0, totalLenM: 0, totalVerts: 0
-            };
-            lineBuckets.set(bKey, b);
-          } else if (b.sameName && b.name !== baseName) {
-            b.sameName = false;
-          }
-          b.positions.push(posArr);
-          b.count++;
-          b.totalLenM += lenM;
-          b.totalVerts += g.points.length;
-          try { lineGeom.dispose(); } catch (e) {}
+        }
 
-          if (g.extrude) {
-            const wallGeom = buildExtrudeWallsGeometry(g.points, anchorE, anchorN, isClosed);
-            if (wallGeom) {
-              const wAlpha = Math.min(0.65, polyStyleColor.alpha);
-              const wStKey = `pw_${polyStyleColor.hex}_${wAlpha.toFixed(2)}_d`;
-              addBucketItem(
-                polyWallBuckets,
-                `${folderKey}|extwall|${wStKey}|${propKey}|${g.altitudeMode}`,
-                {
-                  id: `${elemId}_ext`, name: baseName, folderName, folderPath: feat.folderPath,
-                  category: 'KML Extrusion', type: 'KML Extrusion',
-                  color: { hex: polyStyleColor.hex, alpha: wAlpha }, stKey: wStKey, depthWrite: false, desc
-                },
-                geomToNonIndexedPos(wallGeom), geomToNonIndexedNorm(wallGeom), wallGeom
-              );
-            }
+        if (g.extrude) {
+          const wallRings = [g.outer].concat(g.holes);
+          const wStKey = `pwall_${polyStyleColor.hex}_${polyStyleColor.alpha.toFixed(2)}`;
+          const wKey = `${folderKey}|polywall|${wStKey}|${extraKey}`;
+          for (let rIdx = 0; rIdx < wallRings.length; rIdx++) {
+            const wallGeom = buildExtrudeWallsGeometry(wallRings[rIdx], anchorE, anchorN, true);
+            if (!wallGeom) continue;
+            addBucketItem(
+              polyWallBuckets, wKey,
+              {
+                id: `${elemId}_wall_${rIdx}`, name: baseName, folderName, folderPath: feat.folderPath,
+                category: 'KML Polygon', type: 'KML Polygon',
+                color: { hex: polyStyleColor.hex, alpha: Math.max(0.35, polyStyleColor.alpha) },
+                stKey: wStKey, depthWrite: polyStyleColor.alpha >= 0.95, desc
+              },
+              geomToNonIndexedPos(wallGeom), geomToNonIndexedNorm(wallGeom), wallGeom
+            );
           }
-        } else if (g.type === 'Polygon') {
-          stats.polygons++;
-          const areaM2 = Math.max(0, computeRingArea2D(g.outer) - g.holes.reduce((acc, h) => acc + computeRingArea2D(h), 0));
-          const perimM = computePolylineLength(g.outer.concat([g.outer[0]]));
-          const extraKey = `${propKey}|${g.altitudeMode}|${g.extrude ? 1 : 0}`;
+        }
 
-          if (polyFill) {
-            const capGeom = buildPolygonCapGeometry(g.outer, g.holes, anchorE, anchorN);
-            if (capGeom) {
-              const cStKey = `pc_${polyStyleColor.hex}_${polyStyleColor.alpha.toFixed(2)}`;
-              const cKey = `${folderKey}|polycap|${cStKey}|${extraKey}`;
-              let b = polyCapBuckets.get(cKey);
-              if (!b) {
-                b = {
-                  id: elemId, name: baseName, sameName: true, folderName, folderPath: feat.folderPath,
-                  category: 'KML Polygon', type: 'KML Polygon', color: polyStyleColor,
-                  stKey: cStKey, desc, extData, altitudeMode: g.altitudeMode, extrude: g.extrude,
-                  positions: [], normals: [], count: 0, totalAreaM2: 0, totalPerimM: 0
-                };
-                polyCapBuckets.set(cKey, b);
-              } else if (b.sameName && b.name !== baseName) {
-                b.sameName = false;
-              }
-              b.positions.push(geomToNonIndexedPos(capGeom));
-              b.normals.push(geomToNonIndexedNorm(capGeom));
-              b.count++;
-              b.totalAreaM2 += areaM2;
-              b.totalPerimM += perimM;
-              try { capGeom.dispose(); } catch (e) {}
+        if (polyOutline || !polyFill) {
+          const rings = [g.outer].concat(g.holes);
+          const oStKey = `ol_${lineStyleColor.hex}_${lineStyleColor.alpha.toFixed(2)}_${baseLW.toFixed(1)}`;
+          const oKey = `${folderKey}|polyoutline|${oStKey}|${extraKey}|${polyFill ? 1 : 0}`;
+          for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+            const outlinePos = buildLineSegmentsPositions(rings[rIdx], anchorE, anchorN, true);
+            if (!outlinePos) continue;
+            let b = lineBuckets.get(oKey);
+            const oName = polyFill ? `${baseName} (Outline)` : baseName;
+            if (!b) {
+              b = {
+                id: `${elemId}_outline_${rIdx}`, name: oName, sameName: true,
+                folderName, folderPath: feat.folderPath, gType: 'KML Polygon Outline',
+                category: 'KML Polygon', altitudeMode: g.altitudeMode, baseLW,
+                color: lineStyleColor, stKey: oStKey, desc, extData, positions: [], count: 0, totalLenM: 0, totalVerts: 0
+              };
+              lineBuckets.set(oKey, b);
+            } else if (b.sameName && b.name !== oName) {
+              b.sameName = false;
             }
-          }
-
-          if (g.extrude) {
-            const wallRings = [g.outer].concat(g.holes);
-            const wStKey = `pwall_${polyStyleColor.hex}_${polyStyleColor.alpha.toFixed(2)}`;
-            const wKey = `${folderKey}|polywall|${wStKey}|${extraKey}`;
-            for (let rIdx = 0; rIdx < wallRings.length; rIdx++) {
-              const wallGeom = buildExtrudeWallsGeometry(wallRings[rIdx], anchorE, anchorN, true);
-              if (!wallGeom) continue;
-              addBucketItem(
-                polyWallBuckets, wKey,
-                {
-                  id: `${elemId}_wall_${rIdx}`, name: baseName, folderName, folderPath: feat.folderPath,
-                  category: 'KML Polygon', type: 'KML Polygon',
-                  color: { hex: polyStyleColor.hex, alpha: Math.max(0.35, polyStyleColor.alpha) },
-                  stKey: wStKey, depthWrite: polyStyleColor.alpha >= 0.95, desc
-                },
-                geomToNonIndexedPos(wallGeom), geomToNonIndexedNorm(wallGeom), wallGeom
-              );
-            }
-          }
-
-          if (polyOutline || !polyFill) {
-            const rings = [g.outer].concat(g.holes);
-            const oStKey = `ol_${lineStyleColor.hex}_${lineStyleColor.alpha.toFixed(2)}_${baseLW.toFixed(1)}`;
-            const oKey = `${folderKey}|polyoutline|${oStKey}|${extraKey}|${polyFill ? 1 : 0}`;
-            for (let rIdx = 0; rIdx < rings.length; rIdx++) {
-              const outlineGeom = buildLineSegmentsGeometry(rings[rIdx], anchorE, anchorN, true);
-              if (!outlineGeom) continue;
-              let b = lineBuckets.get(oKey);
-              const oName = polyFill ? `${baseName} (Outline)` : baseName;
-              if (!b) {
-                b = {
-                  id: `${elemId}_outline_${rIdx}`, name: oName, sameName: true,
-                  folderName, folderPath: feat.folderPath, gType: 'KML Polygon Outline',
-                  category: 'KML Polygon', altitudeMode: g.altitudeMode, baseLW,
-                  color: lineStyleColor, stKey: oStKey, desc, extData, positions: [], count: 0, totalLenM: 0, totalVerts: 0
-                };
-                lineBuckets.set(oKey, b);
-              } else if (b.sameName && b.name !== oName) {
-                b.sameName = false;
-              }
-              b.positions.push(geomToNonIndexedPos(outlineGeom));
-              b.count++;
-              b.totalLenM += perimM;
-              b.totalVerts += rings[rIdx].length;
-              try { outlineGeom.dispose(); } catch (e) {}
-            }
+            b.positions.push(outlinePos);
+            b.count++;
+            b.totalLenM += perimM;
+            b.totalVerts += rings[rIdx].length;
           }
         }
       }
     }
+  }
+
+  function finalizeKmlBuild(ctx) {
+    const {
+      fileName, anchorE, anchorN, anchorGeo, sg, minAlt, maxAlt,
+      rootGroup, stats, pointGeoShared, getSharedMat,
+      polyCapBuckets, polyWallBuckets, lineBuckets, pointBuckets, stemBuckets
+    } = ctx;
+
+    const mergeFloatArrays = (chunks) => {
+      let total = 0;
+      for (let i = 0; i < chunks.length; i++) total += chunks[i].length;
+      const out = new Float32Array(total);
+      let off = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        out.set(chunks[i], off);
+        off += chunks[i].length;
+      }
+      return out;
+    };
 
     const tmpMat4 = new THREE.Matrix4();
     pointBuckets.forEach((b) => {
@@ -40810,6 +41114,32 @@ class ClippingEngine {
     return rootGroup;
   }
 
+  function parseKmlString(xmlText, fileName = 'scene.kml') {
+    const ctx = initKmlBuildContext(xmlText, fileName);
+    for (let i = 0; i < ctx.features.length; i++) {
+      processKmlFeature(ctx, ctx.features[i]);
+    }
+    return finalizeKmlBuild(ctx);
+  }
+
+  async function parseKmlStringAsync(xmlText, fileName = 'scene.kml', onProgress = null) {
+    const ctx = initKmlBuildContext(xmlText, fileName);
+    const total = ctx.features.length;
+    const CHUNK_SIZE = 2500;
+    const shouldYield = total > 2000;
+    for (let i = 0; i < total; i++) {
+      processKmlFeature(ctx, ctx.features[i]);
+      if (shouldYield && (i + 1) % CHUNK_SIZE === 0 && i + 1 < total) {
+        if (typeof onProgress === 'function') {
+          onProgress(60 + Math.round(((i + 1) / total) * 28));
+        }
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+    if (typeof onProgress === 'function') onProgress(92);
+    return finalizeKmlBuild(ctx);
+  }
+
   function extractKmlFromKmzBuffer(arrayBuffer) {
     if (!global.fflate || typeof global.fflate.unzipSync !== 'function') {
       throw new Error('KMZ unzip library (fflate) is unavailable');
@@ -40849,6 +41179,7 @@ class ClippingEngine {
 
   global.BIMKmlLoader = {
     parseKmlString,
+    parseKmlStringAsync,
     extractKmlFromKmzBuffer,
     applyKmlTransform,
     setKmlLabelsVisible
@@ -45238,6 +45569,10 @@ class BIMPointCloudManager {
       }
     }
 
+    if (this.app && this.app.onlineTiles3dController && typeof this.app.onlineTiles3dController.maybeAutoLoadOneMapForSvy21 === 'function') {
+      setTimeout(() => this.app.onlineTiles3dController.maybeAutoLoadOneMapForSvy21(pco), 50);
+    }
+
     if (this.app._wakeRender) {
       this.app._wakeRender(3500);
     }
@@ -48140,6 +48475,9 @@ self.onmessage = function(e) {
           this.app.showToast(toastMsg, 3500);
         }
 
+        if (this.app && this.app.onlineTiles3dController && typeof this.app.onlineTiles3dController.maybeAutoLoadOneMapForSvy21 === 'function') {
+          setTimeout(() => this.app.onlineTiles3dController.maybeAutoLoadOneMapForSvy21(tileset), 50);
+        }
         if (this.app && typeof this.app.checkEmptySceneState === 'function') {
           this.app.checkEmptySceneState();
         }
@@ -48359,6 +48697,9 @@ self.onmessage = function(e) {
           this.app.showToast(toastMsg, 3500);
         }
 
+        if (this.app && this.app.onlineTiles3dController && typeof this.app.onlineTiles3dController.maybeAutoLoadOneMapForSvy21 === 'function') {
+          setTimeout(() => this.app.onlineTiles3dController.maybeAutoLoadOneMapForSvy21(tileset), 50);
+        }
         if (this.app && typeof this.app.checkEmptySceneState === 'function') {
           this.app.checkEmptySceneState();
         }
@@ -53425,6 +53766,8 @@ self.onmessage = function(e) {
       bm2dWaybackCountLocal: "{n} local / {total} total",
       bm2dWaybackCountAll: "{total} releases",
       bm2dOneMapTitle: "OneMap",
+      bm2dOneMapAutoLoad: "Auto-load OneMap for SVY21 models",
+      bm2dOneMapAutoLoadedToast: "Auto-loaded OneMap ({style}) for SVY21 scene.",
       bm2dOpacityLabel: "Opacity",
       bm2dOpacityAfterLoadHint: "Adjustable after load",
       bm2dStyleSatellite: "Satellite",
@@ -53489,6 +53832,8 @@ self.onmessage = function(e) {
       bm2dWaybackCountLocal: "本地 {n} / 全部 {total}",
       bm2dWaybackCountAll: "全部 {total} 期",
       bm2dOneMapTitle: "OneMap",
+      bm2dOneMapAutoLoad: "加载 SVY21 文件时自动叠加 OneMap",
+      bm2dOneMapAutoLoadedToast: "已为 SVY21 场景自动叠加 OneMap（{style}）。",
       bm2dOpacityLabel: "透明度",
       bm2dOpacityAfterLoadHint: "加载后仍可调节",
       bm2dStyleSatellite: "卫星图",
@@ -53899,6 +54244,13 @@ self.onmessage = function(e) {
       this.selectedRadiusM = 1000;
       this.bm2dGoogleStyle = 'satellite';
       this.bm2dOneMapStyle = 'Default';
+      this._autoLoadInFlight = false;
+      try {
+        const savedOmStyle = localStorage.getItem('bimscope_onemap_style_pref');
+        if (savedOmStyle && ['Default', 'Grey', 'Night', 'LandLot'].includes(savedOmStyle)) {
+          this.bm2dOneMapStyle = savedOmStyle;
+        }
+      } catch (_) {}
       this._waybackModalCatalog = null;
       this._waybackModalLocal = null;
       this._waybackModalLoading = false;
@@ -53955,6 +54307,17 @@ self.onmessage = function(e) {
       const bmChkG = this._el('bm2d-chk-google');
       const bmChkWb = this._el('bm2d-chk-wayback');
       const bmChkOm = this._el('bm2d-chk-onemap');
+      const bmChkOmAuto = this._el('bm2d-chk-onemap-autoload');
+      if (bmChkOmAuto) {
+        try {
+          bmChkOmAuto.checked = localStorage.getItem('bimscope_onemap_autoload_svy21') !== 'false';
+        } catch (_) { bmChkOmAuto.checked = true; }
+        bmChkOmAuto.addEventListener('change', () => {
+          try {
+            localStorage.setItem('bimscope_onemap_autoload_svy21', bmChkOmAuto.checked ? 'true' : 'false');
+          } catch (_) {}
+        });
+      }
       const bmOpG = this._el('bm2d-modal-google-op');
       const bmOpGVal = this._el('bm2d-modal-google-op-val');
       const bmOpWb = this._el('bm2d-modal-wayback-op');
@@ -54022,6 +54385,7 @@ self.onmessage = function(e) {
           const s = btn.getAttribute('data-om-style');
           if (!s) return;
           this.bm2dOneMapStyle = s;
+          try { localStorage.setItem('bimscope_onemap_style_pref', s); } catch (_) {}
           modal.querySelectorAll('#bm2d-onemap-style-group [data-om-style]').forEach((b) => {
             b.classList.toggle('active', b.getAttribute('data-om-style') === s);
           });
@@ -54080,7 +54444,7 @@ self.onmessage = function(e) {
         const enabled = Boolean(chk.checked);
         card.classList.toggle('is-unchecked', !enabled);
         card.querySelectorAll('button, input, select').forEach((ctrl) => {
-          if (ctrl === chk) return;
+          if (ctrl === chk || ctrl.id === 'bm2d-chk-onemap-autoload') return;
           if (ctrl.id === 'bm2d-modal-wayback-select') {
             ctrl.disabled = !enabled || !waybackReady;
           } else {
@@ -54390,6 +54754,12 @@ self.onmessage = function(e) {
       }
 
       this._syncBm2dCardStates();
+      const bmChkOmAuto = this._el('bm2d-chk-onemap-autoload');
+      if (bmChkOmAuto) {
+        try {
+          bmChkOmAuto.checked = localStorage.getItem('bimscope_onemap_autoload_svy21') !== 'false';
+        } catch (_) { bmChkOmAuto.checked = true; }
+      }
       this._refreshSessionBadge();
       if (!modal.open) {
         modal.showModal();
@@ -54581,6 +54951,102 @@ self.onmessage = function(e) {
           btnLoad.textContent = t('onlineTilesLoadBtn', null, 'Overlay Online Tiles');
           this._refreshAnchorStatus();
         }
+      }
+    }
+
+    isOneMapAutoLoadEnabled() {
+      try {
+        return localStorage.getItem('bimscope_onemap_autoload_svy21') !== 'false';
+      } catch (_) {
+        return true;
+      }
+    }
+
+    _isSvy21AssetOrScene(asset = null) {
+      const Geo = global.BIMGeoTransform;
+      const inRange = (e, n) => {
+        if (!Number.isFinite(e) || !Number.isFinite(n)) return false;
+        if (Geo && typeof Geo.isPointInSvy21Range === 'function') {
+          return Geo.isPointInSvy21Range(e, n);
+        }
+        return e >= 0 && e <= 66000 && n >= 14000 && n <= 61000;
+      };
+      if (asset && asset.userData) {
+        const ud = asset.userData;
+        if (ud.isDemo || ud.isCompareGhost || ud.isCompareModel) return false;
+        if (ud.isSvy21 || ud.kmlMeta || (ud.gisMeta && ud.gisMeta.isSvy21 !== false) || (ud.dxfMeta && ud.dxfMeta.isSvy21)) {
+          return true;
+        }
+        if (ud.dxfMeta && ud.dxfMeta.originOffset && inRange(ud.dxfMeta.originOffset.x, Math.abs(ud.dxfMeta.originOffset.z || ud.dxfMeta.originOffset.y || 0))) {
+          return true;
+        }
+        if (ud.svy21Origin && inRange(ud.svy21Origin.easting, ud.svy21Origin.northing)) {
+          return true;
+        }
+        if (typeof asset.updateMatrixWorld === 'function' && this.app && typeof this.app.computeVisibleBox === 'function') {
+          const b = this.app.computeVisibleBox(asset);
+          if (b && !b.isEmpty()) {
+            const c = b.getCenter(new THREE.Vector3());
+            if (inRange(c.x, -c.z)) return true;
+          }
+        }
+      }
+      if (this.app && typeof this.app.detectExistingSvy21Scene === 'function') {
+        const demoModel = (this.app.loadedModels || []).find(m => m && m.userData && m.userData.isDemo) || null;
+        if (this.app.detectExistingSvy21Scene(demoModel)) return true;
+      }
+      return false;
+    }
+
+    async maybeAutoLoadOneMapForSvy21(asset = null) {
+      if (this._autoLoadInFlight) return false;
+      const app = this.app;
+      const bmMgr = app && app.basemap2dManager;
+      if (!app || !bmMgr) return false;
+      if (!this.isOneMapAutoLoadEnabled()) return false;
+      if (asset && asset.userData && (asset.userData.isDemo || asset.userData.isCompareGhost)) return false;
+      // Skip if scene only contains the built-in Demo Model
+      const onlyDemo = !asset && Array.isArray(app.loadedModels) && app.loadedModels.length > 0 &&
+        app.loadedModels.every(m => m && m.userData && m.userData.isDemo) &&
+        !(app.pointCloudManager && app.pointCloudManager.pointClouds && app.pointCloudManager.pointClouds.length) &&
+        !(app.tiles3dManager && app.tiles3dManager.tilesets && app.tiles3dManager.tilesets.length);
+      if (onlyDemo) return false;
+      // Skip if a OneMap layer is already active
+      if (Array.isArray(bmMgr.layers) && bmMgr.layers.some(l => l && l.providerType === 'onemap')) {
+        return false;
+      }
+      if (!this._isSvy21AssetOrScene(asset)) return false;
+
+      let style = null;
+      try {
+        const savedPref = localStorage.getItem('bimscope_onemap_style_pref');
+        if (savedPref && ['Default', 'Grey', 'Night', 'LandLot'].includes(savedPref)) {
+          style = savedPref;
+        }
+      } catch (_) {}
+      if (!style) {
+        style = document.documentElement.getAttribute('data-theme') === 'light' ? 'Default' : 'Night';
+      }
+
+      this._autoLoadInFlight = true;
+      try {
+        await bmMgr.addOrUpdateLayer({
+          providerType: 'onemap',
+          style,
+          opacity: 1.0,
+          skipAutoFit: true
+        });
+        if (typeof app.buildHierarchyTree === 'function') app.buildHierarchyTree();
+        if (typeof this.updateAttributionBar === 'function') this.updateAttributionBar();
+        if (typeof showToast === 'function') {
+          showToast(t('bm2dOneMapAutoLoadedToast', { style }, `Auto-loaded OneMap (${style}) for SVY21 scene.`), 'info', 3500);
+        }
+        return true;
+      } catch (err) {
+        console.warn('[OneMap Auto-Load] Skipped or failed silently:', err && err.message ? err.message : err);
+        return false;
+      } finally {
+        this._autoLoadInFlight = false;
       }
     }
 
@@ -68963,6 +69429,8 @@ class BimSnapEngine {
   const TLAS_LEAF_SIZE = 4;
   const BLAS_TRI_THRESHOLD = 128;
   const BLAS_LEAF_TRIS = 8;
+  const SEG_BVH_VERT_THRESHOLD = 2000;
+  const SEG_BVH_LEAF_SEGS = 16;
   const PREWARM_TRI_THRESHOLD = 1024;
   const MAX_STACK_DEPTH = 128;
 
@@ -68978,6 +69446,10 @@ class BimSnapEngine {
   const _box = new THREE.Box3();
   const _worldPt = new THREE.Vector3();
   const _localPt = new THREE.Vector3();
+  const _ptOnRay = new THREE.Vector3();
+  const _ptOnSeg = new THREE.Vector3();
+  const _worldPtOnRay = new THREE.Vector3();
+  const _vecScale = new THREE.Vector3();
   const _hitNormal = new THREE.Vector3();
   const _vA = new THREE.Vector3();
   const _vB = new THREE.Vector3();
@@ -69914,7 +70386,7 @@ class BimSnapEngine {
           }
         }
 
-        // 2. Test dynamic-threshold vector elements (DXF/KML lines & points) natively
+        // 2. Test dynamic-threshold vector elements (DXF/KML lines & points) with lazy Segment BVH
         if (tlas.vectors && tlas.vectors.length > 0) {
           const tmp = [];
           for (let i = 0; i < tlas.vectors.length; i++) {
@@ -69923,7 +70395,12 @@ class BimSnapEngine {
             if (!_isVisibleUnderRoot(vec, root)) continue;
             if (filterFn && !filterFn(vec)) continue;
             tmp.length = 0;
-            vec.raycast(raycaster, tmp);
+            const handledBySegBvh = (vec.isLineSegments && vec.geometry && !vec.geometry.index && vec.geometry.attributes && vec.geometry.attributes.position && vec.geometry.attributes.position.count > SEG_BVH_VERT_THRESHOLD)
+              ? this._raycastLineSegmentsBVH(raycaster, vec, clippingPlanes, maxWorldDist, firstHitOnly, anyHit, tmp)
+              : false;
+            if (!handledBySegBvh) {
+              vec.raycast(raycaster, tmp);
+            }
             for (let j = 0; j < tmp.length; j++) {
               const h = tmp[j];
               if (h.distance < raycaster.near || h.distance > maxWorldDist) continue;
@@ -69949,6 +70426,260 @@ class BimSnapEngine {
       if (hits.length > 1) hits.sort((a, b) => a.distance - b.distance);
       if (hits.length > 0) this._stats.bvhHits++;
       return hits;
+    }
+
+    _getLineSegmentsBVH(geometry) {
+      if (!geometry || geometry.index) return null;
+      const posAttr = geometry.attributes && geometry.attributes.position;
+      if (!posAttr || posAttr.count <= SEG_BVH_VERT_THRESHOLD) return null;
+      if (!geometry.userData) geometry.userData = {};
+      if (geometry.userData._segBvh !== undefined) return geometry.userData._segBvh;
+
+      const arr = posAttr.array;
+      const segCount = Math.floor(posAttr.count / 2);
+      if (segCount <= 0 || !arr) {
+        geometry.userData._segBvh = null;
+        return null;
+      }
+
+      const order = new Int32Array(segCount);
+      const segBounds = new Float32Array(segCount * 6);
+      const centroids = new Float32Array(segCount * 3);
+      for (let s = 0; s < segCount; s++) {
+        order[s] = s;
+        const o = s * 6;
+        const ax = arr[o], ay = arr[o + 1], az = arr[o + 2];
+        const bx = arr[o + 3], by = arr[o + 4], bz = arr[o + 5];
+        segBounds[o]     = ax < bx ? ax : bx;
+        segBounds[o + 1] = ay < by ? ay : by;
+        segBounds[o + 2] = az < bz ? az : bz;
+        segBounds[o + 3] = ax > bx ? ax : bx;
+        segBounds[o + 4] = ay > by ? ay : by;
+        segBounds[o + 5] = az > bz ? az : bz;
+        const c3 = s * 3;
+        centroids[c3]     = (ax + bx) * 0.5;
+        centroids[c3 + 1] = (ay + by) * 0.5;
+        centroids[c3 + 2] = (az + bz) * 0.5;
+      }
+
+      const maxNodes = Math.max(1, segCount * 2);
+      const bounds = new Float32Array(maxNodes * 6);
+      const leftOrStart = new Int32Array(maxNodes);
+      const rightOrCount = new Int32Array(maxNodes);
+      let nodeCount = 0;
+
+      const buildNode = (start, count) => {
+        const nodeIdx = nodeCount++;
+        const n6 = nodeIdx * 6;
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        let cMinX = Infinity, cMinY = Infinity, cMinZ = Infinity;
+        let cMaxX = -Infinity, cMaxY = -Infinity, cMaxZ = -Infinity;
+
+        for (let i = start; i < start + count; i++) {
+          const s = order[i];
+          const b6 = s * 6;
+          if (segBounds[b6]     < minX) minX = segBounds[b6];
+          if (segBounds[b6 + 1] < minY) minY = segBounds[b6 + 1];
+          if (segBounds[b6 + 2] < minZ) minZ = segBounds[b6 + 2];
+          if (segBounds[b6 + 3] > maxX) maxX = segBounds[b6 + 3];
+          if (segBounds[b6 + 4] > maxY) maxY = segBounds[b6 + 4];
+          if (segBounds[b6 + 5] > maxZ) maxZ = segBounds[b6 + 5];
+          const c3 = s * 3;
+          const cx = centroids[c3], cy = centroids[c3 + 1], cz = centroids[c3 + 2];
+          if (cx < cMinX) cMinX = cx; if (cx > cMaxX) cMaxX = cx;
+          if (cy < cMinY) cMinY = cy; if (cy > cMaxY) cMaxY = cy;
+          if (cz < cMinZ) cMinZ = cz; if (cz > cMaxZ) cMaxZ = cz;
+        }
+        bounds[n6] = minX; bounds[n6 + 1] = minY; bounds[n6 + 2] = minZ;
+        bounds[n6 + 3] = maxX; bounds[n6 + 4] = maxY; bounds[n6 + 5] = maxZ;
+
+        if (count <= SEG_BVH_LEAF_SEGS) {
+          leftOrStart[nodeIdx] = start;
+          rightOrCount[nodeIdx] = -count;
+          return nodeIdx;
+        }
+
+        const extX = cMaxX - cMinX, extY = cMaxY - cMinY, extZ = cMaxZ - cMinZ;
+        let axis = 0;
+        if (extY > extX && extY >= extZ) axis = 1;
+        else if (extZ > extX && extZ > extY) axis = 2;
+
+        const splitVal = (axis === 0 ? (cMinX + cMaxX) : (axis === 1 ? (cMinY + cMaxY) : (cMinZ + cMaxZ))) * 0.5;
+        let left = start;
+        let right = start + count - 1;
+        while (left <= right) {
+          if (centroids[order[left] * 3 + axis] < splitVal) {
+            left++;
+          } else {
+            const tmp = order[left];
+            order[left] = order[right];
+            order[right] = tmp;
+            right--;
+          }
+        }
+        let split = left;
+        if (split <= start || split >= start + count) {
+          split = start + (count >> 1);
+        }
+
+        const leftIdx = buildNode(start, split - start);
+        const rightIdx = buildNode(split, start + count - split);
+        leftOrStart[nodeIdx] = leftIdx;
+        rightOrCount[nodeIdx] = rightIdx;
+        return nodeIdx;
+      };
+
+      buildNode(0, segCount);
+      const bvh = {
+        bounds: bounds.subarray(0, nodeCount * 6),
+        leftOrStart: leftOrStart.subarray(0, nodeCount),
+        rightOrCount: rightOrCount.subarray(0, nodeCount),
+        order,
+        segCount,
+        posCount: posAttr.count
+      };
+      geometry.userData._segBvh = bvh;
+      return bvh;
+    }
+
+    _raycastLineSegmentsBVH(raycaster, obj, clippingPlanes, maxWorldDist, firstHitOnly, anyHit, outHits) {
+      const geom = obj.geometry;
+      const segBvh = this._getLineSegmentsBVH(geom);
+      if (!segBvh) return false;
+
+      const posAttr = geom.attributes.position;
+      if (!posAttr || posAttr.count !== segBvh.posCount) {
+        geom.userData._segBvh = undefined;
+        return false;
+      }
+      const arr = posAttr.array;
+
+      const threshold = (raycaster.params && raycaster.params.Line && Number.isFinite(raycaster.params.Line.threshold))
+        ? raycaster.params.Line.threshold
+        : 1;
+      _vecScale.setFromMatrixScale(obj.matrixWorld);
+      const sx = Math.abs(_vecScale.x) || 1;
+      const sy = Math.abs(_vecScale.y) || 1;
+      const sz = Math.abs(_vecScale.z) || 1;
+      const avgScale = Math.max(1e-6, (sx + sy + sz) / 3);
+      const minScale = Math.max(1e-6, Math.min(sx, sy, sz));
+      const localThreshold = threshold / avgScale;
+      const localThresholdSq = localThreshold * localThreshold;
+
+      _invMatrix.copy(obj.matrixWorld).invert();
+      _localRay.copy(raycaster.ray).applyMatrix4(_invMatrix);
+
+      const ox = _localRay.origin.x, oy = _localRay.origin.y, oz = _localRay.origin.z;
+      const dx = _localRay.direction.x, dy = _localRay.direction.y, dz = _localRay.direction.z;
+      const bounds = segBvh.bounds;
+      const leftOrStart = segBvh.leftOrStart;
+      const rightOrCount = segBvh.rightOrCount;
+      const order = segBvh.order;
+
+      let bestWorldDist = maxWorldDist;
+      let bestHit = null;
+      let localMaxDist = Number.isFinite(bestWorldDist) ? (bestWorldDist / minScale) + localThreshold : Infinity;
+
+      const rootDist = _rayIntersectsBox(
+        ox, oy, oz, dx, dy, dz,
+        bounds[0] - localThreshold, bounds[1] - localThreshold, bounds[2] - localThreshold,
+        bounds[3] + localThreshold, bounds[4] + localThreshold, bounds[5] + localThreshold,
+        localMaxDist
+      );
+      if (rootDist < 0) return true;
+
+      let sp = 0;
+      _blasStack[sp] = 0;
+      _blasDistStack[sp] = rootDist;
+      sp++;
+
+      while (sp > 0) {
+        sp--;
+        const nodeIdx = _blasStack[sp];
+        const nodeDist = _blasDistStack[sp];
+        if (nodeDist > localMaxDist) continue;
+
+        const rc = rightOrCount[nodeIdx];
+        if (rc < 0) {
+          const start = leftOrStart[nodeIdx];
+          const count = -rc;
+          for (let i = start; i < start + count; i++) {
+            const s = order[i];
+            const o = s * 6;
+            _vA.set(arr[o], arr[o + 1], arr[o + 2]);
+            _vB.set(arr[o + 3], arr[o + 4], arr[o + 5]);
+            const distSq = _localRay.distanceSqToSegment(_vA, _vB, _ptOnRay, _ptOnSeg);
+            if (distSq > localThresholdSq) continue;
+
+            _worldPtOnRay.copy(_ptOnRay).applyMatrix4(obj.matrixWorld);
+            const worldDist = raycaster.ray.origin.distanceTo(_worldPtOnRay);
+            if (worldDist < raycaster.near || worldDist > bestWorldDist) continue;
+
+            _worldPt.copy(_ptOnSeg).applyMatrix4(obj.matrixWorld);
+            if (_pointClipped(_worldPt, clippingPlanes)) continue;
+
+            const hit = {
+              distance: worldDist,
+              point: _worldPt.clone(),
+              index: s * 2,
+              face: null,
+              faceIndex: null,
+              object: obj,
+              distanceToRay: Math.sqrt(distSq) * avgScale
+            };
+            if (anyHit) {
+              outHits.length = 0;
+              outHits.push(hit);
+              return true;
+            }
+            if (firstHitOnly) {
+              bestWorldDist = worldDist;
+              localMaxDist = (bestWorldDist / minScale) + localThreshold;
+              bestHit = hit;
+            } else {
+              outHits.push(hit);
+            }
+          }
+          continue;
+        }
+
+        const leftIdx = leftOrStart[nodeIdx];
+        const rightIdx = rc;
+        const lb = leftIdx * 6;
+        const rb = rightIdx * 6;
+        const dl = _rayIntersectsBox(
+          ox, oy, oz, dx, dy, dz,
+          bounds[lb] - localThreshold, bounds[lb + 1] - localThreshold, bounds[lb + 2] - localThreshold,
+          bounds[lb + 3] + localThreshold, bounds[lb + 4] + localThreshold, bounds[lb + 5] + localThreshold,
+          localMaxDist
+        );
+        const dr = _rayIntersectsBox(
+          ox, oy, oz, dx, dy, dz,
+          bounds[rb] - localThreshold, bounds[rb + 1] - localThreshold, bounds[rb + 2] - localThreshold,
+          bounds[rb + 3] + localThreshold, bounds[rb + 4] + localThreshold, bounds[rb + 5] + localThreshold,
+          localMaxDist
+        );
+        if (dl >= 0 && dr >= 0) {
+          if (dl < dr) {
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = rightIdx; _blasDistStack[sp] = dr; sp++; }
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = leftIdx; _blasDistStack[sp] = dl; sp++; }
+          } else {
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = leftIdx; _blasDistStack[sp] = dl; sp++; }
+            if (sp < MAX_STACK_DEPTH) { _blasStack[sp] = rightIdx; _blasDistStack[sp] = dr; sp++; }
+          }
+        } else if (dl >= 0 && sp < MAX_STACK_DEPTH) {
+          _blasStack[sp] = leftIdx; _blasDistStack[sp] = dl; sp++;
+        } else if (dr >= 0 && sp < MAX_STACK_DEPTH) {
+          _blasStack[sp] = rightIdx; _blasDistStack[sp] = dr; sp++;
+        }
+      }
+
+      if (firstHitOnly && bestHit) {
+        outHits.length = 0;
+        outHits.push(bestHit);
+      }
+      return true;
     }
   }
 
@@ -70685,7 +71416,13 @@ class BIMViewerApp {
   getEffectiveBasePixelRatio() {
     if (this.renderResolutionMode === 'low') return 0.75;
     if (this.renderResolutionMode === '1x') return 1.0;
-    return Math.min(window.devicePixelRatio || 1, 2);
+    const isMobileCoarse = (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(pointer: coarse)').matches &&
+      Math.min(window.screen.width || 9999, window.screen.height || 9999) <= 900
+    );
+    return Math.min(window.devicePixelRatio || 1, isMobileCoarse ? 1.25 : 2);
   }
 
   setRenderResolutionMode(mode, save = true) {
@@ -74388,6 +75125,10 @@ class BIMViewerApp {
         titleEl.textContent = currentName;
       }
     }
+
+    if (this.onlineTiles3dController && typeof this.onlineTiles3dController.maybeAutoLoadOneMapForSvy21 === 'function' && (!modelGroup.userData || (!modelGroup.userData.isDemo && !modelGroup.userData.isCompareModel))) {
+      setTimeout(() => this.onlineTiles3dController.maybeAutoLoadOneMapForSvy21(modelGroup), 60);
+    }
   }
 
   async setModelAsync(modelGroup, isAppendOverride = null, replaceModel = null, options = {}) {
@@ -74528,6 +75269,10 @@ class BIMViewerApp {
       } else {
         titleEl.textContent = currentName;
       }
+    }
+
+    if (this.onlineTiles3dController && typeof this.onlineTiles3dController.maybeAutoLoadOneMapForSvy21 === 'function' && (!modelGroup.userData || (!modelGroup.userData.isDemo && !modelGroup.userData.isCompareModel))) {
+      setTimeout(() => this.onlineTiles3dController.maybeAutoLoadOneMapForSvy21(modelGroup), 60);
     }
 
     if (onProgress) onProgress(1.0);
@@ -76467,33 +77212,9 @@ class BIMViewerApp {
         </div>
       </div>
 
-      <div class="inspector-tabs-container" id="inspector-tabs-container">
-        <div class="tabs-edge-shadow shadow-left" id="tabs-shadow-left"></div>
-        <button type="button" class="tabs-chevron-btn chevron-left" id="tabs-chevron-left" title="Scroll left">
-          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M11 2L4 8L11 14Z" />
-          </svg>
-        </button>
+      ${this.renderInspectorStickyHeader(tabDefs)}
 
-        <div class="inspector-tabs-nav" id="inspector-tabs-nav">
-          ${tabDefs.map(t => `
-            <button type="button" class="inspector-tab-btn ${t.key === this.activeInspectorTab ? 'active' : ''}" data-tab="${t.key}">
-              <span class="inspector-tab-icon">${t.icon}</span>
-              <span>${t.label}</span>
-              ${(t.badge !== null && t.badge !== undefined) ? `<span class="inspector-tab-badge">${t.badge}</span>` : ''}
-            </button>
-          `).join('')}
-        </div>
-
-        <div class="tabs-edge-shadow shadow-right" id="tabs-shadow-right"></div>
-        <button type="button" class="tabs-chevron-btn chevron-right" id="tabs-chevron-right" title="Scroll right">
-          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M5 2L12 8L5 14Z" />
-          </svg>
-        </button>
-      </div>
-
-      <div id="inspector-tab-content" class="inspector-tab-pane"></div>
+      <div id="inspector-tab-content" class="inspector-tab-pane inspector-sections-stream"></div>
     `;
 
     // Wire actions
@@ -76515,20 +77236,14 @@ class BIMViewerApp {
     };
     document.getElementById('btn-clear-elem').onclick = () => this.clearSelection();
 
-    // Wire tabs
-    const tabNav = document.getElementById('inspector-tabs-nav');
-    tabNav.querySelectorAll('.inspector-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const key = btn.getAttribute('data-tab');
-        this.activeInspectorTab = key;
-        tabNav.querySelectorAll('.inspector-tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        this.renderMultiSelectTabPane(key, meshes, intersectedPsets);
-      });
-    });
-
-    this.renderMultiSelectTabPane(this.activeInspectorTab, meshes, intersectedPsets);
+    this.renderUnifiedInspectorSections(
+      tabDefs,
+      (tabKey, targetEl) => this.renderMultiSelectTabPane(tabKey, meshes, intersectedPsets, targetEl),
+      { defaultOpenFn: () => true }
+    );
     this.setupInspectorTabsScroll();
+    this.bindInspectorScrollSpy(content, tabDefs);
+    this.scrollActiveInspectorTabIntoView();
 
     // Ensure right sidebar is visible
     const rsb = document.getElementById('right-sidebar');
@@ -76543,8 +77258,8 @@ class BIMViewerApp {
     }
   }
 
-  renderMultiSelectTabPane(tabKey, meshes, intersectedPsets) {
-    const tabPane = document.getElementById('inspector-tab-content');
+  renderMultiSelectTabPane(tabKey, meshes, intersectedPsets, targetPane = null) {
+    const tabPane = targetPane || document.getElementById('inspector-tab-content');
     if (!tabPane) return;
 
     if (tabKey === 'overview') {
@@ -76835,34 +77550,9 @@ class BIMViewerApp {
         </div>
       </div>
 
-      <div class="inspector-tabs-container" id="inspector-tabs-container">
-        <!-- Edge Gradient Shadows -->
-        <div class="tabs-edge-shadow shadow-left" id="tabs-shadow-left"></div>
-        <button type="button" class="tabs-chevron-btn chevron-left" id="tabs-chevron-left" title="Scroll left">
-          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M11 2L4 8L11 14Z" />
-          </svg>
-        </button>
+      ${this.renderInspectorStickyHeader(tabDefs)}
 
-        <div class="inspector-tabs-nav" id="inspector-tabs-nav">
-          ${tabDefs.map(t => `
-            <button type="button" class="inspector-tab-btn ${t.key === this.activeInspectorTab ? 'active' : ''}" data-tab="${t.key}">
-              <span class="inspector-tab-icon">${t.icon}</span>
-              <span>${t.label}</span>
-              ${(t.badge !== null && t.badge !== undefined) ? `<span class="inspector-tab-badge">${t.badge}</span>` : ''}
-            </button>
-          `).join('')}
-        </div>
-
-        <div class="tabs-edge-shadow shadow-right" id="tabs-shadow-right"></div>
-        <button type="button" class="tabs-chevron-btn chevron-right" id="tabs-chevron-right" title="Scroll right">
-          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M5 2L12 8L5 14Z" />
-          </svg>
-        </button>
-      </div>
-
-      <div id="inspector-tab-content" class="inspector-tab-pane"></div>
+      <div id="inspector-tab-content" class="inspector-tab-pane inspector-sections-stream"></div>
     `;
 
     content.scrollTop = 0;
@@ -76886,23 +77576,14 @@ class BIMViewerApp {
     };
     document.getElementById('btn-clear-elem').onclick = () => this.clearSelection();
 
-    // Wire tab navigation buttons
-    const tabNav = document.getElementById('inspector-tabs-nav');
-    tabNav.querySelectorAll('.inspector-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const key = btn.getAttribute('data-tab');
-        this.activeInspectorTab = key;
-        tabNav.querySelectorAll('.inspector-tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        content.scrollTop = 0;
-        this.renderInspectorTabContent(key, mesh, clickPoint || this.lastClickPoint);
-        this.scrollActiveInspectorTabIntoView();
-      });
-    });
-
-    // Render active tab content
-    this.renderInspectorTabContent(this.activeInspectorTab, mesh, clickPoint || this.lastClickPoint);
+    const effectiveClickPt = clickPoint || this.lastClickPoint;
+    this.renderUnifiedInspectorSections(
+      tabDefs,
+      (tabKey, targetEl) => this.renderInspectorTabContent(tabKey, mesh, effectiveClickPt, targetEl),
+      { defaultOpenFn: (t) => t.key !== 'raw' || t.key === this.activeInspectorTab }
+    );
     this.setupInspectorTabsScroll();
+    this.bindInspectorScrollSpy(content, tabDefs);
     this.scrollActiveInspectorTabIntoView();
 
     // Ensure Right Sidebar is visible and expanded
@@ -77249,9 +77930,316 @@ class BIMViewerApp {
     this.updateBottomBarOverflow();
   }
 
+  renderInspectorStickyHeader(tabDefs) {
+    const expandTitle = this.escapeHtml((typeof I18N !== 'undefined' && I18N.t('inspectorExpandAll')) || 'Expand All');
+    const menuTitle = this.escapeHtml((typeof I18N !== 'undefined' && I18N.t('inspectorSectionMenu')) || 'Jump to Section');
+    return `
+      <div class="inspector-tabs-container" id="inspector-tabs-container">
+        <div class="inspector-tabs-scroll-wrap">
+          <div class="tabs-edge-shadow shadow-left" id="tabs-shadow-left"></div>
+          <button type="button" class="tabs-chevron-btn chevron-left" id="tabs-chevron-left" title="Scroll left">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M11 2L4 8L11 14Z" />
+            </svg>
+          </button>
+
+          <div class="inspector-tabs-nav" id="inspector-tabs-nav">
+            ${tabDefs.map(t => `
+              <button type="button" class="inspector-tab-btn ${t.key === this.activeInspectorTab ? 'active' : ''}" data-tab="${t.key}">
+                <span class="inspector-tab-icon">${t.icon}</span>
+                <span>${t.label}</span>
+                ${(t.badge !== null && t.badge !== undefined) ? `<span class="inspector-tab-badge">${t.badge}</span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="tabs-edge-shadow shadow-right" id="tabs-shadow-right"></div>
+          <button type="button" class="tabs-chevron-btn chevron-right" id="tabs-chevron-right" title="Scroll right">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M5 2L12 8L5 14Z" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="inspector-tabs-actions">
+          <button type="button" class="inspector-tabs-action-btn" id="btn-inspector-toggle-all" title="${expandTitle}" aria-label="${expandTitle}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="7 13 12 18 17 13"></polyline>
+              <polyline points="7 6 12 11 17 6"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="inspector-tabs-action-btn" id="btn-inspector-jump-menu" title="${menuTitle}" aria-label="${menuTitle}" aria-haspopup="menu" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="inspector-jump-menu" id="inspector-jump-menu" role="menu" aria-hidden="true">
+          ${tabDefs.map(t => `
+            <button type="button" class="inspector-jump-item ${t.key === this.activeInspectorTab ? 'active' : ''}" role="menuitem" data-tab="${t.key}">
+              <span class="inspector-tab-icon">${t.icon}</span>
+              <span class="inspector-jump-label">${t.label}</span>
+              ${(t.badge !== null && t.badge !== undefined) ? `<span class="inspector-tab-badge">${t.badge}</span>` : ''}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  renderUnifiedInspectorSections(tabDefs, renderSectionFn, options = {}) {
+    const stream = document.getElementById('inspector-tab-content');
+    if (!stream) return;
+    const defaultOpenFn = typeof options.defaultOpenFn === 'function' ? options.defaultOpenFn : () => true;
+    stream.innerHTML = '';
+
+    tabDefs.forEach((t) => {
+      const isOpen = Boolean(defaultOpenFn(t));
+      const section = document.createElement('section');
+      section.className = `inspector-section-card${isOpen ? ' open' : ''}`;
+      section.setAttribute('data-section-key', t.key);
+      section.innerHTML = `
+        <div class="inspector-section-header" role="button" tabindex="0" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <div class="inspector-section-title-group">
+            <span class="inspector-section-arrow">&#9654;</span>
+            <span class="inspector-section-icon">${t.icon}</span>
+            <span class="inspector-section-title">${t.label}</span>
+          </div>
+          ${(t.badge !== null && t.badge !== undefined) ? `<span class="inspector-tab-badge">${t.badge}</span>` : ''}
+        </div>
+        <div class="inspector-section-body"></div>
+      `;
+      stream.appendChild(section);
+      const bodyEl = section.querySelector('.inspector-section-body');
+      renderSectionFn(t.key, bodyEl);
+
+      const headerEl = section.querySelector('.inspector-section-header');
+      const toggleSection = () => {
+        const nowOpen = section.classList.toggle('open');
+        headerEl.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+        this.syncInspectorToggleAllButton();
+      };
+      headerEl.addEventListener('click', toggleSection);
+      headerEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleSection();
+        }
+      });
+    });
+
+    this.syncInspectorToggleAllButton();
+  }
+
+  syncInspectorToggleAllButton() {
+    const btn = document.getElementById('btn-inspector-toggle-all');
+    const stream = document.getElementById('inspector-tab-content');
+    if (!btn || !stream) return;
+    const cards = Array.from(stream.querySelectorAll('.inspector-section-card'));
+    const allOpen = cards.length > 0 && cards.every(c => c.classList.contains('open'));
+    const label = allOpen
+      ? ((typeof I18N !== 'undefined' && I18N.t('inspectorCollapseAll')) || 'Collapse All')
+      : ((typeof I18N !== 'undefined' && I18N.t('inspectorExpandAll')) || 'Expand All');
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('data-state', allOpen ? 'collapse' : 'expand');
+    btn.innerHTML = allOpen
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 11 12 6 7 11"></polyline><polyline points="17 18 12 13 7 18"></polyline></svg>`
+      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>`;
+  }
+
+  setInspectorActiveTabUI(key, scrollTabIntoView = true) {
+    if (!key) return;
+    this.activeInspectorTab = key;
+    const tabNav = document.getElementById('inspector-tabs-nav');
+    if (tabNav) {
+      tabNav.querySelectorAll('.inspector-tab-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-tab') === key);
+      });
+    }
+    const jumpMenu = document.getElementById('inspector-jump-menu');
+    if (jumpMenu) {
+      jumpMenu.querySelectorAll('.inspector-jump-item').forEach(item => {
+        item.classList.toggle('active', item.getAttribute('data-tab') === key);
+      });
+    }
+    if (scrollTabIntoView) this.scrollActiveInspectorTabIntoView();
+  }
+
+  scrollInspectorToSection(key) {
+    const content = document.getElementById('inspector-content');
+    const stream = document.getElementById('inspector-tab-content');
+    const tabsContainer = document.getElementById('inspector-tabs-container');
+    if (!content || !stream) return;
+    const sec = stream.querySelector(`.inspector-section-card[data-section-key="${key}"]`);
+    if (!sec) return;
+
+    if (!sec.classList.contains('open')) {
+      sec.classList.add('open');
+      const hdr = sec.querySelector('.inspector-section-header');
+      if (hdr) hdr.setAttribute('aria-expanded', 'true');
+      this.syncInspectorToggleAllButton();
+    }
+
+    this.setInspectorActiveTabUI(key, true);
+    const stickyH = tabsContainer ? tabsContainer.offsetHeight : 38;
+    const targetTop = Math.max(0, content.scrollTop + (sec.getBoundingClientRect().top - content.getBoundingClientRect().top) - stickyH - 6);
+    const reduceMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this._inspectorScrollSpyLockUntil = performance.now() + (reduceMotion ? 120 : 450);
+    content.scrollTo({ top: targetTop, behavior: reduceMotion ? 'auto' : 'smooth' });
+
+    if (!reduceMotion) {
+      sec.classList.remove('is-jump-highlight');
+      void sec.offsetWidth;
+      sec.classList.add('is-jump-highlight');
+      setTimeout(() => sec.classList.remove('is-jump-highlight'), 700);
+    }
+  }
+
+  bindInspectorScrollSpy(contentEl, tabDefs) {
+    if (!contentEl) return;
+    const tabsContainer = document.getElementById('inspector-tabs-container');
+    const tabNav = document.getElementById('inspector-tabs-nav');
+    const toggleAllBtn = document.getElementById('btn-inspector-toggle-all');
+    const jumpBtn = document.getElementById('btn-inspector-jump-menu');
+    const jumpMenu = document.getElementById('inspector-jump-menu');
+
+    const closeJumpMenu = () => {
+      if (!jumpMenu || !jumpBtn) return;
+      jumpMenu.classList.remove('open');
+      jumpMenu.setAttribute('aria-hidden', 'true');
+      jumpBtn.setAttribute('aria-expanded', 'false');
+      jumpBtn.classList.remove('active');
+    };
+
+    if (tabNav) {
+      tabNav.querySelectorAll('.inspector-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeJumpMenu();
+          this.scrollInspectorToSection(btn.getAttribute('data-tab'));
+        });
+      });
+    }
+
+    if (toggleAllBtn) {
+      toggleAllBtn.addEventListener('click', () => {
+        const stream = document.getElementById('inspector-tab-content');
+        if (!stream) return;
+        const cards = Array.from(stream.querySelectorAll('.inspector-section-card'));
+        const shouldOpen = !(cards.length > 0 && cards.every(c => c.classList.contains('open')));
+        cards.forEach(c => {
+          c.classList.toggle('open', shouldOpen);
+          const hdr = c.querySelector('.inspector-section-header');
+          if (hdr) hdr.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+        });
+        this.syncInspectorToggleAllButton();
+      });
+    }
+
+    if (jumpBtn && jumpMenu) {
+      jumpBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = jumpMenu.classList.toggle('open');
+        jumpMenu.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+        jumpBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        jumpBtn.classList.toggle('active', isOpen);
+      });
+      jumpMenu.querySelectorAll('.inspector-jump-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeJumpMenu();
+          this.scrollInspectorToSection(item.getAttribute('data-tab'));
+        });
+      });
+    }
+
+    if (!this._inspectorJumpOutsideBound) {
+      this._inspectorJumpOutsideBound = (e) => {
+        const jm = document.getElementById('inspector-jump-menu');
+        const jb = document.getElementById('btn-inspector-jump-menu');
+        if (!jm || !jm.classList.contains('open')) return;
+        if (jm.contains(e.target) || (jb && jb.contains(e.target))) return;
+        jm.classList.remove('open');
+        jm.setAttribute('aria-hidden', 'true');
+        if (jb) {
+          jb.setAttribute('aria-expanded', 'false');
+          jb.classList.remove('active');
+        }
+      };
+      this._inspectorJumpKeyBound = (e) => {
+        if (e.key === 'Escape') {
+          const jm = document.getElementById('inspector-jump-menu');
+          const jb = document.getElementById('btn-inspector-jump-menu');
+          if (jm && jm.classList.contains('open')) {
+            jm.classList.remove('open');
+            jm.setAttribute('aria-hidden', 'true');
+            if (jb) {
+              jb.setAttribute('aria-expanded', 'false');
+              jb.classList.remove('active');
+              jb.focus();
+            }
+          }
+        }
+      };
+      document.addEventListener('click', this._inspectorJumpOutsideBound);
+      document.addEventListener('keydown', this._inspectorJumpKeyBound);
+    }
+
+    if (this._inspectorScrollSpyHandler) {
+      contentEl.removeEventListener('scroll', this._inspectorScrollSpyHandler);
+    }
+    if (!contentEl._inspectorSpyGestureBound) {
+      contentEl._inspectorSpyGestureBound = true;
+      const unlockSpy = () => { this._inspectorScrollSpyLockUntil = 0; };
+      contentEl.addEventListener('wheel', unlockSpy, { passive: true });
+      contentEl.addEventListener('touchmove', unlockSpy, { passive: true });
+      contentEl.addEventListener('pointerdown', unlockSpy, { passive: true });
+    }
+    let spyRaf = 0;
+    this._inspectorScrollSpyHandler = () => {
+      if (spyRaf) return;
+      spyRaf = requestAnimationFrame(() => {
+        spyRaf = 0;
+        if (performance.now() < (this._inspectorScrollSpyLockUntil || 0)) return;
+        const stream = document.getElementById('inspector-tab-content');
+        if (!stream) return;
+        const cards = Array.from(stream.querySelectorAll('.inspector-section-card'));
+        if (cards.length === 0) return;
+
+        const cRect = contentEl.getBoundingClientRect();
+        const stickyH = tabsContainer ? tabsContainer.offsetHeight : 38;
+        const probeY = cRect.top + stickyH + 24;
+        const atBottom = contentEl.scrollTop > 0 && (contentEl.scrollTop + contentEl.clientHeight) >= (contentEl.scrollHeight - 10);
+        const lastCard = cards[cards.length - 1];
+        const lastTop = lastCard.getBoundingClientRect().top;
+
+        let activeKey = cards[0].getAttribute('data-section-key');
+        if (atBottom && lastTop <= cRect.top + stickyH + cRect.height * 0.45) {
+          activeKey = lastCard.getAttribute('data-section-key');
+        } else {
+          for (let i = 0; i < cards.length; i++) {
+            const top = cards[i].getBoundingClientRect().top;
+            if (top <= probeY) {
+              activeKey = cards[i].getAttribute('data-section-key');
+            } else {
+              break;
+            }
+          }
+        }
+        if (activeKey && activeKey !== this.activeInspectorTab) {
+          this.setInspectorActiveTabUI(activeKey, true);
+        }
+      });
+    };
+    contentEl.addEventListener('scroll', this._inspectorScrollSpyHandler, { passive: true });
+  }
+
   // Render individual Inspector Tab Pane
-  renderInspectorTabContent(tabKey, mesh, clickPoint = null) {
-    const tabPane = document.getElementById('inspector-tab-content');
+  renderInspectorTabContent(tabKey, mesh, clickPoint = null, targetPane = null) {
+    const tabPane = targetPane || document.getElementById('inspector-tab-content');
     if (!tabPane || !mesh) return;
 
     const meta = mesh.userData || {};
@@ -77384,8 +78372,7 @@ class BIMViewerApp {
         const btnFull = document.getElementById('btn-view-full-props');
         if (btnFull) {
           btnFull.onclick = () => {
-            const btnOverview = document.querySelector(`.inspector-tab-btn[data-tab="overview"]`);
-            if (btnOverview) btnOverview.click();
+            this.scrollInspectorToSection('overview');
           };
         }
         break;
@@ -77848,7 +78835,33 @@ class BIMViewerApp {
 
       case 'raw': {
         const rawEntityText = meta.rawEntity || `#${meta.id || '0'}= ${meta.type || 'IFCPRODUCT'}('N/A');`;
-        const metaJsonText = JSON.stringify(meta, (k, v) => (k === 'originalColor' ? undefined : v), 2);
+        let cachedMetaJson = null;
+        const getMetaJsonText = () => {
+          if (cachedMetaJson !== null) return cachedMetaJson;
+          try {
+            const seen = new WeakSet();
+            const skipKeys = new Set([
+              'originalColor', 'originalMaterial', 'origMaterial', 'compareOrigMat',
+              'compareOrigColor', 'compareOldProxy', 'compareGhostMesh', 'ownerElement',
+              'highlightOverlay', 'hoverOverlay', 'parent', '_segBvh', '_blas',
+              'compareMatchObj', 'compareRefMesh', 'sourceMesh', 'oldMesh', 'newMesh'
+            ]);
+            cachedMetaJson = JSON.stringify(meta, (k, v) => {
+              if (k && (skipKeys.has(k) || k.charCodeAt(0) === 95)) return undefined;
+              if (v && typeof v === 'object') {
+                if (v.isObject3D || v.isMaterial || v.isBufferGeometry || v.isTexture || v.isCamera || v.isLight) {
+                  return `[${v.type || 'ThreeObject'}${v.name ? ': ' + v.name : ''}]`;
+                }
+                if (seen.has(v)) return '[Circular]';
+                seen.add(v);
+              }
+              return v;
+            }, 2) || '{}';
+          } catch (err) {
+            cachedMetaJson = `/* Serialization skipped: ${err && err.message ? err.message : String(err)} */`;
+          }
+          return cachedMetaJson;
+        };
 
         tabPane.innerHTML = `
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
@@ -77896,12 +78909,12 @@ class BIMViewerApp {
             </div>
           </div>
 
-          <details style="margin-top:6px">
+          <details id="raw-meta-json-details" style="margin-top:6px">
             <summary style="font-size:11px;font-weight:600;color:var(--text-muted);cursor:pointer;display:flex;align-items:center;justify-content:space-between">
               <span>${I18N.t('propJsonViewer')}</span>
               <button class="copy-btn" id="btn-copy-json" style="margin-left:auto">${_UI_SVG.copy}<span>${I18N.t('propCopyJson')}</span></button>
             </summary>
-            <div class="raw-code-box" style="margin-top:6px;max-height:220px"><code>${this.escapeHtml(metaJsonText)}</code></div>
+            <div class="raw-code-box" style="margin-top:6px;max-height:220px"><code id="raw-meta-json-code"></code></div>
           </details>
         `;
 
@@ -77910,11 +78923,21 @@ class BIMViewerApp {
           copyStepBtn.onclick = () => this.copyToClipboard(rawEntityText, copyStepBtn, I18N.t('propCopied'));
         }
 
+        const jsonDetails = tabPane.querySelector('#raw-meta-json-details');
+        const jsonCode = tabPane.querySelector('#raw-meta-json-code');
+        if (jsonDetails && jsonCode) {
+          jsonDetails.addEventListener('toggle', () => {
+            if (jsonDetails.open && !jsonCode.textContent) {
+              jsonCode.textContent = getMetaJsonText();
+            }
+          });
+        }
+
         const copyJsonBtn = tabPane.querySelector('#btn-copy-json');
         if (copyJsonBtn) {
           copyJsonBtn.onclick = (e) => {
             e.stopPropagation();
-            this.copyToClipboard(metaJsonText, copyJsonBtn, I18N.t('propCopied'));
+            this.copyToClipboard(getMetaJsonText(), copyJsonBtn, I18N.t('propCopied'));
           };
         }
         break;
@@ -81685,7 +82708,9 @@ class BIMViewerApp {
         if (isCancelled()) return;
       }
       this.updateProgress(I18N.t('stageParsing'), 60);
-      const rootGroup = window.BIMKmlLoader.parseKmlString(xmlText, file.name);
+      const rootGroup = (typeof window.BIMKmlLoader.parseKmlStringAsync === 'function')
+        ? await window.BIMKmlLoader.parseKmlStringAsync(xmlText, file.name, (pct) => this.updateProgress(I18N.t('stageParsing'), pct))
+        : window.BIMKmlLoader.parseKmlString(xmlText, file.name);
       const fileFp = fpPromise ? await fpPromise : null;
       if (isCancelled()) { this.disposeObject3D(rootGroup); return; }
       this._attachClippingToVectorModel(rootGroup);
@@ -84578,6 +85603,7 @@ class BIMViewerApp {
                 this.isBoxSelecting = true;
                 this.updateMarqueeBox(this.boxSelectStartPos.x, this.boxSelectStartPos.y, e.clientX, e.clientY);
               } else {
+                if (typeof this.beginInteractionBoost === 'function') this.beginInteractionBoost();
                 const dx = e.clientX - ts.lastX;
                 const dy = e.clientY - ts.lastY;
                 ts.lastX = e.clientX;
@@ -84586,6 +85612,7 @@ class BIMViewerApp {
               }
             }
           } else if (ts.mode === 'two' && this.touchPointers.size === 2) {
+            if (typeof this.beginInteractionBoost === 'function') this.beginInteractionBoost();
             const m = getTouchMetrics();
             const mdx = m.midX - ts.midX;
             const mdy = m.midY - ts.midY;
@@ -84602,6 +85629,7 @@ class BIMViewerApp {
             ts.midX = m.midX;
             ts.midY = m.midY;
           } else if (ts.mode === 'three' && this.touchPointers.size >= 3) {
+            if (typeof this.beginInteractionBoost === 'function') this.beginInteractionBoost();
             const m = getTouchMetrics();
             const dx = m.cx - ts.centroidX;
             const dy = m.cy - ts.centroidY;
