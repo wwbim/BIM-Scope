@@ -13,6 +13,13 @@ This document records all formal version iterations and major changes of BIMScop
 
 ## [v3.261229] - 2026-12-29
 
+### 标题栏与底部状态栏 Fluent 2 双层 Reveal 光效及统一外框 / Navbar & Status Bar Fluent 2 Dual-Layer Reveal & Unified Outer Frames
+- **顶部标题栏与底部状态栏光效补齐 / Top Navbar & Bottom Status Bar Reveal Coverage**
+  1. **双层光效全覆盖**: 将 `#top-navbar` 与 `#bottom-bar` 接入 `initPanelAmbientGlow()` 并监听 `transitionend` 刷新缓存，扩展 Reveal 目标选择器至 `.inspector-section-card`、`.inspector-tabs-action-btn`、`.snap-toggle-btn` 及底栏通知/坐标复制按钮；组合控件（`.btn-group` / `.split-btn-group`）采用外壳统一 1px 照亮（`Open ▾` 拆分按钮使用白色高光边缘以兼容浅色主题）。
+  2. **统一 28px 常驻轻外框**: 为标题栏右侧独立按钮（`Snap`、`Tools`、`中文`、`Settings`、`?`、`⋮`）统一补齐 `28px` 高度、`var(--bg-card)` 底色与 `1px solid var(--border-color)` 边框，补全 `.split-btn-group` 圆角，并移除 `.icon-circle-btn` 上残留的透明边框 `!important` 覆盖。
+  1. **Complete Dual-Layer Reveal Coverage**: Attached `initPanelAmbientGlow()` to `#top-navbar` and `#bottom-bar` with `transitionend` target-rect refresh, and extended Reveal targets to `.inspector-section-card`, `.inspector-tabs-action-btn`, `.snap-toggle-btn`, and bottom-bar notification/coordinate copy buttons; grouped controls (`.btn-group` / `.split-btn-group`) illuminate on their outer shell only (using a white specular edge on the brand-filled `Open ▾` split button for light-theme clarity).
+  2. **Unified 28px Resting Outer Frames**: Applied consistent `28px` height, `var(--bg-card)` fill, and `1px solid var(--border-color)` frames to right-side navbar buttons (`Snap`, `Tools`, `中文`, `Settings`, `?`, `⋮`), added `border-radius: var(--radius-sm)` to `.split-btn-group`, and removed the stale `!important` transparent-border override on `.icon-circle-btn`.
+
 ### CSM + HDRI 着色器修复、SVY21 自动叠加 OneMap、移动端 30,000 元素 KML 加速与 Inspector 连续卡片流升级 / CSM + HDRI Shader Fix, SVY21 Auto OneMap, Mobile 30k KML Optimization & Inspector Continuous Card Stream
 - **CSM + HDRI Fragment Shader 宏冲突修复（`solar.js`）/ CSM + HDRI Fragment Shader Macro Collision Fix (`solar.js`)**
   1. **消除线框退化**: 将 CSM 级联阴影着色器块内的局部变量 `m0` / `m1` / `m2`、`sc0` / `sc1` / `sc2`、`in0` / `in1` / `in2`、`s0` / `s1` / `s1b` / `s2b` 统一加 `csm` 前缀，彻底避免与 Three.js r128 `ENVMAP_TYPE_CUBE_UV` 宏 `#define m0 - 2.0` / `#define m1 - 1.0` 冲突导致 Vivaldi 及任意开启 CSM 阴影的浏览器出现着色器编译报错。

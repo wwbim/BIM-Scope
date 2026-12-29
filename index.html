@@ -585,12 +585,14 @@ html, body {
 
 /* Inner Card & Button 1px Border Reveal inside Reveal-Enabled Panels & Dialogs */
 [data-reveal-panel]
-  :is(.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .measure-mode-btn, .measure-result-card, .tree-action-btn, .tree-action-icon-btn, .small-btn, .action-btn, .btn-secondary, .element-highlight-card, .obj-tuning-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone, .compare-controls-card, .compare-pill, .compare-export-btn, .compare-zone, .compare-tolerance-row, .compare-swap-btn, .diff-inspector-card, .diff-geom-metric, .diff-ghost-toggle-row, .tiles3d-card, .tiles3d-inspector-card, .tiles3d-control-block, .tiles3d-coord-grid, .tiles3d-geoid-row, .tiles3d-action-btn, .anim-btn, .anim-badge-btn, .banner-exit-btn) {
+  :is(.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .inspector-section-card, .inspector-tabs-action-btn, .measure-mode-btn, .measure-result-card, .tree-action-btn, .tree-action-icon-btn, .small-btn, .action-btn, .btn-secondary, .element-highlight-card, .obj-tuning-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone, .compare-controls-card, .compare-pill, .compare-export-btn, .compare-zone, .compare-tolerance-row, .compare-swap-btn, .diff-inspector-card, .diff-geom-metric, .diff-ghost-toggle-row, .tiles3d-card, .tiles3d-inspector-card, .tiles3d-control-block, .tiles3d-coord-grid, .tiles3d-geoid-row, .tiles3d-action-btn, .anim-btn, .anim-badge-btn, .banner-exit-btn, .btn-group, .split-btn-group, .snap-toggle-btn, .bottom-notif-btn, .bottom-coord-copy-btn),
+#top-navbar[data-reveal-panel] :is(.nav-right > .tool-btn, .snap-toolbar-container > .tool-btn) {
   position: relative;
 }
 
 [data-reveal-panel]
-  :is(.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .measure-mode-btn, .measure-result-card, .tree-action-btn, .tree-action-icon-btn, .small-btn, .action-btn, .btn-secondary, .element-highlight-card, .obj-tuning-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone, .compare-controls-card, .compare-pill, .compare-export-btn, .compare-zone, .compare-tolerance-row, .compare-swap-btn, .diff-inspector-card, .diff-geom-metric, .diff-ghost-toggle-row, .tiles3d-card, .tiles3d-inspector-card, .tiles3d-control-block, .tiles3d-coord-grid, .tiles3d-geoid-row, .tiles3d-action-btn, .anim-btn, .anim-badge-btn, .banner-exit-btn)::after {
+  :is(.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .inspector-section-card, .inspector-tabs-action-btn, .measure-mode-btn, .measure-result-card, .tree-action-btn, .tree-action-icon-btn, .small-btn, .action-btn, .btn-secondary, .element-highlight-card, .obj-tuning-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone, .compare-controls-card, .compare-pill, .compare-export-btn, .compare-zone, .compare-tolerance-row, .compare-swap-btn, .diff-inspector-card, .diff-geom-metric, .diff-ghost-toggle-row, .tiles3d-card, .tiles3d-inspector-card, .tiles3d-control-block, .tiles3d-coord-grid, .tiles3d-geoid-row, .tiles3d-action-btn, .anim-btn, .anim-badge-btn, .banner-exit-btn, .btn-group, .split-btn-group, .snap-toggle-btn, .bottom-notif-btn, .bottom-coord-copy-btn)::after,
+#top-navbar[data-reveal-panel] :is(.nav-right > .tool-btn, .snap-toolbar-container > .tool-btn)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -610,6 +612,15 @@ html, body {
   mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   mask-composite: exclude;
   transition: opacity 0.18s ease;
+}
+
+#top-navbar[data-reveal-panel] .split-btn-group::after {
+  background: radial-gradient(
+    150px circle at var(--rx, -999px) var(--ry, -999px),
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 78%
+  );
 }
 
 [data-reveal-panel] .reveal-near::after {
@@ -849,6 +860,28 @@ body.fast-orbiting .reveal-near::after {
   min-inline-size: 28px;
   min-block-size: 28px;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#top-navbar .nav-right > .tool-btn,
+#top-navbar .snap-toolbar-container > .tool-btn {
+  height: 28px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-sizing: border-box;
+}
+
+#top-navbar .nav-right > .tool-btn:hover,
+#top-navbar .snap-toolbar-container > .tool-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-light);
+  color: var(--text-primary);
+}
+
+#top-navbar .nav-right > .tool-btn.active,
+#top-navbar .snap-toolbar-container > .tool-btn.active {
+  background: var(--brand-tint-subtle);
+  border-color: var(--brand-stroke);
+  color: var(--accent);
 }
 
 #top-navbar.probing-layout,
@@ -2126,6 +2159,7 @@ svg.help-btn-svg {
   display: inline-flex;
   align-items: stretch;
   position: relative;
+  border-radius: var(--radius-sm);
 }
 
 .split-btn-group .split-main-btn {
@@ -8564,7 +8598,7 @@ dialog.online-tiles3d-dialog::backdrop {
    HELP SYSTEM & ONBOARDING GUIDED TOUR STYLES
    ========================================================================== */
 
-/* SQUARE FLUENT 2 GHOST HELP BUTTON */
+/* SQUARE FLUENT 2 HELP BUTTON */
 .icon-circle-btn {
   width: 28px !important;
   height: 28px !important;
@@ -8575,14 +8609,14 @@ dialog.online-tiles3d-dialog::backdrop {
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid transparent !important;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   margin-left: 2px;
 }
 .icon-circle-btn:hover {
-  border-color: transparent !important;
+  border-color: transparent;
   color: var(--text-primary) !important;
   background: var(--bg-hover) !important;
   box-shadow: none !important;
@@ -96505,7 +96539,7 @@ class BIMViewerApp {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
-    const REVEAL_TARGET_SELECTOR = '.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .measure-mode-btn, .measure-result-card, .tree-action-btn, .tree-action-icon-btn, .small-btn, .action-btn, .btn-secondary, .element-highlight-card, .obj-tuning-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone, .compare-controls-card, .compare-pill, .compare-export-btn, .compare-zone, .compare-tolerance-row, .compare-swap-btn, .diff-inspector-card, .diff-geom-metric, .diff-ghost-toggle-row, .tiles3d-card, .tiles3d-inspector-card, .tiles3d-control-block, .tiles3d-coord-grid, .tiles3d-geoid-row, .tiles3d-action-btn, .anim-btn, .anim-badge-btn, .banner-exit-btn';
+    const REVEAL_TARGET_SELECTOR = '.control-section, .model-info-section, .model-info-banner, .pset-card, .inspector-empty-card, .inspector-pref-card, .inspector-section-card, .inspector-tabs-action-btn, .measure-mode-btn, .measure-result-card, .tree-action-btn, .tree-action-icon-btn, .small-btn, .action-btn, .btn-secondary, .element-highlight-card, .obj-tuning-btn, .segmented-control, .help-accordion-item, .help-search-bar-row, .help-mouse-nav-card, .help-dialog-rerun-btn, .bm2d-layer-card, .online-t3d-status-banner, .shortcuts-group-card, .compare-dropzone, .compare-controls-card, .compare-pill, .compare-export-btn, .compare-zone, .compare-tolerance-row, .compare-swap-btn, .diff-inspector-card, .diff-geom-metric, .diff-ghost-toggle-row, .tiles3d-card, .tiles3d-inspector-card, .tiles3d-control-block, .tiles3d-coord-grid, .tiles3d-geoid-row, .tiles3d-action-btn, .anim-btn, .anim-badge-btn, .banner-exit-btn, #top-navbar .btn-group, #top-navbar .nav-right > .tool-btn, #top-navbar .snap-toolbar-container > .tool-btn, #top-navbar .split-btn-group, #top-navbar .snap-toggle-btn, .bottom-notif-btn, .bottom-coord-copy-btn';
     const REVEAL_RADIUS_SQ = 150 * 150;
 
     panel.dataset.revealPanel = 'true';
@@ -96632,6 +96666,7 @@ class BIMViewerApp {
 
     panel.addEventListener('scroll', invalidateCache, { passive: true, capture: true });
     panel.addEventListener('click', invalidateCache, { passive: true });
+    panel.addEventListener('transitionend', invalidateCache, { passive: true });
     window.addEventListener('resize', invalidateCache, { passive: true });
 
     if (typeof MutationObserver !== 'undefined') {
@@ -96652,7 +96687,7 @@ class BIMViewerApp {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
-    const panelIds = ['left-sidebar', 'right-sidebar', 'floating-tools-panel', 'floating-settings-panel', 'floating-help-dialog'];
+    const panelIds = ['top-navbar', 'bottom-bar', 'left-sidebar', 'right-sidebar', 'floating-tools-panel', 'floating-settings-panel', 'floating-help-dialog'];
     panelIds.forEach(id => {
       const panel = document.getElementById(id);
       if (panel) this.attachPanelAmbientGlow(panel);
