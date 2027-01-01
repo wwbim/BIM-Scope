@@ -4,10 +4,14 @@
   "description": "High-Performance 3D BIM & Engineering Model Viewer",
   "start_url": "./index.html",
   "scope": "./",
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0a0d14",
-  "theme_color": "#0a0d14",
+  "background_color": "#141414",
+  "theme_color": "#202020",
   "icons": [
     {
       "src": "favicon.svg",
