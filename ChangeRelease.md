@@ -11,6 +11,33 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v3.270101] - 2027-01-01
+
+### 19 类程序化 GLSL 材质工作室、构件方向米制 UV、混合双管线 3D 草簇、四叉树 2D 底图与窗台拉丝金属修复 / 19-Archetype GLSL Material Studio, Element-Aligned Metric UVs, Hybrid 3D Grass, Quadtree 2D Basemaps & Window Sill Brushed Metal Fix
+- **19 类程序化 GLSL 材质库、构件方向米制 UV 与渐进式编译 / 19-Archetype Procedural GLSL Material Studio, Element-Aligned Metric UVs & Progressive Compilation**
+  1. **材质与大气编排（`procedural_materials.js` / `studio_engine.js`）**: 集成 19 类零依赖程序化建筑与市政材质（含连续木纹 `wood_veneer`、单晶硅光伏板 `solar_pv`、黑白大理石、Beer-Lambert 真水深水体、光面金属与银镜），支持右侧检查器构件级材质原型覆盖；全硬件 GPU 默认以 `Balanced` 均衡档启动（首次载入零阻塞），手动切换至 `High` 档时按原型逐帧渐进式编译 GLSL 并复用单条就地进度提示；同步集成 GPU 大气天空球、2D 积云、三段物理暮光、自适应指数雾与零重编级联阴影切换（保留原 5 个时间预设 `07:30` \~ `22:00`）。
+  2. **构件局部方向米制 UV（`ifc_parser.js` / `procedural_materials.js`）**: 为 14 类建筑与方向性材质（混凝土、抹灰、砖墙、花岗岩、地砖、木地板、连续木纹、拉丝金属、结构钢、金属屋面、黑白大理石、光面金属、光伏板）自动生成构件局部正交米制盒式投影 UV（强制覆盖原图元非米制默认 UV，斜向构件贴合斜面、直立/水平构件 Z 轴向上），着色器切至单平面 `vStLocalUv` 采样与 `dFdx/dFdy(vStRtcPos)` 切空间法线扰动，彻底消除偏角旋转构件偏斜与三平面重影；草地、水体、沥青、玻璃与镜子保持世界坐标连续三平面。
+  1. **Material & Atmosphere Orchestration (`procedural_materials.js` / `studio_engine.js`)**: Integrated 19 zero-dependency procedural architectural/civil archetypes (including seamless `wood_veneer`, monocrystalline `solar_pv`, black/white veined marbles, Beer-Lambert true-depth water, polished chrome, and silvered mirror) with per-element Inspector archetype overrides; hardware GPUs default to `Balanced` for instant startup while switching to `High` compiles one archetype per frame with a single reused progress toast; paired with GPU atmospheric sky dome, 2D clouds, three-stage twilight, adaptive exponential fog, and zero-recompile shadow switching (retaining the 5 presets `07:30` \~ `22:00`).
+  2. **Element-Aligned Metric UVs (`ifc_parser.js` / `procedural_materials.js`)**: Auto-generated orthonormal local metric box-projected UVs for 14 directional/architectural archetypes (overriding non-metric primitive defaults while keeping `solar_pv` and cutout mesh UVs), switching shaders to single-plane `vStLocalUv` sampling and `dFdx/dFdy(vStRtcPos)` cotangent normal perturbation to align rotated brickwork, tile grids, planks, and brushed streaks at 0° without triplanar ghosting; grass, water, asphalt, glass, and mirror remain continuous world-space triplanar.
+
+- **混合双管线 3D 黄金角草簇 / Hybrid Dual-Pipeline 3D Golden-Angle Grass**
+  1. **大面积场地环形 LOD + 小面积多层屋顶花园**: 朝上投影面积 `>= 500 m²` 的平整地形自动启用 3 环相机锚定环形 LOD（`64 tufts/m²`）与双 Pass `1024×1024` 顶视高度/遮挡烘焙（剔除地面垫板与道路草地、保留高空悬挑下方草地）；小面积及屋顶花园自动走世界空间抖动网格采样并支持多层垂直叠放；GTAO 深度通道自动隐藏草簇。
+  1. **Toroidal Terrain LOD + Multi-Level Roof Gardens**: Flat lawns with projected area `>= 500 m²` route to a 3-ring camera-anchored toroidal LOD (`64 tufts/m²`) with a 2-pass `1024×1024` top-down height/occluder mask (clearing ground pads/roads while preserving turf under elevated cantilevers); smaller and elevated roof gardens use a jittered world-space grid supporting multi-level vertical stacking, hidden cleanly during GTAO depth passes.
+
+- **窗台/窗框默认拉丝金属、光伏板分离与显隐合批修复 / Window Sill/Frame Brushed Metal Default, PV Separation & Hide/Isolate Batch Sync**
+  1. **窗台/窗框材质纠正**: 新增 `WINDOW_FRAME` 默认定义（`#94a3b8`、`metalness: 0.84`、`roughness: 0.28`、`brushed_metal`），修复 `CR301` 等模型中 `Default Sill` / `Default Frame` 被误判为透明玻璃的问题，同时保留非默认显式原色与木门木纹；几何玻璃/金属分离针对非天窗 `IFCWINDOW` 跳过水平窗台板。
+  2. **光伏板分离与显隐合批同步**: 自动分离光伏电池片（0° 对齐局部 UV、SVY21 RTC `float32` 抗锯齿精度）与支架钢框；修复单选/多选 Hide、Isolate 与树显隐操作对合批几何体与合并边线的同步更新。
+  1. **Window Sill/Frame Classification Fix**: Added `WINDOW_FRAME` default (`#94a3b8`, `metalness: 0.84`, `roughness: 0.28`, `brushed_metal`) so `Default Sill` and `Default Frame` in real IFCs no longer turn into glass, preserving explicit non-default colors and wood doors; geometric separation ignores horizontal sill slabs on non-skylight `IFCWINDOW` elements.
+  2. **PV Separation & Hide/Isolate Batch Sync**: Separated solar cell plates (0°-aligned local UVs and SVY21 RTC `float32` precision) from steel frames; synced Hide, Isolate, and tree visibility toggles cleanly with render batches and merged edge lines.
+
+- **在线 2D 底图视锥裁剪四叉树 LOD、OneMap 默认样式与工具栏比例页签 / Frustum-Culled Quadtree 2D Basemap LOD, OneMap Default Style & Proportional Tool Tabs**
+  1. **平视四叉树流式引擎（`basemap2d_manager.js`）**: 用视锥裁剪 + 屏幕空间误差（SSE）四叉树 LOD 替代两层矩形环（单屏 `120` 瓦片高清晰优先档、LRU `360`、并发 `12`），修复不透明远环深度写入避免天穹覆盖裁剪，消除低俯仰角平视模糊断崖。
+  2. **OneMap 默认 `Default` 与工具栏页签比例布局**: `tiles3d_online.js` 移除暗色主题自动切换 `Night` 及跨会话偏好记忆，每次新加载默认使用 `Default`；浮动工具面板页签改为跨语言固定比例（`24 : 40 : 17 : 19`），避免 `Lighting & Textures` 截断。
+  1. **Oblique Quadtree Streaming (`basemap2d_manager.js`)**: Replaced the two-ring AABB LOD with a frustum-culled SSE quadtree (`120` viewport tiles, `360` LRU cache, `12` concurrent fetches) and enabled opaque far-tile depth writes to eliminate sky-dome clipping and low-pitch blur cliffs.
+  2. **OneMap `Default` Style & Proportional Tool Tabs**: Removed dark-theme `Night` fallback and cross-session style persistence in `tiles3d_online.js` so OneMap always starts in `Default`; updated floating tools tabs to fixed cross-language ratios (`24 : 40 : 17 : 19`) preventing `Lighting & Textures` truncation.
+
+---
+
 ## [v3.261229] - 2026-12-29
 
 ### 标题栏与底部状态栏 Fluent 2 双层 Reveal 光效及统一外框 / Navbar & Status Bar Fluent 2 Dual-Layer Reveal & Unified Outer Frames
