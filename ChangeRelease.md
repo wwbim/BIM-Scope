@@ -13,6 +13,13 @@ This document records all formal version iterations and major changes of BIMScop
 
 ## [v3.270101] - 2027-01-01
 
+### 修复 Windows PWA 任务栏白纸图标 / Fix Blank White Icon on Windows PWA Taskbar
+- **移除 manifest.json 首位 SVG 并补全 favicon.ico 256px 帧（`manifest.json` / `favicon.ico`）/ Removed Leading SVG from `manifest.json` & Added 256px Frame to `favicon.ico`**
+  1. 从 `manifest.json` 的 `icons` 数组中移除 `favicon.svg`（`"sizes": "any"`），仅保留 `icon-192.png` 与 `icon-512.png`，避免 Windows Chromium 内核安装 PWA 生成任务栏快捷方式时转换 SVG 失败。
+  2. 基于 `icon-512.png` 重新生成包含 `16 / 32 / 48 / 64 / 256` 完整多尺寸的 `favicon.ico`。
+  1. Removed `favicon.svg` (`"sizes": "any"`) from `manifest.json` `icons` so Windows Chromium browsers reliably generate PNG-backed taskbar shortcuts instead of falling back to a blank sheet icon.
+  2. Regenerated `favicon.ico` from `icon-512.png` with full `16 / 32 / 48 / 64 / 256` frames.
+
 ### PWA 安装提示窗锚定至 3D 视口右上角 / PWA Install Callout Anchored to 3D Viewport Top-Right
 - **移除顶部误导箭头并动态避让右面板（`05_overlays.css` / `11_app_ui_render.js`）/ Removed Arrow Pointer & Dynamic Right-Sidebar Clearance**
   1. 移除 `#pwa-install-callout::after` 小三角箭头，作为独立 Fluent 2 浮动卡片呈现。
