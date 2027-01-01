@@ -11553,12 +11553,12 @@ mark.help-match-highlight {
   pointer-events: none;
 }
 
-/* POST-TOUR PWA INSTALL CALLOUT (Fluent 2 Decoupled Acrylic Popover) */
+/* PRE-TOUR PWA INSTALL CALLOUT (Fluent 2 Decoupled Acrylic Popover) */
 .pwa-install-callout {
   position: fixed;
   inset: auto;
   top: calc(var(--header-height) + 12px);
-  right: 18px;
+  right: 12px;
   margin: 0;
   width: 326px;
   max-width: calc(100vw - 24px);
@@ -11595,20 +11595,6 @@ mark.help-match-highlight {
   backdrop-filter: var(--acrylic-filter);
   -webkit-backdrop-filter: var(--acrylic-filter);
   z-index: -1;
-  pointer-events: none;
-}
-
-.pwa-install-callout::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: 26px;
-  width: 11px;
-  height: 11px;
-  transform: rotate(45deg);
-  background: var(--surface-header);
-  border-top: 1px solid var(--stroke-default);
-  border-left: 1px solid var(--stroke-default);
   pointer-events: none;
 }
 
@@ -102571,6 +102557,45 @@ class BIMViewerApp {
     window.addEventListener('bimscope:pwa-installed', () => {
       this.dismissPwaInstallPrompt(true, 'installed');
     });
+
+    const syncOpenPwaPos = () => {
+      const callout = document.getElementById('pwa-install-callout');
+      if (callout && (callout.classList.contains('is-open') || callout.style.display === 'flex')) {
+        this.positionPwaInstallPrompt();
+      }
+    };
+    window.addEventListener('resize', syncOpenPwaPos, { passive: true });
+    const vp = document.getElementById('viewport-container');
+    if (vp && typeof ResizeObserver !== 'undefined') {
+      this._pwaViewportRO = new ResizeObserver(syncOpenPwaPos);
+      this._pwaViewportRO.observe(vp);
+    }
+  }
+
+  positionPwaInstallPrompt() {
+    const callout = document.getElementById('pwa-install-callout');
+    if (!callout) return;
+    const vp = document.getElementById('viewport-container');
+    const pad = 12;
+    const cardW = callout.offsetWidth || 326;
+    const winW = window.innerWidth;
+    if (vp) {
+      const vpRect = vp.getBoundingClientRect();
+      if (vpRect.width > 0 && vpRect.height > 0) {
+        const top = Math.max(8, Math.round(vpRect.top + pad));
+        let left = Math.round(vpRect.right - cardW - pad);
+        const minLeft = Math.max(8, Math.round(vpRect.left + pad));
+        const maxLeft = Math.max(8, winW - cardW - pad);
+        left = Math.max(Math.min(minLeft, maxLeft), Math.min(left, maxLeft));
+        callout.style.left = `${left}px`;
+        callout.style.top = `${top}px`;
+        callout.style.right = 'auto';
+        return;
+      }
+    }
+    callout.style.left = 'auto';
+    callout.style.right = `${pad}px`;
+    callout.style.top = '60px';
   }
 
   isPwaInstalled() {
@@ -102643,6 +102668,7 @@ class BIMViewerApp {
         if (!callout.matches(':popover-open')) callout.showPopover();
       } catch (_) {}
     }
+    this.positionPwaInstallPrompt();
     const btnInstall = document.getElementById('btn-pwa-install-action');
     const btnDismiss = document.getElementById('btn-pwa-install-dismiss');
     const focusTarget = (btnInstall && btnInstall.style.display !== 'none') ? btnInstall : btnDismiss;

@@ -13,6 +13,13 @@ This document records all formal version iterations and major changes of BIMScop
 
 ## [v3.270101] - 2027-01-01
 
+### PWA 安装提示窗锚定至 3D 视口右上角 / PWA Install Callout Anchored to 3D Viewport Top-Right
+- **移除顶部误导箭头并动态避让右面板（`05_overlays.css` / `11_app_ui_render.js`）/ Removed Arrow Pointer & Dynamic Right-Sidebar Clearance**
+  1. 移除 `#pwa-install-callout::after` 小三角箭头，作为独立 Fluent 2 浮动卡片呈现。
+  2. 新增 `positionPwaInstallPrompt()` 并通过 `ResizeObserver` / `resize` 实时跟随 `#viewport-container` 右上角（`12px` 边距），在右面板展开、折叠或拖拽调宽时均不遮挡检查器。
+  1. Removed the `#pwa-install-callout::after` arrow pointer so the prompt renders as a clean floating Fluent 2 card.
+  2. Added `positionPwaInstallPrompt()` backed by `ResizeObserver` and `resize` listeners to anchor the callout `12px` inside the `#viewport-container` top-right corner without overlapping the right inspector during open/collapse/resize transitions.
+
 ### PWA 窗口控制覆盖、引导前安装提示、v3 新手引导同步与平滑运镜演示 / PWA Window Controls Overlay, Pre-Tour Install Prompt, v3 Guided Tour Sync & Smooth Gesture Demo
 - **PWA 窗口控制覆盖 (WCO)、引导前安装提示与独立设置 OneMap 开关 / PWA WCO, Pre-Tour Install Prompt & Settings OneMap Auto-Load Toggle**
   1. **原生无边框窗口控制覆盖（`build_viewer.py` / `manifest.json` / `03_layout.css` / `10_app_measure.js` / `11_app_ui_render.js`）**: 新增 `window-controls-overlay` 标题栏拖拽区域与 `env(titlebar-area-*)` 安全内边距适配，`<meta name="theme-color">` 随明暗主题与品牌色动态同步，监听 `geometrychange` 自动重排顶栏居中视图区。
