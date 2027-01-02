@@ -11,6 +11,33 @@ This document records all formal version iterations and major changes of BIMScop
 
 ---
 
+## [v3.270102] - 2027-01-02
+
+### 离线 COPC LAZ 点云流式支持、逐点八叉树 LOD 渲染与 Fluent 2 自动 Reveal 重构 / Offline COPC LAZ Streaming, Per-Point Octree LOD & Auto-Discovered Fluent 2 Reveal
+- **100% 离线 COPC LAZ (`.copc.laz`) 点云流式引擎（`copc_loader.js` / `libs/laz-perf/` / `build_viewer.py` / `point_cloud_manager.js` / `08_app_io.js` / `11_app_ui_render.js` / `i18n.js` / `help_system.js`）**:
+  1. 内联打包 `laz-perf@0.0.7`（Apache 2.0）WASM 解码器至单文件产物（`window.__BIMSCOPE_OFFLINE_LAZPERF__`，零外部 CDN，增量约 `+0.41 MB`），以 2\~4 个内联 Blob Web Worker 池按需流式解码 PDRF 6/7/8 与传统 0\~3 点记录，自动识别 16-bit 字段内的 8-bit RGB 数据。
+  2. 支持本地 `.copc.laz` 与无后缀 `.laz` 头部探测（前 4 KB 检测 LAS 1.4 与 `copc` VLR `recordId=1`），以及远程 HTTP Range `?copc=<url>` 流式加载；未索引原始 `.las` / `.laz` 保持回退 `Las2Web` 转换引导弹窗。
+  3. 修正 `PointColorType.CLASSIFICATION = 8`，新增 **分类（ASPRS 调色板）** 着色模式，展示 COPC 格式与 WKT CRS 元数据；保持与 Potree 完整的预算、点径、透明度、轴向、剖切面 10 mm 红边高亮、射线拾取、SVY21 联动 OneMap 与 Append/Remove 能力对齐。
+  4. **逐点八叉树可见纹理 LOD 与稳定调度**: 每个 LOD 节点持有独立轻量 `ShaderMaterial`（共享全局 uniform 与已编译 WebGLProgram），消除共享 `uNodeSpacing` 串味与重复 `uPixelRatio` 乘法（默认物理像素上限收紧至 `12.0px`）；保留全部累加式八叉树祖先节点，引入 `2048×1` `RGBA NearestFilter` 可见八叉树纹理 `uVisTexture` 由顶点着色器按点自身 `cloudLocalPos = position + uNodeMin` 实时求局部 `localSpacing`；调度器改用平滑中心距离、上帧 `1.08×` 滞后防抖与严格预算 `break`，彻底消除节点边界切缝及缩放方格跳变。
+  1. Inlined `laz-perf@0.0.7` (Apache 2.0) WASM into standalone distributions (`window.__BIMSCOPE_OFFLINE_LAZPERF__`, zero external CDN, `\~+0.41 MB`), decoding PDRF 6/7/8 and legacy 0\~3 via a 2\~4 inline Blob Worker pool with automatic 8-bit-in-16-bit RGB detection.
+  2. Supported local `.copc.laz`, header-sniffed `.laz` files without requiring suffix (4 KB LAS 1.4 + `copc` VLR probe), and remote HTTP Range streaming via `?copc=<url>`, while preserving `Las2Web` modal fallback for unindexed raw `.las`/`.laz`.
+  3. Fixed `PointColorType.CLASSIFICATION = 8`, added ASPRS **Classification** coloring and COPC Format/WKT CRS metadata readouts, and maintained full parity with Potree (budget, point size, opacity, up-axis, section clipping with 10 mm red cut-edge highlight, raycast, SVY21 OneMap auto-load, and append/remove).
+  4. **Per-Point Octree Visibility Texture LOD & Stable Scheduling**: Replaced shared `onBeforeRender` uniform mutation with lightweight per-node `ShaderMaterial` instances (zero extra VRAM/recompilation), removed duplicate `uPixelRatio` scaling (`12.0px` physical-pixel cap), kept all disjoint/additive COPC ancestors visible, added a `2048×1` `RGBA NearestFilter` BFS octree visibility texture (`uVisTexture`) so the vertex shader evaluates per-point `localSpacing` from `position + uNodeMin`, and upgraded traversal to smooth center-distance priority with `1.08×` visibility hysteresis and strict budget `break` to eliminate tile seams and zoom thrashing.
+
+- **点云、2D 底图与 3D Tiles Inspector Fluent 2 统一（`point_cloud_manager.js` / `11_app_ui_render.js` / `04_components.css` / `02_base.css` / `05_overlays.css`）**:
+  1. 重构 `attachSegmentedIndicator()` / `initSegmentedIndicators()`，通过 `MutationObserver` 自动为动态挂载的 `.segmented-control`（2D 底图 `Map Style`、点云、3D Tiles）绑定滑动指示块与 `ResizeObserver`。
+  2. 点云检查器 `Color Mode`（英文 `RGB / Elev / Int / Class`，中文 `真彩 / 高程 / 强度 / 分类`）、`Elevation Up Axis` 与 `Coordinate Mapping` 统一为单行滑动分段控件；三类卡片统一为 `--bg-card` / `--stroke-subtle` / `--radius-md` 标准卡片，移除左侧粗青边与硬编码颜色；数值框采用 `--surface-sunken` 与 `:has(input:focus-visible)` 焦点环并启用 `tabular-nums`。
+  1. Refactored `attachSegmentedIndicator()` / `initSegmentedIndicators()` with a `MutationObserver` so dynamically mounted `.segmented-control` widgets (2D Basemap `Map Style`, Point Cloud, 3D Tiles) automatically gain sliding indicators and `ResizeObserver` tracking.
+  2. Converted Point Cloud `Color Mode` (`RGB / Elev / Int / Class` & `真彩 / 高程 / 强度 / 分类`), `Elevation Up Axis`, and `Coordinate Mapping` into single-row sliding segmented controls; unified Point Cloud, 2D Basemap, and 3D Tiles cards onto `--bg-card` / `--stroke-subtle` / `--radius-md` with `--surface-sunken` inputs, `:has(input:focus-visible)` focus rings, and `tabular-nums` readouts.
+
+- **统一自动发现 1px Border Reveal 引擎（`02_base.css` / `04_components.css` / `11_app_ui_render.js`）**:
+  1. 用单一 `[data-reveal-panel] [data-reveal-item]` CSS 规则替代双份 60+ 类名手工白名单，自动扫描面板内可见带边框/背景的卡片、按钮、分段控件外框与输入/搜索/数值框容器；品牌主按钮（`.btn-primary` / `.split-btn-group` / `.las-btn-download`）自动启用白色 1px 高光通道。
+  2. 将 `_revealBodyObserver` 升级为 `subtree: true` 全树监听，覆盖 `#wayback-timeline-hud`、`#pwa-install-callout`、`.tour-callout-card`、`.open-file-dropdown` 等动态浮层/HUD；补齐 `.search-input-box` / `.pset-search-box` 圆角。
+  1. Replaced dual 60+ class hardcoded CSS/JS allowlists with a single-source-of-truth `[data-reveal-panel] [data-reveal-item]` rule that auto-discovers visible bordered/filled cards, buttons, segmented controls, and search/input wrappers while routing brand primary buttons (`.btn-primary` / `.split-btn-group` / `.las-btn-download`) to a crisp white 1px highlight channel.
+  2. Upgraded `_revealBodyObserver` to `subtree: true` covering dynamic HUDs/overlays (`#wayback-timeline-hud`, `#pwa-install-callout`, `.tour-callout-card`, `.open-file-dropdown`) and aligned corner radii on `.search-input-box` / `.pset-search-box`.
+
+---
+
 ## [v3.270101] - 2027-01-01
 
 ### 修复 Windows PWA 任务栏白纸图标 / Fix Blank White Icon on Windows PWA Taskbar
