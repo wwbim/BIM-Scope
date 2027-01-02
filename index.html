@@ -5864,6 +5864,89 @@ dialog.online-tiles3d-dialog::backdrop {
   box-shadow: inset 0 -2px 0 var(--brand-flag);
 }
 
+/* MODEL TRANSFORM & REGISTRATION INSPECTOR CARD (Fluent 2) */
+.tfm-inspector-section {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.tfm-card-body {
+  padding: 8px 10px 10px 10px;
+}
+
+.tfm-row-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.tfm-sub-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tfm-hdr-btn {
+  padding: 2px 6px;
+  min-width: 24px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.tfm-mini-btn {
+  padding: 2px 7px;
+  font-size: 10.5px;
+}
+
+.tfm-bp-actions {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tfm-coord-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+
+.tfm-coord-grid label {
+  padding: 2px 5px;
+}
+
+.tfm-coord-grid input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tfm-coord-grid .num-scrub-wrap {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.tfm-action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.tfm-action-btn {
+  justify-content: center;
+  padding: 5px 6px;
+  font-size: 11px;
+}
+
+.tfm-action-btn.active,
+.tfm-mini-btn.active {
+  background: var(--brand-tint-subtle);
+  border-color: var(--brand-stroke);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* === 05_overlays.css === */
 .floating-tools-panel.floating-settings-panel {
   width: 372px;
@@ -11001,6 +11084,7 @@ mark.help-match-highlight {
 .floating-settings-panel .control-section,
 .floating-tools-panel .measure-result-card,
 .floating-tools-panel .measure-mode-hint,
+.floating-tools-panel .solar-readout-card,
 .shortcuts-group-card,
 .bm2d-layer-card {
   background: var(--surface-acrylic-card);
@@ -11008,6 +11092,12 @@ mark.help-match-highlight {
   border-radius: var(--radius-sm);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+
+.solar-readout-card {
+  padding: 8px;
+  margin-top: 4px;
+  font-size: 11px;
 }
 
 .floating-tools-panel .segmented-control,
@@ -11661,6 +11751,107 @@ mark.help-match-highlight {
     transition: none;
     transform: none;
   }
+}
+
+/* MODEL TRANSFORM & REGISTRATION FLOATING HUD (Decoupled Fluent 2 Acrylic) */
+.tfm-hud {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-floating, 420);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--stroke-default);
+  box-shadow: var(--shadow-acrylic);
+  max-width: calc(100% - 24px);
+  width: max-content;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+
+.tfm-hud .btn-primary,
+.tfm-hud .small-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tfm-hud-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.tfm-hud-val {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tfm-hud-seg {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.tfm-hud-seg .segment-btn {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+}
+
+.tfm-hud-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tfm-pair-chip {
+  padding: 2px 9px;
+  font-size: 11px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-width: 1px;
+  border-style: solid;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.tfm-pair-chip.tfm-pair-0 {
+  border-color: var(--axis-x-fg);
+  color: var(--axis-x-fg);
+}
+
+.tfm-pair-chip.tfm-pair-1 {
+  border-color: var(--axis-y-fg);
+  color: var(--axis-y-fg);
+}
+
+.tfm-pair-chip.tfm-pair-2 {
+  border-color: var(--axis-z-fg);
+  color: var(--axis-z-fg);
+}
+
+.tfm-pair-chip[data-flipped="1"].tfm-pair-0 {
+  background: color-mix(in srgb, var(--axis-x-fg) 18%, transparent);
+}
+
+.tfm-pair-chip[data-flipped="1"].tfm-pair-1 {
+  background: color-mix(in srgb, var(--axis-y-fg) 18%, transparent);
+}
+
+.tfm-pair-chip[data-flipped="1"].tfm-pair-2 {
+  background: color-mix(in srgb, var(--axis-z-fg) 18%, transparent);
+}
+
+.tfm-hud .btn-primary,
+.tfm-hud .small-btn {
+  min-height: 26px;
+  padding: 3px 9px;
+  font-size: 11px;
 }
 
 /* === 06_responsive.css === */
@@ -12718,7 +12909,7 @@ mark.help-match-highlight {
                   <button type="button" class="segment-btn solar-preset-btn" id="btn-preset-night" data-time-min="1320" data-i18n="lightNightShort">Night</button>
                 </div>
                 
-                <div style="background:var(--bg-panel);padding:8px;border-radius:4px;border:1px solid var(--border-color);margin-top:4px;font-size:11px">
+                <div class="solar-readout-card">
                   <div style="display:flex;justify-content:space-between;margin-bottom:4px">
                     <span style="color:var(--text-muted)" data-i18n="lightAzimuth">Azimuth:</span>
                     <span id="solar-az-val" style="color:var(--text-primary)">142.1°</span>
@@ -13568,6 +13759,10 @@ mark.help-match-highlight {
           <div class="context-menu-item" id="menu-file-zoom" style="display:none">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
             <span id="menu-file-zoom-text" data-i18n="menuFileZoom">Zoom to File</span>
+          </div>
+          <div class="context-menu-item" id="menu-file-transform" style="display:none">
+            <svg viewBox="0 0 24 24"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+            <span id="menu-file-transform-text" data-i18n="menuFileTransform">Transform &amp; Align</span>
           </div>
           <div class="context-menu-item" id="menu-file-isolate" style="display:none">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
@@ -33956,6 +34151,21 @@ const I18N = {
       pointCloudLoading: "Streaming point cloud octree...",
       copcLoadingToast: "Streaming COPC LAZ point cloud...",
       pcColorClassification: "Classification",
+      menuFileTransform: "Transform & Align",
+      transformSectionTitle: "Transform & Align",
+      transformBaseCoordLabel: "Base Point World (m)",
+      transformRotLabel: "Rotation (°)",
+      transformBtnGizmo: "Gizmo Move/Rot",
+      transformBtnRot2Pt: "2-Pt Rotate",
+      transformBtnPlane3: "3-Plane Align",
+      transformBtnReset: "Reset Pose",
+      transformUndo: "Undo",
+      transformRedo: "Redo",
+      transformErrParallelPlanes: "Planes are nearly parallel (<5°). Pick a non-parallel face.",
+      transformErrCoaxialPlanes: "3rd plane is parallel to the intersection line (<5°). Pick another face.",
+      transformPlaneFlipOpp: "Pair {n} normal: Opposing (Flush)",
+      transformPlaneFlipSame: "Pair {n} normal: Same Direction",
+      transformSrcFlipToast: "Flipped source face normal",
       pointCloudLoaded: "Point cloud loaded: {count} points",
       pointCloudLoadError: "Failed to load point cloud: {error}",
       pointCloudSnapFeature: "Point Cloud Vertex",
@@ -34840,6 +35050,21 @@ const I18N = {
       pointCloudLoading: "正在流式载入空间八叉树点云...",
       copcLoadingToast: "正在流式载入 COPC LAZ 点云...",
       pcColorClassification: "分类",
+      menuFileTransform: "空间配准与变换",
+      transformSectionTitle: "空间配准与变换",
+      transformBaseCoordLabel: "基准点世界坐标 (m)",
+      transformRotLabel: "旋转角度 (°)",
+      transformBtnGizmo: "Gizmo 移/转",
+      transformBtnRot2Pt: "两点定向旋转",
+      transformBtnPlane3: "三面对齐配准",
+      transformBtnReset: "重置初始位姿",
+      transformUndo: "撤销",
+      transformRedo: "重做",
+      transformErrParallelPlanes: "所选两面近似平行（夹角 < 5°），请改选其他平面。",
+      transformErrCoaxialPlanes: "第三面与前两面交线近似平行（< 5°），请改选其他平面。",
+      transformPlaneFlipOpp: "第 {n} 对面已切换为：反向贴合",
+      transformPlaneFlipSame: "第 {n} 对面已切换为：同向共面",
+      transformSrcFlipToast: "已翻转当前源面法向",
       pointCloudLoaded: "点云加载完成，共 {count} 个空间测点",
       pointCloudLoadError: "点云加载失败：{error}",
       pointCloudSnapFeature: "点云特征测点",
@@ -51502,6 +51727,1932 @@ class ClippingEngine {
 
   </script>
   <script>
+/*!
+ * BIM Scope — Manual Model Registration & Spatial Transformation Engine (v3.2)
+ * Unified across BIM/3D Models, Point Clouds (Potree/COPC), and 3D Tiles/3MX:
+ *   1. Inspector Base-Point world coordinates (X, Y, RL) with Alt+C paste + Euler rotation
+ *   2. Custom Base Point + 3D Move/Rotate Gizmo (axis-constrained & center free 3D snap move)
+ *   3. 2-Point Directional Rotation (default horizontal Plan Z-lock / optional Free 3D)
+ *   4. 3-Plane Rigid Face Alignment (exact 6-DOF sequential solver, zero scaling, live preview & flip)
+ */
+(function (global) {
+  'use strict';
+
+  const DEG2RAD = Math.PI / 180;
+  const RAD2DEG = 180 / Math.PI;
+  const SIN_5_DEG = Math.sin(5 * DEG2RAD);
+  const COS_5_DEG = Math.cos(5 * DEG2RAD);
+  const PAIR_COLORS = [0xff4757, 0x2ed573, 0x38bdf8];
+  const PAIR_CSS_CLASSES = ['tfm-pair-0', 'tfm-pair-1', 'tfm-pair-2'];
+  const MAX_UNDO = 50;
+
+  function _t(key, fallback, vars) {
+    let s = (global.I18N && typeof global.I18N.t === 'function') ? global.I18N.t(key) : '';
+    if (!s || s === key) s = fallback;
+    if (vars && typeof s === 'string') {
+      Object.keys(vars).forEach((k) => {
+        s = s.replace(new RegExp(`\\{${k}\\}`, 'g'), String(vars[k]));
+      });
+    }
+    return s;
+  }
+
+  function _isZh() {
+    return (global.I18N ? global.I18N.currentLang : 'en') === 'zh';
+  }
+
+  function _quatFromUnitVectors(uIn, vIn) {
+    const u = uIn.clone().normalize();
+    const v = vIn.clone().normalize();
+    const dot = u.dot(v);
+    if (dot >= 1 - 1e-6) return new THREE.Quaternion();
+    if (dot <= -1 + 1e-6) {
+      const ref = Math.abs(u.x) > 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+      const axis = new THREE.Vector3().crossVectors(u, ref).normalize();
+      return new THREE.Quaternion().setFromAxisAngle(axis, Math.PI);
+    }
+    return new THREE.Quaternion().setFromUnitVectors(u, v);
+  }
+
+  function _rotatePoseAroundPivot(pos, quat, pivot, deltaQ) {
+    const off = pos.clone().sub(pivot).applyQuaternion(deltaQ);
+    pos.copy(pivot).add(off);
+    quat.premultiply(deltaQ).normalize();
+  }
+
+  /**
+   * 3x3 symmetric Jacobi eigenvector solver — returns eigenvector for smallest eigenvalue
+   * along with planarity ratio lambda1 / max(lambda2, eps).
+   */
+  function _smallestEigenVector3(cov) {
+    const a = [
+      [cov[0], cov[1], cov[2]],
+      [cov[1], cov[3], cov[4]],
+      [cov[2], cov[4], cov[5]]
+    ];
+    const v = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1]
+    ];
+    for (let iter = 0; iter < 24; iter++) {
+      let p = 0, q = 1, maxVal = Math.abs(a[0][1]);
+      if (Math.abs(a[0][2]) > maxVal) { p = 0; q = 2; maxVal = Math.abs(a[0][2]); }
+      if (Math.abs(a[1][2]) > maxVal) { p = 1; q = 2; maxVal = Math.abs(a[1][2]); }
+      if (maxVal < 1e-12) break;
+      const app = a[p][p], aqq = a[q][q], apq = a[p][q];
+      const phi = 0.5 * Math.atan2(2 * apq, aqq - app);
+      const c = Math.cos(phi), s = Math.sin(phi);
+      for (let i = 0; i < 3; i++) {
+        if (i !== p && i !== q) {
+          const aip = a[i][p], aiq = a[i][q];
+          a[i][p] = a[p][i] = c * aip - s * aiq;
+          a[i][q] = a[q][i] = s * aip + c * aiq;
+        }
+      }
+      a[p][p] = c * c * app - 2 * s * c * apq + s * s * aqq;
+      a[q][q] = s * s * app + 2 * s * c * apq + c * c * aqq;
+      a[p][q] = a[q][p] = 0;
+      for (let i = 0; i < 3; i++) {
+        const vip = v[i][p], viq = v[i][q];
+        v[i][p] = c * vip - s * viq;
+        v[i][q] = s * vip + c * viq;
+      }
+    }
+    const evals = [a[0][0], a[1][1], a[2][2]];
+    const order = [0, 1, 2].sort((i, j) => evals[i] - evals[j]);
+    const minIdx = order[0];
+    const normal = new THREE.Vector3(v[0][minIdx], v[1][minIdx], v[2][minIdx]).normalize();
+    const l0 = Math.max(0, evals[order[0]]);
+    const l1 = Math.max(1e-12, evals[order[1]]);
+    return { normal, planarity: 1.0 - Math.min(1.0, l0 / l1) };
+  }
+
+  class BIMModelTransformManager {
+    constructor(app) {
+      this.app = app;
+      this.target = null;       // { kind, ref, obj3d, name, id }
+      this.mode = 'none';       // 'none' | 'gizmo' | 'pickBase' | 'rotate2pt' | 'plane3'
+      this.gizmoMode = 'move';  // 'move' | 'rotate'
+      this.cardOpen = false;
+      this.isDragging = false;
+      this._scrubbing = false;
+      this._dragState = null;
+      this._hoveredPart = null;
+
+      // Per-object state (WeakMap keyed by obj3d)
+      this._initialSnapshots = new WeakMap();
+      this._basePointsLocal = new WeakMap();
+      this._undoStack = [];
+      this._redoStack = [];
+
+      // Session state for modal pick flows
+      this._sessionStartSnap = null;
+      this._rot2PlanLock = true;
+      this._rot2Step = 0; // 0 = pick ref point A, 1 = pick target point B
+      this._rot2RefLocal = null;
+      this._rot2StartSnap = null;
+      this._rot2CurrentDeg = 0;
+
+      // 3-Plane Align state
+      this._planePairs = []; // { srcPointLocal, srcNormalLocal, tgtPointWorld, tgtNormalWorld, flip }
+      this._pendingSrcFace = null; // { pointLocal, normalLocal, pointWorld, normalWorld }
+      this._planeStartSnap = null;
+      this._planeResiduals = [];
+
+      this._initHelpers();
+      this._initHud();
+    }
+
+    // --- Static / Pure Math Helpers (exposed for direct unit testing) ---
+
+    static worldToEng(v) {
+      return { x: v.x, y: -v.z, rl: v.y };
+    }
+
+    static engToWorld(x, y, rl) {
+      return new THREE.Vector3(x, rl, -y);
+    }
+
+    static parseClipboardCoords(text) {
+      if (typeof text !== 'string') return null;
+      const trimmed = text.trim();
+      if (!trimmed) return null;
+      // Match labeled format: "X: 12.3, Y: 45.6, RL: 7.8" or "E=12.3 N=45.6 Z=7.8"
+      const numRe = /[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g;
+      const nums = trimmed.match(numRe);
+      if (!nums || nums.length < 3) return null;
+      // Reject long prose strings that happen to contain digits
+      const cleaned = trimmed
+        .replace(/\b(?:x|y|z|rl|e|n|easting|northing|elev|elevation)\b\s*[:=]?/gi, '')
+        .replace(/[,;\t\s()\[\]{}]+/g, '')
+        .replace(numRe, '');
+      if (cleaned.length > 0) return null;
+      const x = parseFloat(nums[0]);
+      const y = parseFloat(nums[1]);
+      const rl = parseFloat(nums[2]);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(rl)) return null;
+      return { x, y, rl };
+    }
+
+    static quatToEngEulerDeg(q) {
+      // Engineering: Rx around +X, Ry around -Z (North), Rz around +Y (RL/Up)
+      const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+      return {
+        rx: e.x * RAD2DEG,
+        ry: -e.z * RAD2DEG,
+        rz: e.y * RAD2DEG
+      };
+    }
+
+    static engEulerDegToQuat(rxDeg, ryDeg, rzDeg) {
+      const e = new THREE.Euler(
+        (Number(rxDeg) || 0) * DEG2RAD,
+        (Number(rzDeg) || 0) * DEG2RAD,
+        -(Number(ryDeg) || 0) * DEG2RAD,
+        'YXZ'
+      );
+      return new THREE.Quaternion().setFromEuler(e).normalize();
+    }
+
+    static computeTwoPointRotation(baseWorld, refWorld, targetWorld, planLock = true) {
+      const u = refWorld.clone().sub(baseWorld);
+      const v = targetWorld.clone().sub(baseWorld);
+      if (planLock) {
+        u.y = 0;
+        v.y = 0;
+        if (u.lengthSq() < 1e-8 || v.lengthSq() < 1e-8) {
+          return { ok: false, deltaQ: new THREE.Quaternion(), angleDeg: 0 };
+        }
+        u.normalize();
+        v.normalize();
+        const crossY = u.z * v.x - u.x * v.z; // (u x v).y
+        const dot = Math.max(-1, Math.min(1, u.x * v.x + u.z * v.z));
+        const angle = Math.atan2(crossY, dot);
+        const deltaQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angle);
+        return { ok: true, deltaQ, angleDeg: angle * RAD2DEG };
+      }
+      if (u.lengthSq() < 1e-8 || v.lengthSq() < 1e-8) {
+        return { ok: false, deltaQ: new THREE.Quaternion(), angleDeg: 0 };
+      }
+      u.normalize();
+      v.normalize();
+      const deltaQ = _quatFromUnitVectors(u, v);
+      const dot = Math.max(-1, Math.min(1, u.dot(v)));
+      return { ok: true, deltaQ, angleDeg: Math.acos(dot) * RAD2DEG };
+    }
+
+    /**
+     * Exact 6-DOF sequential rigid-body plane alignment solver (det(R) === 1.0, zero scaling).
+     */
+    static solvePlaneAlignment(basePos, baseQuat, pairs) {
+      const pos = basePos.clone();
+      const quat = baseQuat.clone().normalize();
+      if (!Array.isArray(pairs) || pairs.length === 0) {
+        return { ok: true, position: pos, quaternion: quat, residuals: [], detR: 1.0 };
+      }
+
+      const toWorldPt = (pLocal) => pLocal.clone().applyQuaternion(quat).add(pos);
+      const toWorldN = (nLocal) => nLocal.clone().applyQuaternion(quat).normalize();
+
+      // Pair 1: 2 rotational + 1 translational DOF -> exact coplanar match
+      const p1 = pairs[0];
+      const nt1 = p1.tgtNormalWorld.clone().normalize();
+      const d1 = p1.flip ? nt1.clone().negate() : nt1.clone();
+      const ps1_0 = toWorldPt(p1.srcPointLocal);
+      const ns1_0 = toWorldN(p1.srcNormalLocal);
+      const q1 = _quatFromUnitVectors(ns1_0, d1);
+      _rotatePoseAroundPivot(pos, quat, ps1_0, q1);
+      const ps1_1 = toWorldPt(p1.srcPointLocal);
+      const t1 = p1.tgtPointWorld.clone().sub(ps1_1).dot(nt1);
+      pos.addScaledVector(nt1, t1);
+      const anchor1 = toWorldPt(p1.srcPointLocal); // guaranteed on target plane 1
+
+      // Pair 2: 1 rotational DOF around nt1 + 1 translational DOF inside plane 1
+      if (pairs.length >= 2) {
+        const p2 = pairs[1];
+        const nt2 = p2.tgtNormalWorld.clone().normalize();
+        if (Math.abs(nt1.dot(nt2)) > COS_5_DEG) {
+          return { ok: false, errorKey: 'transformErrParallelPlanes', position: pos, quaternion: quat, residuals: [] };
+        }
+        const d2 = p2.flip ? nt2.clone().negate() : nt2.clone();
+        const ns2 = toWorldN(p2.srcNormalLocal);
+        const u2 = ns2.clone().addScaledVector(nt1, -ns2.dot(nt1));
+        const v2 = d2.clone().addScaledVector(nt1, -d2.dot(nt1));
+        if (u2.lengthSq() < 1e-6 || v2.lengthSq() < 1e-6) {
+          return { ok: false, errorKey: 'transformErrParallelPlanes', position: pos, quaternion: quat, residuals: [] };
+        }
+        u2.normalize();
+        v2.normalize();
+        const cross2 = new THREE.Vector3().crossVectors(u2, v2);
+        const alpha = Math.atan2(nt1.dot(cross2), Math.max(-1, Math.min(1, u2.dot(v2))));
+        const q2 = new THREE.Quaternion().setFromAxisAngle(nt1, alpha);
+        _rotatePoseAroundPivot(pos, quat, anchor1, q2);
+
+        const slide2 = nt2.clone().addScaledVector(nt1, -nt2.dot(nt1)).normalize();
+        const denom2 = slide2.dot(nt2);
+        if (Math.abs(denom2) < SIN_5_DEG) {
+          return { ok: false, errorKey: 'transformErrParallelPlanes', position: pos, quaternion: quat, residuals: [] };
+        }
+        const ps2 = toWorldPt(p2.srcPointLocal);
+        const t2 = p2.tgtPointWorld.clone().sub(ps2).dot(nt2) / denom2;
+        pos.addScaledVector(slide2, t2);
+      }
+
+      // Pair 3: final 1 translational DOF along intersection line of Plane 1 & Plane 2
+      if (pairs.length >= 3) {
+        const p2 = pairs[1];
+        const p3 = pairs[2];
+        const nt2 = p2.tgtNormalWorld.clone().normalize();
+        const nt3 = p3.tgtNormalWorld.clone().normalize();
+        const lineDir = new THREE.Vector3().crossVectors(nt1, nt2);
+        if (lineDir.lengthSq() < 1e-6) {
+          return { ok: false, errorKey: 'transformErrCoaxialPlanes', position: pos, quaternion: quat, residuals: [] };
+        }
+        lineDir.normalize();
+        const denom3 = lineDir.dot(nt3);
+        if (Math.abs(denom3) < SIN_5_DEG) {
+          return { ok: false, errorKey: 'transformErrCoaxialPlanes', position: pos, quaternion: quat, residuals: [] };
+        }
+        const ps3 = toWorldPt(p3.srcPointLocal);
+        const t3 = p3.tgtPointWorld.clone().sub(ps3).dot(nt3) / denom3;
+        pos.addScaledVector(lineDir, t3);
+      }
+
+      const residuals = pairs.map((p) => {
+        const ps = toWorldPt(p.srcPointLocal);
+        const nt = p.tgtNormalWorld.clone().normalize();
+        return Math.abs(ps.clone().sub(p.tgtPointWorld).dot(nt));
+      });
+      const detR = new THREE.Matrix4().makeRotationFromQuaternion(quat).determinant();
+      return { ok: true, position: pos, quaternion: quat, residuals, detR };
+    }
+
+    // Expose instance wrappers for convenience
+    parseClipboardCoords(text) { return BIMModelTransformManager.parseClipboardCoords(text); }
+    solvePlaneAlignment(basePos, baseQuat, pairs) { return BIMModelTransformManager.solvePlaneAlignment(basePos, baseQuat, pairs); }
+
+    // --- Target Adapter & Snapshot Management ---
+
+    resolveTarget(desc) {
+      if (!desc) return null;
+      const kind = desc.kind;
+      const ref = desc.ref;
+      if (!ref) return null;
+      if (kind === 'model') {
+        return {
+          kind: 'model',
+          ref,
+          obj3d: ref,
+          name: (ref.userData && ref.userData.fileName) || ref.name || 'Model',
+          id: ref.uuid
+        };
+      }
+      if (kind === 'pointcloud') {
+        return {
+          kind: 'pointcloud',
+          ref,
+          obj3d: ref,
+          name: ref.name || 'Point Cloud',
+          id: ref.uuid
+        };
+      }
+      if (kind === 'tiles3d' && ref.rootGroup) {
+        return {
+          kind: 'tiles3d',
+          ref,
+          obj3d: ref.rootGroup,
+          name: ref.name || '3D Tiles',
+          id: ref.id || ref.rootGroup.uuid
+        };
+      }
+      return null;
+    }
+
+    _captureSnapshot(target) {
+      const obj = target.obj3d;
+      const snap = {
+        position: obj.position.clone(),
+        quaternion: obj.quaternion.clone()
+      };
+      if (target.kind === 'tiles3d' && target.ref) {
+        snap.tilesUserOffset = target.ref.userOffset ? target.ref.userOffset.clone() : new THREE.Vector3();
+        snap.tilesHeadingDeg = target.ref.headingDeg || 0;
+        snap.tilesUserQuat = target.ref.userQuaternion ? target.ref.userQuaternion.clone() : null;
+      }
+      return snap;
+    }
+
+    _ensureInitialSnapshot(target) {
+      if (!target || !target.obj3d) return null;
+      if (!this._initialSnapshots.has(target.obj3d)) {
+        this._initialSnapshots.set(target.obj3d, this._captureSnapshot(target));
+      }
+      return this._initialSnapshots.get(target.obj3d);
+    }
+
+    getBasePointLocal(target) {
+      if (!target || !target.obj3d) return new THREE.Vector3();
+      let bp = this._basePointsLocal.get(target.obj3d);
+      if (!bp) {
+        bp = new THREE.Vector3(0, 0, 0);
+        this._basePointsLocal.set(target.obj3d, bp);
+      }
+      return bp;
+    }
+
+    getBasePointWorld(target) {
+      if (!target || !target.obj3d) return new THREE.Vector3();
+      target.obj3d.updateMatrixWorld(true);
+      return this.getBasePointLocal(target).clone().applyMatrix4(target.obj3d.matrixWorld);
+    }
+
+    setBasePointWorld(target, worldPt) {
+      if (!target || !target.obj3d || !worldPt) return;
+      target.obj3d.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(target.obj3d.matrixWorld).invert();
+      const localPt = worldPt.clone().applyMatrix4(inv);
+      this._basePointsLocal.set(target.obj3d, localPt);
+      this._syncInspectorInputs();
+      if (this.app && this.app.camera) this.update(this.app.camera);
+      if (this.app) {
+        this.app.needsRender = true;
+        if (this.app._wakeRender) this.app._wakeRender(150);
+      }
+    }
+
+    _applySnapshot(target, snap, finalize = true) {
+      if (!target || !target.obj3d || !snap) return;
+      this.applyPose(target, snap.position, snap.quaternion, { finalize, syncTilesQuat: true, tilesSnap: snap });
+    }
+
+    applyPose(target, position, quaternion, opts = {}) {
+      if (!target || !target.obj3d) return;
+      const obj = target.obj3d;
+      if (target && target.obj3d) {
+        obj.position.copy(position);
+        obj.quaternion.copy(quaternion).normalize();
+        obj.updateMatrixWorld(true);
+      }
+      if (this.app && this.app.camera && (this.isActive() || this._scrubbing)) {
+        this.update(this.app.camera);
+      }
+
+      if (target.kind === 'tiles3d' && target.ref) {
+        const ts = target.ref;
+        let baseX = 0, baseY = 0, baseZ = 0;
+        if (ts.placementMode === 'svy21' && ts.anchorSvy21) {
+          baseX = ts.anchorSvy21.easting;
+          baseY = ts.anchorGeodetic ? ts.anchorGeodetic.heightM : 0;
+          baseZ = -ts.anchorSvy21.northing;
+        }
+        const geoidShiftY = (ts.sgeoid09 && ts.sgeoid09.inSingapore && ts.sgeoid09Enabled && Number.isFinite(ts.sgeoid09.gm))
+          ? -ts.sgeoid09.gm : 0.0;
+        if (!ts.userOffset) ts.userOffset = new THREE.Vector3();
+        ts.userOffset.set(
+          position.x - baseX,
+          position.y - (baseY + geoidShiftY),
+          position.z - baseZ
+        );
+        if (opts.tilesSnap && 'tilesUserQuat' in opts.tilesSnap) {
+          ts.userQuaternion = opts.tilesSnap.tilesUserQuat ? opts.tilesSnap.tilesUserQuat.clone() : null;
+          ts.headingDeg = opts.tilesSnap.tilesHeadingDeg || 0;
+        } else {
+          ts.userQuaternion = quaternion.clone().normalize();
+          const eu = BIMModelTransformManager.quatToEngEulerDeg(quaternion);
+          ts.headingDeg = -eu.rz;
+        }
+      }
+
+      if (opts.finalize !== false) {
+        this._commitSceneSync(target);
+      } else if (this.app) {
+        this.app.needsRender = true;
+        if (this.app._wakeRender) this.app._wakeRender(120);
+      }
+      if (!opts.skipInputSync) this._syncInspectorInputs();
+    }
+
+    _commitSceneSync(target) {
+      const app = this.app;
+      if (!app) return;
+      if (typeof app.invalidateSceneBoxCache === 'function') app.invalidateSceneBoxCache();
+      if (target && target.kind === 'model' && app.bvhRaycaster && typeof app.bvhRaycaster.markDirty === 'function') {
+        app.bvhRaycaster.markDirty(target.obj3d);
+      }
+      if (typeof app.updateClippingBounds === 'function') app.updateClippingBounds(true);
+      if (typeof app.markShadowDirty === 'function') app.markShadowDirty();
+      if (target && target.kind === 'model' && typeof app._syncVectorLabelsVisibility === 'function') {
+        app._syncVectorLabelsVisibility(target.obj3d);
+      }
+      if (target && target.kind === 'tiles3d' && app.tiles3dManager && app.tiles3dManager.isTilesetSelected && app.tiles3dManager.activeTileset === target.ref) {
+        const ox = document.getElementById('t3d-off-x');
+        const on = document.getElementById('t3d-off-n');
+        const oy = document.getElementById('t3d-off-y');
+        const oh = document.getElementById('t3d-off-hdg');
+        if (ox) ox.value = target.ref.userOffset.x.toFixed(2);
+        if (on) on.value = (-target.ref.userOffset.z).toFixed(2);
+        if (oy) oy.value = target.ref.userOffset.y.toFixed(2);
+        if (oh) oh.value = (target.ref.headingDeg || 0).toFixed(1);
+      }
+      app.needsRender = true;
+      if (app._wakeRender) app._wakeRender(350);
+    }
+
+    _pushUndo(target, before, after) {
+      if (!target || !before || !after) return;
+      const moved = before.position.distanceToSquared(after.position) > 1e-10;
+      const turned = 1.0 - Math.abs(before.quaternion.dot(after.quaternion)) > 1e-9;
+      if (!moved && !turned) return;
+      this._undoStack.push({ target, before, after });
+      if (this._undoStack.length > MAX_UNDO) this._undoStack.shift();
+      this._redoStack.length = 0;
+      this._syncUndoButtons();
+    }
+
+    undo() {
+      const item = this._undoStack.pop();
+      if (!item) return false;
+      this._redoStack.push(item);
+      this._applySnapshot(item.target, item.before, true);
+      this._syncUndoButtons();
+      this._toast(_t('transformUndone', _isZh() ? '已撤销上一步变换' : 'Undid last transform'));
+      return true;
+    }
+
+    redo() {
+      const item = this._redoStack.pop();
+      if (!item) return false;
+      this._undoStack.push(item);
+      this._applySnapshot(item.target, item.after, true);
+      this._syncUndoButtons();
+      this._toast(_t('transformRedone', _isZh() ? '已重做变换' : 'Redid transform'));
+      return true;
+    }
+
+    resetTarget(target = this.target) {
+      if (!target || !target.obj3d) return;
+      const init = this._ensureInitialSnapshot(target);
+      if (!init) return;
+      const before = this._captureSnapshot(target);
+      this._applySnapshot(target, init, true);
+      const after = this._captureSnapshot(target);
+      this._pushUndo(target, before, after);
+      this._toast(_t('transformResetToast', _isZh() ? '已恢复初始位姿' : 'Restored initial pose'));
+    }
+
+    // --- State Queries ---
+
+    isActive() {
+      return this.mode !== 'none' && Boolean(this.target && this.target.obj3d);
+    }
+
+    isPickingActive() {
+      return this.mode === 'pickBase' || this.mode === 'rotate2pt' || this.mode === 'plane3';
+    }
+
+    isSnapNeeded() {
+      return this.mode === 'pickBase' || this.mode === 'rotate2pt' || (this.mode === 'gizmo' && this.gizmoMode === 'move');
+    }
+
+    _toast(msg, ms = 2200) {
+      if (this.app && typeof this.app.showToast === 'function') {
+        this.app.showToast(msg, ms);
+      }
+    }
+
+    // --- Mode Transitions ---
+
+    setTarget(desc) {
+      const t = this.resolveTarget(desc);
+      if (!t) return null;
+      this.target = t;
+      this._ensureInitialSnapshot(t);
+      return t;
+    }
+
+    startMode(nextMode, desc = null) {
+      if (desc) this.setTarget(desc);
+      if (!this.target || !this.target.obj3d) return;
+      this._ensureInitialSnapshot(this.target);
+
+      // Clean up any active modal pick session before starting a new one
+      if (this.mode !== nextMode) {
+        this._clearTransientVisuals();
+      }
+      this.mode = nextMode;
+      this.cardOpen = true;
+      this._sessionStartSnap = this._captureSnapshot(this.target);
+
+      if (nextMode === 'rotate2pt') {
+        this._rot2Step = 0;
+        this._rot2RefLocal = null;
+        this._rot2StartSnap = this._captureSnapshot(this.target);
+        this._rot2CurrentDeg = 0;
+      } else if (nextMode === 'plane3') {
+        this._planePairs = [];
+        this._pendingSrcFace = null;
+        this._planeStartSnap = this._captureSnapshot(this.target);
+        this._planeResiduals = [];
+      }
+
+      this._syncGizmoVisibility();
+      this._updateHud();
+      this._syncInspectorButtons();
+      if (this.app) {
+        if (this.app.snapEngine) this.app.snapEngine.hideIndicator();
+        if (typeof this.app.syncSnapAvailability === 'function') this.app.syncSnapAvailability();
+        this.app.needsRender = true;
+        if (this.app._wakeRender) this.app._wakeRender(250);
+      }
+    }
+
+    exitMode(cancelSession = false) {
+      if (cancelSession && this.target) {
+        if (this.mode === 'rotate2pt' && this._rot2StartSnap) {
+          this._applySnapshot(this.target, this._rot2StartSnap, true);
+        } else if (this.mode === 'plane3' && this._planeStartSnap) {
+          this._applySnapshot(this.target, this._planeStartSnap, true);
+        }
+      }
+      this.mode = 'none';
+      this.isDragging = false;
+      this._scrubbing = false;
+      this._dragState = null;
+      this._hoveredPart = null;
+      this._pendingSrcFace = null;
+      this._planePairs = [];
+      this._planeResiduals = [];
+      this._rot2RefLocal = null;
+      this._rot2Step = 0;
+      this._clearTransientVisuals();
+      this._syncGizmoVisibility();
+      this._updateHud();
+      this._syncInspectorButtons();
+      if (this.app) {
+        if (this.app.snapEngine) this.app.snapEngine.hideIndicator();
+        if (this.app.canvas) this.app.canvas.style.cursor = this.app.isMeasureMode ? 'crosshair' : 'default';
+        if (typeof this.app.syncSnapAvailability === 'function') this.app.syncSnapAvailability();
+        this.app.needsRender = true;
+        if (this.app._wakeRender) this.app._wakeRender(200);
+      }
+    }
+
+    confirmPlaneAlignment() {
+      if (this.mode !== 'plane3' || !this.target || !this._planeStartSnap || this._planePairs.length === 0) return;
+      const after = this._captureSnapshot(this.target);
+      this._commitSceneSync(this.target);
+      this._pushUndo(this.target, this._planeStartSnap, after);
+      const count = this._planePairs.length;
+      this.exitMode(false);
+      this._toast(_t('transformPlaneConfirmed', _isZh() ? `已确认 ${count} 面对齐配准` : `Confirmed ${count}-plane alignment`, { count }));
+    }
+
+    undoLastPlanePair() {
+      if (this.mode !== 'plane3') return;
+      if (this._pendingSrcFace) {
+        this._pendingSrcFace = null;
+      } else if (this._planePairs.length > 0) {
+        this._planePairs.pop();
+        this._recomputePlanePreview();
+      }
+      this._rebuildPlaneHelpers();
+      this._updateHud();
+    }
+
+    togglePlanePairFlip(idx) {
+      if (this.mode !== 'plane3' || !this._planePairs[idx]) return;
+      this._planePairs[idx].flip = !this._planePairs[idx].flip;
+      this._recomputePlanePreview();
+      this._rebuildPlaneHelpers();
+      this._updateHud();
+      const isFlipped = Boolean(this._planePairs[idx].flip);
+      const n = idx + 1;
+      const msg = isFlipped
+        ? _t('transformPlaneFlipOpp', _isZh() ? `第 ${n} 对面已切换为：反向贴合` : `Pair ${n} normal: Opposing (Flush)`, { n })
+        : _t('transformPlaneFlipSame', _isZh() ? `第 ${n} 对面已切换为：同向共面` : `Pair ${n} normal: Same Direction`, { n });
+      this._toast(msg, 2200);
+    }
+
+    _recomputePlanePreview() {
+      if (!this.target || !this._planeStartSnap) return;
+      if (this._planePairs.length === 0) {
+        this._planeResiduals = [];
+        this._applySnapshot(this.target, this._planeStartSnap, false);
+        return;
+      }
+      const res = BIMModelTransformManager.solvePlaneAlignment(
+        this._planeStartSnap.position,
+        this._planeStartSnap.quaternion,
+        this._planePairs
+      );
+      if (!res.ok) {
+        this._toast(_t(res.errorKey, res.errorKey), 3000);
+        return;
+      }
+      this._planeResiduals = res.residuals || [];
+      this.applyPose(this.target, res.position, res.quaternion, { finalize: false });
+    }
+
+    // --- 3D Visuals: Base Point, Move/Rotate Gizmo, 2-Pt Arc, 3-Plane Discs ---
+
+    _initHelpers() {
+      if (!this.app || !this.app.scene) return;
+      this.rootGroup = new THREE.Group();
+      this.rootGroup.name = 'ModelTransformHelpers';
+      this.rootGroup.renderOrder = 2600;
+      this.app.scene.add(this.rootGroup);
+
+      // Base Point Crosshair Target
+      this.baseMarker = new THREE.Group();
+      const bmRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.11, 0.145, 24),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, depthTest: false, depthWrite: false, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+      );
+      bmRing.userData.isBillboard = true;
+      const bmCrossGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-0.22, 0, 0), new THREE.Vector3(0.22, 0, 0),
+        new THREE.Vector3(0, -0.22, 0), new THREE.Vector3(0, 0.22, 0)
+      ]);
+      const bmCross = new THREE.LineSegments(
+        bmCrossGeo,
+        new THREE.LineBasicMaterial({ color: 0xfacc15, depthTest: false, depthWrite: false })
+      );
+      bmCross.userData.isBillboard = true;
+      this.baseMarker.add(bmRing, bmCross);
+      this.baseMarker.visible = false;
+      this.rootGroup.add(this.baseMarker);
+
+      // Gizmo Group
+      this.gizmoGroup = new THREE.Group();
+      this.gizmoGroup.visible = false;
+      this.rootGroup.add(this.gizmoGroup);
+      this.gizmoHitMeshes = [];
+
+      this.moveGroup = new THREE.Group();
+      this.rotateGroup = new THREE.Group();
+      this.gizmoGroup.add(this.moveGroup, this.rotateGroup);
+
+      const makeMat = (color, opacity = 0.95) => new THREE.MeshBasicMaterial({
+        color, depthTest: false, depthWrite: false, transparent: true, opacity, side: THREE.DoubleSide
+      });
+
+      const axes = [
+        { part: 'moveX', dir: new THREE.Vector3(1, 0, 0), color: 0xff4757 },  // Eng X
+        { part: 'moveY', dir: new THREE.Vector3(0, 0, -1), color: 0x2ed573 }, // Eng Y (North = -Z)
+        { part: 'moveZ', dir: new THREE.Vector3(0, 1, 0), color: 0x38bdf8 }   // Eng Z / RL (+Y)
+      ];
+      axes.forEach(({ part, dir, color }) => {
+        const g = new THREE.Group();
+        const mat = makeMat(color);
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 10), mat);
+        shaft.position.y = 0.475;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 14), mat);
+        cone.position.y = 1.04;
+        const hitCyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 1.18, 8),
+          new THREE.MeshBasicMaterial({ visible: false, depthTest: false })
+        );
+        hitCyl.position.y = 0.59;
+        hitCyl.userData = { tfmPart: part, axisDir: dir.clone(), baseColor: color, visualMat: mat };
+        g.add(shaft, cone, hitCyl);
+        g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        this.moveGroup.add(g);
+        this.gizmoHitMeshes.push(hitCyl);
+      });
+
+      // Center sphere handle for free 3D snap move
+      const centerMat = makeMat(0xffffff, 0.92);
+      const centerSphere = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), centerMat);
+      centerSphere.userData = { tfmPart: 'moveFree', axisDir: null, baseColor: 0xffffff, visualMat: centerMat };
+      this.moveGroup.add(centerSphere);
+      this.gizmoHitMeshes.push(centerSphere);
+
+      // Rotation rings
+      const rotAxes = [
+        { part: 'rotX', normal: new THREE.Vector3(1, 0, 0), color: 0xff4757 },
+        { part: 'rotY', normal: new THREE.Vector3(0, 0, -1), color: 0x2ed573 },
+        { part: 'rotZ', normal: new THREE.Vector3(0, 1, 0), color: 0x38bdf8 }
+      ];
+      rotAxes.forEach(({ part, normal, color }) => {
+        const g = new THREE.Group();
+        const mat = makeMat(color, 0.88);
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.025, 10, 48), mat);
+        const hitTorus = new THREE.Mesh(
+          new THREE.TorusGeometry(0.95, 0.09, 6, 32),
+          new THREE.MeshBasicMaterial({ visible: false, depthTest: false })
+        );
+        hitTorus.userData = { tfmPart: part, axisDir: normal.clone(), baseColor: color, visualMat: mat };
+        g.add(torus, hitTorus);
+        g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+        this.rotateGroup.add(g);
+        this.gizmoHitMeshes.push(hitTorus);
+      });
+
+      // Transient groups for 2-pt rotation, drag guides & 3-plane face helpers
+      this.rot2HelperGroup = new THREE.Group();
+      this.dragGuideGroup = new THREE.Group();
+      this.planeHelperGroup = new THREE.Group();
+      this.hoverDiscGroup = this._buildFaceDisc(0xfacc15, 0.35);
+      this.hoverDiscGroup.visible = false;
+      this.rootGroup.add(this.rot2HelperGroup, this.dragGuideGroup, this.planeHelperGroup, this.hoverDiscGroup);
+    }
+
+    _buildFaceDisc(color, opacity = 0.28) {
+      const g = new THREE.Group();
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.65, 28),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false, side: THREE.DoubleSide })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.62, 0.68, 28),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, side: THREE.DoubleSide })
+      );
+      const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 0), 1.05, color, 0.26, 0.16);
+      arrow.line.material.depthTest = false;
+      arrow.cone.material.depthTest = false;
+      g.add(disc, ring, arrow);
+      return g;
+    }
+
+    _clearTransientVisuals() {
+      const clearGrp = (grp) => {
+        if (!grp) return;
+        while (grp.children.length > 0) {
+          const ch = grp.children.pop();
+          if (ch.geometry) ch.geometry.dispose();
+          if (ch.material) {
+            if (Array.isArray(ch.material)) ch.material.forEach(m => m.dispose());
+            else ch.material.dispose();
+          }
+        }
+      };
+      clearGrp(this.rot2HelperGroup);
+      clearGrp(this.dragGuideGroup);
+      clearGrp(this.planeHelperGroup);
+      if (this.hoverDiscGroup) this.hoverDiscGroup.visible = false;
+    }
+
+    _syncGizmoVisibility() {
+      const showGizmo = (this.mode === 'gizmo' && this.target && this.target.obj3d);
+      const showBase = this.isActive() || Boolean(this._scrubbing && this.target && this.target.obj3d);
+      if (this.gizmoGroup) {
+        this.gizmoGroup.visible = showGizmo;
+        if (this.moveGroup) this.moveGroup.visible = showGizmo && this.gizmoMode === 'move';
+        if (this.rotateGroup) this.rotateGroup.visible = showGizmo && this.gizmoMode === 'rotate';
+      }
+      if (this.baseMarker) this.baseMarker.visible = showBase;
+      if (this.app && this.app.camera) this.update(this.app.camera);
+    }
+
+    _computeScaleAtPoint(point, camera, targetPx = 88) {
+      if (!camera) return 1.0;
+      const h = (this.app && this.app.container && this.app.container.clientHeight) || window.innerHeight || 720;
+      let worldPerPx = 0.01;
+      if (camera.isOrthographicCamera) {
+        const orthoH = Math.abs(camera.top - camera.bottom) / Math.max(camera.zoom || 1, 1e-4);
+        worldPerPx = orthoH / Math.max(1, h);
+      } else {
+        const dist = Math.max(0.2, camera.position.distanceTo(point));
+        const fovRad = (camera.fov || 45) * DEG2RAD;
+        worldPerPx = (2 * dist * Math.tan(fovRad * 0.5)) / Math.max(1, h);
+      }
+      return worldPerPx * targetPx;
+    }
+
+    update(camera) {
+      if ((!this.isActive() && !this._scrubbing) || !camera || !this.target) return;
+      const bp = this.getBasePointWorld(this.target);
+      const sc = this._computeScaleAtPoint(bp, camera, 86);
+      if (this.baseMarker && this.baseMarker.visible) {
+        this.baseMarker.position.copy(bp);
+        this.baseMarker.quaternion.copy(camera.quaternion);
+        this.baseMarker.scale.setScalar(sc);
+      }
+      if (this.gizmoGroup && this.gizmoGroup.visible) {
+        this.gizmoGroup.position.copy(bp);
+        this.gizmoGroup.scale.setScalar(sc);
+      }
+      if (this.hoverDiscGroup && this.hoverDiscGroup.visible) {
+        const hs = this._computeScaleAtPoint(this.hoverDiscGroup.position, camera, 46);
+        this.hoverDiscGroup.scale.setScalar(hs);
+      }
+      if (this.planeHelperGroup && this.planeHelperGroup.children.length > 0) {
+        for (const ch of this.planeHelperGroup.children) {
+          const ps = this._computeScaleAtPoint(ch.position, camera, 44);
+          ch.scale.setScalar(ps);
+        }
+      }
+    }
+
+    _rebuildPlaneHelpers() {
+      if (!this.planeHelperGroup) return;
+      while (this.planeHelperGroup.children.length > 0) {
+        this.planeHelperGroup.remove(this.planeHelperGroup.children[0]);
+      }
+      const zAxis = new THREE.Vector3(0, 0, 1);
+      const addDisc = (pos, norm, color, opacity) => {
+        const d = this._buildFaceDisc(color, opacity);
+        d.position.copy(pos);
+        d.quaternion.copy(_quatFromUnitVectors(zAxis, norm));
+        this.planeHelperGroup.add(d);
+      };
+      this._planePairs.forEach((p, idx) => {
+        const col = PAIR_COLORS[idx % PAIR_COLORS.length];
+        const nt = p.flip ? p.tgtNormalWorld.clone().negate() : p.tgtNormalWorld;
+        addDisc(p.tgtPointWorld, nt, col, 0.25);
+      });
+      if (this._pendingSrcFace) {
+        const idx = this._planePairs.length;
+        const col = PAIR_COLORS[idx % PAIR_COLORS.length];
+        addDisc(this._pendingSrcFace.pointWorld, this._pendingSrcFace.normalWorld, col, 0.32);
+      }
+      if (this.app && this.app.camera) this.update(this.app.camera);
+    }
+
+    _rebuildRot2Helpers(targetWorld = null) {
+      if (!this.rot2HelperGroup || !this.target) return;
+      while (this.rot2HelperGroup.children.length > 0) {
+        const ch = this.rot2HelperGroup.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
+      if (!this._rot2RefLocal) return;
+      const O = this.getBasePointWorld(this.target);
+      const A = this._rot2RefLocal.clone().applyMatrix4(this.target.obj3d.matrixWorld);
+      const refLineGeo = new THREE.BufferGeometry().setFromPoints([O, A]);
+      const refLine = new THREE.Line(refLineGeo, new THREE.LineBasicMaterial({ color: 0xfacc15, depthTest: false, depthWrite: false }));
+      this.rot2HelperGroup.add(refLine);
+      if (targetWorld) {
+        const tgtGeo = new THREE.BufferGeometry().setFromPoints([O, targetWorld]);
+        const tgtLine = new THREE.Line(tgtGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false }));
+        this.rot2HelperGroup.add(tgtLine);
+      }
+    }
+
+    _clearDragGuide() {
+      if (!this.dragGuideGroup) return;
+      while (this.dragGuideGroup.children.length > 0) {
+        const ch = this.dragGuideGroup.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
+    }
+
+    _rebuildDragGuide(startPt, curPt, snapPt = null) {
+      if (!this.dragGuideGroup) return;
+      this._clearDragGuide();
+      if (startPt && curPt && startPt.distanceToSquared(curPt) > 1e-8) {
+        const g1 = new THREE.BufferGeometry().setFromPoints([startPt.clone(), curPt.clone()]);
+        const l1 = new THREE.Line(g1, new THREE.LineBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false, transparent: true, opacity: 0.9 }));
+        this.dragGuideGroup.add(l1);
+      }
+      if (snapPt && curPt && curPt.distanceToSquared(snapPt) > 1e-6) {
+        const g2 = new THREE.BufferGeometry().setFromPoints([curPt.clone(), snapPt.clone()]);
+        const l2 = new THREE.Line(g2, new THREE.LineBasicMaterial({ color: 0xff00ff, depthTest: false, depthWrite: false, transparent: true, opacity: 0.85 }));
+        this.dragGuideGroup.add(l2);
+      }
+    }
+
+    resolveSnapAtPointer(clientX, clientY, raycaster, includeTargetOnly, excludeTarget) {
+      const app = this.app;
+      if (!app || !app.snapEngine || !app.snapEngine.enabled || !this.target || !this.target.obj3d) return null;
+      let hit = this._raycastSubset(raycaster, includeTargetOnly, excludeTarget);
+      // Silhouette corner/edge fallback: when the exact cursor ray slips just outside a mesh edge
+      // (very common on integer mouse pixels at corners), probe a tight ring within snap tolerance.
+      if (!hit && app.canvas && app.camera) {
+        const rect = app.canvas.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          if (!this._probeRaycaster) {
+            this._probeRaycaster = new THREE.Raycaster();
+            this._probeRaycaster.layers.enable(1);
+          }
+          const tol = Math.min(14, Math.max(6, (app.snapEngine.pixelTolerance || 20) * 0.55));
+          const offsets = [
+            [tol, 0], [-tol, 0], [0, tol], [0, -tol],
+            [tol * 0.7, tol * 0.7], [-tol * 0.7, tol * 0.7],
+            [tol * 0.7, -tol * 0.7], [-tol * 0.7, -tol * 0.7]
+          ];
+          const ndc = new THREE.Vector2();
+          for (let i = 0; i < offsets.length; i++) {
+            const px = clientX + offsets[i][0];
+            const py = clientY + offsets[i][1];
+            ndc.x = ((px - rect.left) / rect.width) * 2 - 1;
+            ndc.y = -((py - rect.top) / rect.height) * 2 + 1;
+            this._probeRaycaster.setFromCamera(ndc, app.camera);
+            const probeHit = this._raycastSubset(this._probeRaycaster, includeTargetOnly, excludeTarget);
+            if (probeHit) {
+              hit = probeHit;
+              break;
+            }
+          }
+        }
+      }
+      const snapHit = hit ? { object: hit.object, point: hit.point, distance: hit.distance, face: hit.normal ? { normal: hit.normal } : undefined } : null;
+      return app.snapEngine.resolveSnap(clientX, clientY, app.camera, snapHit, {
+        onlyRoot: includeTargetOnly ? this.target.obj3d : null,
+        excludeRoot: excludeTarget ? this.target.obj3d : null,
+        allow3DTiles: true
+      });
+    }
+
+    // --- Raycasting & Face Normal Extraction ---
+
+    _raycastSubset(raycaster, includeTargetOnly, excludeTarget) {
+      const app = this.app;
+      if (!app) return null;
+      const hits = [];
+
+      // 1. BIM / 3D Models
+      const models = (app.loadedModels || []).filter((m) => {
+        if (!m || !m.visible) return false;
+        if (includeTargetOnly) return this.target && this.target.kind === 'model' && m === this.target.obj3d;
+        if (excludeTarget && this.target && this.target.kind === 'model' && m === this.target.obj3d) return false;
+        return true;
+      });
+      if (models.length > 0 && typeof app.raycastModels === 'function') {
+        const cp = (app.clippingEngine && app.clippingEngine.enabled && app.clippingEngine.clippingPlanes) ? app.clippingEngine.clippingPlanes : [];
+        const mHits = app.raycastModels(raycaster, models, { firstHitOnly: true, clippingPlanes: cp });
+        if (mHits && mHits.length > 0) {
+          const h = mHits[0];
+          let normal = h.normal ? h.normal.clone() : null;
+          if (!normal && h.face && h.face.normal && h.object) {
+            normal = h.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(h.object.matrixWorld)).normalize();
+          }
+          if (!normal) normal = new THREE.Vector3(0, 1, 0);
+          if (normal.dot(raycaster.ray.direction) > 0) normal.negate();
+          hits.push({ point: h.point.clone(), normal, distance: h.distance, kind: 'model', object: h.object });
+        }
+      }
+
+      // 2. 3D Tilesets
+      if (app.tiles3dManager && Array.isArray(app.tiles3dManager.tilesets)) {
+        const tsRoots = [];
+        for (const ts of app.tiles3dManager.tilesets) {
+          if (!ts || !ts.visible || !ts.rootGroup) continue;
+          if (includeTargetOnly && !(this.target && this.target.kind === 'tiles3d' && ts === this.target.ref)) continue;
+          if (excludeTarget && this.target && this.target.kind === 'tiles3d' && ts === this.target.ref) continue;
+          tsRoots.push(ts.rootGroup);
+        }
+        if (tsRoots.length > 0) {
+          const tHits = raycaster.intersectObjects(tsRoots, true).filter((h) => h.object && h.object.isMesh && h.object.visible);
+          if (tHits.length > 0) {
+            const h = tHits[0];
+            const normal = (h.face && h.face.normal)
+              ? h.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(h.object.matrixWorld)).normalize()
+              : new THREE.Vector3(0, 1, 0);
+            if (normal.dot(raycaster.ray.direction) > 0) normal.negate();
+            hits.push({ point: h.point.clone(), normal, distance: h.distance, kind: 'tiles3d', object: h.object });
+          }
+        }
+      }
+
+      // 3. Point Clouds (local PCA normal estimation)
+      if (app.pointCloudManager && Array.isArray(app.pointCloudManager.pointClouds) && app.pointCloudManager.pointClouds.length > 0) {
+        for (const pco of app.pointCloudManager.pointClouds) {
+          if (!pco || !pco.visible) continue;
+          if (includeTargetOnly && !(this.target && this.target.kind === 'pointcloud' && pco === this.target.ref)) continue;
+          if (excludeTarget && this.target && this.target.kind === 'pointcloud' && pco === this.target.ref) continue;
+          const pcHit = this._raycastPointCloudWithNormal(raycaster, pco);
+          if (pcHit) hits.push(pcHit);
+        }
+      }
+
+      if (hits.length === 0) return null;
+      hits.sort((a, b) => a.distance - b.distance);
+      return hits[0];
+    }
+
+    _raycastPointCloudWithNormal(raycaster, pco) {
+      if (!pco || typeof pco.raycast !== 'function') return null;
+      const oldThresh = raycaster.params.Points ? raycaster.params.Points.threshold : 0.2;
+      if (raycaster.params.Points) raycaster.params.Points.threshold = Math.max(oldThresh, 0.25);
+      const res = [];
+      pco.raycast(raycaster, res);
+      if (raycaster.params.Points) raycaster.params.Points.threshold = oldThresh;
+      if (res.length === 0) return null;
+      res.sort((a, b) => a.distance - b.distance);
+      const best = res[0];
+      const pt = best.point.clone();
+      const normal = this._estimatePointCloudNormal(pco, best.object, pt, raycaster.ray.direction);
+      return { point: pt, normal, distance: best.distance, kind: 'pointcloud', object: pco };
+    }
+
+    _estimatePointCloudNormal(pco, ptsObj, hitWorld, rayDir) {
+      const fallback = rayDir.clone().negate().normalize();
+      if (!ptsObj || !ptsObj.geometry || !ptsObj.geometry.attributes || !ptsObj.geometry.attributes.position) return fallback;
+      const pos = ptsObj.geometry.attributes.position;
+      const arr = pos.array;
+      const count = pos.count;
+      if (count < 6) return fallback;
+      ptsObj.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(ptsObj.matrixWorld).invert();
+      const hitLocal = hitWorld.clone().applyMatrix4(inv);
+
+      const stride = count > 8000 ? Math.ceil(count / 4000) : 1;
+      const neighbors = [];
+      for (let i = 0; i < count; i += stride) {
+        const dx = arr[i * 3] - hitLocal.x;
+        const dy = arr[i * 3 + 1] - hitLocal.y;
+        const dz = arr[i * 3 + 2] - hitLocal.z;
+        neighbors.push({ d2: dx * dx + dy * dy + dz * dz, x: arr[i * 3], y: arr[i * 3 + 1], z: arr[i * 3 + 2] });
+      }
+      neighbors.sort((a, b) => a.d2 - b.d2);
+      const k = Math.min(48, neighbors.length);
+      let mx = 0, my = 0, mz = 0;
+      for (let i = 0; i < k; i++) { mx += neighbors[i].x; my += neighbors[i].y; mz += neighbors[i].z; }
+      mx /= k; my /= k; mz /= k;
+      const cov = [0, 0, 0, 0, 0, 0];
+      for (let i = 0; i < k; i++) {
+        const dx = neighbors[i].x - mx, dy = neighbors[i].y - my, dz = neighbors[i].z - mz;
+        cov[0] += dx * dx; cov[1] += dx * dy; cov[2] += dx * dz;
+        cov[3] += dy * dy; cov[4] += dy * dz; cov[5] += dz * dz;
+      }
+      const { normal: nLocal } = _smallestEigenVector3(cov);
+      const nWorld = nLocal.applyMatrix3(new THREE.Matrix3().getNormalMatrix(ptsObj.matrixWorld)).normalize();
+      if (nWorld.dot(rayDir) > 0) nWorld.negate();
+      return nWorld;
+    }
+
+    _resolvePointerPoint(clientX, clientY, raycaster, includeTargetOnly, excludeTarget, fallbackPlane = null) {
+      let hit = this._raycastSubset(raycaster, includeTargetOnly, excludeTarget);
+      if (this.app && this.app.snapEngine && this.app.snapEngine.enabled && this.app.snapEngine.currentSnap) {
+        const snap = this.app.snapEngine.currentSnap;
+        const belongsToTarget = snap.targetMesh && this.target && this.target.obj3d && this._isDescendantOf(snap.targetMesh, this.target.obj3d);
+        if ((includeTargetOnly && belongsToTarget) || (excludeTarget && !belongsToTarget) || (!includeTargetOnly && !excludeTarget)) {
+          hit = { point: snap.point.clone(), normal: (snap.normal ? snap.normal.clone() : new THREE.Vector3(0, 1, 0)), kind: 'snap' };
+        }
+      }
+      if (!hit && fallbackPlane) {
+        const out = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(fallbackPlane, out)) {
+          hit = { point: out, normal: fallbackPlane.normal.clone(), kind: 'plane' };
+        }
+      }
+      return hit;
+    }
+
+    _isDescendantOf(obj, root) {
+      let cur = obj;
+      while (cur) {
+        if (cur === root) return true;
+        cur = cur.parent;
+      }
+      return false;
+    }
+
+    // --- Pointer Interaction Handlers (called by 09_app_camera_nav.js) ---
+
+    handlePointerHover(clientX, clientY, raycaster, modKeys = {}) {
+      if (!this.isActive()) return false;
+
+      if (this.mode === 'gizmo' && this.gizmoGroup && this.gizmoGroup.visible) {
+        const activeHits = this.gizmoHitMeshes.filter((m) => m.parent && m.parent.parent && m.parent.parent.visible);
+        const gh = raycaster.intersectObjects(activeHits, false);
+        const nextPart = gh.length > 0 ? gh[0].object : null;
+        if (nextPart !== this._hoveredPart) {
+          if (this._hoveredPart && this._hoveredPart.userData.visualMat) {
+            this._hoveredPart.userData.visualMat.color.setHex(this._hoveredPart.userData.baseColor);
+          }
+          this._hoveredPart = nextPart;
+          if (nextPart && nextPart.userData.visualMat) {
+            nextPart.userData.visualMat.color.setHex(0xffea00);
+          }
+          if (this.app) { this.app.needsRender = true; this.app._wakeRender(120); }
+        }
+        if (nextPart && this.app && this.app.snapEngine) {
+          this.app.snapEngine.hideIndicator();
+        }
+        return Boolean(nextPart);
+      }
+
+      if (this.mode === 'pickBase') {
+        this.resolveSnapAtPointer(clientX, clientY, raycaster, true, false);
+        return true;
+      }
+
+      if (this.mode === 'plane3') {
+        const pickingSrc = !this._pendingSrcFace;
+        const hit = this._raycastSubset(raycaster, pickingSrc, !pickingSrc);
+        if (hit && this.hoverDiscGroup) {
+          this.hoverDiscGroup.visible = true;
+          this.hoverDiscGroup.position.copy(hit.point);
+          this.hoverDiscGroup.quaternion.copy(_quatFromUnitVectors(new THREE.Vector3(0, 0, 1), hit.normal));
+          const hs = this._computeScaleAtPoint(hit.point, this.app.camera, 46);
+          this.hoverDiscGroup.scale.setScalar(hs);
+          const col = PAIR_COLORS[this._planePairs.length % PAIR_COLORS.length];
+          this.hoverDiscGroup.children[0].material.color.setHex(col);
+          this.hoverDiscGroup.children[1].material.color.setHex(col);
+        } else if (this.hoverDiscGroup) {
+          this.hoverDiscGroup.visible = false;
+        }
+        if (this.app) { this.app.needsRender = true; this.app._wakeRender(120); }
+        return true;
+      }
+
+      if (this.mode === 'rotate2pt') {
+        if (this._rot2Step === 0) {
+          this.resolveSnapAtPointer(clientX, clientY, raycaster, true, false);
+          return true;
+        }
+        if (this._rot2Step === 1 && this._rot2RefLocal && this._rot2StartSnap) {
+          const snap = this.resolveSnapAtPointer(clientX, clientY, raycaster, false, true);
+          const O = this.getBasePointWorld(this.target);
+          const plane = this._rot2PlanLock
+            ? new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), O)
+            : new THREE.Plane().setFromNormalAndCoplanarPoint(this.app.camera.getWorldDirection(new THREE.Vector3()).negate(), O);
+          const hit = snap
+            ? { point: snap.point.clone(), normal: (snap.normal ? snap.normal.clone() : new THREE.Vector3(0, 1, 0)), kind: 'snap' }
+            : this._resolvePointerPoint(clientX, clientY, raycaster, false, true, plane);
+          if (hit) {
+            const refWorld0 = this._rot2RefLocal.clone().applyQuaternion(this._rot2StartSnap.quaternion).add(this._rot2StartSnap.position);
+            const base0 = this.getBasePointLocal(this.target).clone().applyQuaternion(this._rot2StartSnap.quaternion).add(this._rot2StartSnap.position);
+            const rotRes = BIMModelTransformManager.computeTwoPointRotation(base0, refWorld0, hit.point, this._rot2PlanLock);
+            if (rotRes.ok) {
+              let useQ = rotRes.deltaQ;
+              let useDeg = rotRes.angleDeg;
+              if (modKeys && modKeys.shiftKey && !snap) {
+                const snappedDeg = Math.round(useDeg / 5) * 5;
+                const axis = this._rot2PlanLock
+                  ? new THREE.Vector3(0, 1, 0)
+                  : new THREE.Vector3().subVectors(refWorld0, base0).cross(new THREE.Vector3().subVectors(hit.point, base0)).normalize();
+                if (axis.lengthSq() > 1e-6) {
+                  useQ = new THREE.Quaternion().setFromAxisAngle(axis, snappedDeg * DEG2RAD);
+                  useDeg = snappedDeg;
+                }
+              }
+              const p = this._rot2StartSnap.position.clone();
+              const q = this._rot2StartSnap.quaternion.clone();
+              _rotatePoseAroundPivot(p, q, base0, useQ);
+              this._rot2CurrentDeg = useDeg;
+              this.applyPose(this.target, p, q, { finalize: false });
+              this._rebuildRot2Helpers(hit.point);
+              this._updateHud();
+            }
+          }
+          return true;
+        }
+      }
+
+      return this.isPickingActive();
+    }
+
+    handlePointerDown(e, raycaster) {
+      if (this.mode !== 'gizmo' || !this.target || !this.gizmoGroup || !this.gizmoGroup.visible) return false;
+      const activeHits = this.gizmoHitMeshes.filter((m) => m.parent && m.parent.parent && m.parent.parent.visible);
+      const gh = raycaster.intersectObjects(activeHits, false);
+      if (gh.length === 0) return false;
+      const partObj = gh[0].object;
+      const ud = partObj.userData;
+      const bp = this.getBasePointWorld(this.target);
+      const camDir = this.app.camera.getWorldDirection(new THREE.Vector3()).negate();
+
+      let dragPlane;
+      if (ud.tfmPart === 'moveFree') {
+        dragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(camDir, bp);
+      } else if (ud.tfmPart.startsWith('move')) {
+        const axis = ud.axisDir.clone().normalize();
+        const side = new THREE.Vector3().crossVectors(axis, camDir);
+        const pNorm = side.lengthSq() > 1e-4 ? new THREE.Vector3().crossVectors(side, axis).normalize() : camDir;
+        dragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(pNorm, bp);
+      } else {
+        dragPlane = new THREE.Plane().setFromNormalAndCoplanarPoint(ud.axisDir.clone().normalize(), bp);
+      }
+
+      const hitPt = new THREE.Vector3();
+      if (!raycaster.ray.intersectPlane(dragPlane, hitPt)) hitPt.copy(bp);
+
+      this.isDragging = true;
+      this._dragState = {
+        part: ud.tfmPart,
+        axis: ud.axisDir ? ud.axisDir.clone().normalize() : null,
+        dragPlane,
+        startHit: hitPt,
+        startBase: bp,
+        startSnap: this._captureSnapshot(this.target)
+      };
+      if (this.app.canvas) this.app.canvas.style.cursor = 'grabbing';
+      return true;
+    }
+
+    handlePointerDrag(e) {
+      if (!this.isDragging || !this._dragState || !this.target) return false;
+      const app = this.app;
+      const rect = app.canvas.getBoundingClientRect();
+      app.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      app.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      app.raycaster.setFromCamera(app.mouse, app.camera);
+
+      const ds = this._dragState;
+      const curPt = new THREE.Vector3();
+      const gotPlane = app.raycaster.ray.intersectPlane(ds.dragPlane, curPt);
+
+      if (ds.part === 'moveFree') {
+        const snap = this.resolveSnapAtPointer(e.clientX, e.clientY, app.raycaster, false, true);
+        const dest = snap ? snap.point.clone() : (gotPlane ? curPt : ds.startBase);
+        const delta = dest.clone().sub(ds.startBase);
+        const nextPos = ds.startSnap.position.clone().add(delta);
+        this.applyPose(this.target, nextPos, ds.startSnap.quaternion, { finalize: false });
+        this._rebuildDragGuide(ds.startBase, this.getBasePointWorld(this.target), snap ? snap.point : null);
+      } else if (ds.part.startsWith('move')) {
+        let deltaVec;
+        const snap = this.resolveSnapAtPointer(e.clientX, e.clientY, app.raycaster, false, true);
+        if (snap) {
+          const scalar = snap.point.clone().sub(ds.startBase).dot(ds.axis);
+          deltaVec = ds.axis.clone().multiplyScalar(scalar);
+        } else if (gotPlane) {
+          const scalar = curPt.clone().sub(ds.startHit).dot(ds.axis);
+          deltaVec = ds.axis.clone().multiplyScalar(scalar);
+        } else {
+          return true;
+        }
+        const nextPos = ds.startSnap.position.clone().add(deltaVec);
+        this.applyPose(this.target, nextPos, ds.startSnap.quaternion, { finalize: false });
+        this._rebuildDragGuide(ds.startBase, this.getBasePointWorld(this.target), snap ? snap.point : null);
+      } else if (ds.part.startsWith('rot') && gotPlane) {
+        const v0 = ds.startHit.clone().sub(ds.startBase);
+        const v1 = curPt.clone().sub(ds.startBase);
+        if (v0.lengthSq() > 1e-6 && v1.lengthSq() > 1e-6) {
+          v0.normalize();
+          v1.normalize();
+          const cross = new THREE.Vector3().crossVectors(v0, v1);
+          let angle = Math.atan2(ds.axis.dot(cross), Math.max(-1, Math.min(1, v0.dot(v1))));
+          if (e.shiftKey) {
+            const snapRad = 5 * DEG2RAD;
+            angle = Math.round(angle / snapRad) * snapRad;
+          }
+          const dq = new THREE.Quaternion().setFromAxisAngle(ds.axis, angle);
+          const nextPos = ds.startSnap.position.clone();
+          const nextQuat = ds.startSnap.quaternion.clone();
+          _rotatePoseAroundPivot(nextPos, nextQuat, ds.startBase, dq);
+          this.applyPose(this.target, nextPos, nextQuat, { finalize: false });
+          this._rot2CurrentDeg = angle * RAD2DEG;
+          this._updateHud();
+        }
+      }
+      return true;
+    }
+
+    handlePointerUp() {
+      if (!this.isDragging || !this._dragState || !this.target) return false;
+      const before = this._dragState.startSnap;
+      const after = this._captureSnapshot(this.target);
+      this.isDragging = false;
+      this._dragState = null;
+      this._rot2CurrentDeg = 0;
+      this._clearDragGuide();
+      if (this.app && this.app.snapEngine) this.app.snapEngine.hideIndicator();
+      this._commitSceneSync(this.target);
+      this._pushUndo(this.target, before, after);
+      this._updateHud();
+      if (this.app && this.app.canvas) this.app.canvas.style.cursor = 'default';
+      return true;
+    }
+
+    handlePickClick(e) {
+      if (!this.isPickingActive() || !this.target) return false;
+      const app = this.app;
+      const rect = app.canvas.getBoundingClientRect();
+      app.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      app.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      app.raycaster.setFromCamera(app.mouse, app.camera);
+
+      if (this.mode === 'pickBase') {
+        this.resolveSnapAtPointer(e.clientX, e.clientY, app.raycaster, true, false);
+        const hit = this._resolvePointerPoint(e.clientX, e.clientY, app.raycaster, true, false, null);
+        if (!hit) {
+          this._toast(_t('transformPickOnTarget', _isZh() ? '请在当前待变换对象上点击选取点' : 'Click a point on the active target object'));
+          return true;
+        }
+        this.setBasePointWorld(this.target, hit.point);
+        this.startMode('gizmo');
+        this._toast(_t('transformBaseUpdated', _isZh() ? '已更新基准点' : 'Base point updated'));
+        return true;
+      }
+
+      if (this.mode === 'rotate2pt') {
+        if (this._rot2Step === 0) {
+          this.resolveSnapAtPointer(e.clientX, e.clientY, app.raycaster, true, false);
+          const hit = this._resolvePointerPoint(e.clientX, e.clientY, app.raycaster, true, false, null);
+          if (!hit) {
+            this._toast(_t('transformPickOnTarget', _isZh() ? '请在待旋转对象上选取参考方向点' : 'Pick reference point on the target object'));
+            return true;
+          }
+          const inv = new THREE.Matrix4().copy(this.target.obj3d.matrixWorld).invert();
+          this._rot2RefLocal = hit.point.clone().applyMatrix4(inv);
+          this._rot2Step = 1;
+          this._rebuildRot2Helpers(null);
+          this._updateHud();
+          return true;
+        }
+        // Step 2: commit rotation
+        this.resolveSnapAtPointer(e.clientX, e.clientY, app.raycaster, false, true);
+        const O = this.getBasePointWorld(this.target);
+        const plane = this._rot2PlanLock
+          ? new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), O)
+          : new THREE.Plane().setFromNormalAndCoplanarPoint(app.camera.getWorldDirection(new THREE.Vector3()).negate(), O);
+        const hit = this._resolvePointerPoint(e.clientX, e.clientY, app.raycaster, false, true, plane);
+        if (hit) {
+          const refWorld0 = this._rot2RefLocal.clone().applyQuaternion(this._rot2StartSnap.quaternion).add(this._rot2StartSnap.position);
+          const base0 = this.getBasePointLocal(this.target).clone().applyQuaternion(this._rot2StartSnap.quaternion).add(this._rot2StartSnap.position);
+          const rotRes = BIMModelTransformManager.computeTwoPointRotation(base0, refWorld0, hit.point, this._rot2PlanLock);
+          if (rotRes.ok) {
+            const p = this._rot2StartSnap.position.clone();
+            const q = this._rot2StartSnap.quaternion.clone();
+            _rotatePoseAroundPivot(p, q, base0, rotRes.deltaQ);
+            this.applyPose(this.target, p, q, { finalize: true });
+            this._pushUndo(this.target, this._rot2StartSnap, this._captureSnapshot(this.target));
+            this._toast(_t('transformRotApplied', _isZh() ? `已旋转 ${rotRes.angleDeg.toFixed(2)}°` : `Rotated ${rotRes.angleDeg.toFixed(2)}°`, { angle: rotRes.angleDeg.toFixed(2) }));
+          }
+        }
+        this.exitMode(false);
+        return true;
+      }
+
+      if (this.mode === 'plane3') {
+        if (this._planePairs.length >= 3) return true;
+        const pickingSrc = !this._pendingSrcFace;
+        const hit = this._raycastSubset(app.raycaster, pickingSrc, !pickingSrc);
+        if (!hit) {
+          this._toast(pickingSrc
+            ? _t('transformPickSrcFace', _isZh() ? '请在待移动模型表面点击选取源面' : 'Click a face on the moving model')
+            : _t('transformPickTgtFace', _isZh() ? '请在参考模型表面点击选取目标面' : 'Click a face on the reference model'));
+          return true;
+        }
+        if (pickingSrc) {
+          this.target.obj3d.updateMatrixWorld(true);
+          const inv = new THREE.Matrix4().copy(this.target.obj3d.matrixWorld).invert();
+          const nInv = new THREE.Matrix3().getNormalMatrix(inv);
+          this._pendingSrcFace = {
+            pointLocal: hit.point.clone().applyMatrix4(inv),
+            normalLocal: hit.normal.clone().applyMatrix3(nInv).normalize(),
+            pointWorld: hit.point.clone(),
+            normalWorld: hit.normal.clone()
+          };
+        } else {
+          const src = this._pendingSrcFace;
+          // Auto-choose closest orientation (coplanar same normal vs opposing flush normal)
+          const curWorldN = src.normalLocal.clone().applyQuaternion(this.target.obj3d.quaternion).normalize();
+          const flip = curWorldN.dot(hit.normal) < 0;
+          const pair = {
+            srcPointLocal: src.pointLocal,
+            srcNormalLocal: src.normalLocal,
+            tgtPointWorld: hit.point.clone(),
+            tgtNormalWorld: hit.normal.clone(),
+            flip
+          };
+          const trialPairs = this._planePairs.concat([pair]);
+          const testRes = BIMModelTransformManager.solvePlaneAlignment(
+            this._planeStartSnap.position,
+            this._planeStartSnap.quaternion,
+            trialPairs
+          );
+          if (!testRes.ok) {
+            this._toast(_t(testRes.errorKey, testRes.errorKey), 3200);
+            return true;
+          }
+          this._planePairs = trialPairs;
+          this._pendingSrcFace = null;
+          this._planeResiduals = testRes.residuals || [];
+          this.applyPose(this.target, testRes.position, testRes.quaternion, { finalize: false });
+        }
+        this._rebuildPlaneHelpers();
+        this._updateHud();
+        return true;
+      }
+
+      return false;
+    }
+
+    handleKeyDown(e) {
+      if (!this.isActive()) return false;
+      const ae = typeof document !== 'undefined' ? document.activeElement : null;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return false;
+      if (this.mode === 'plane3' && (e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (this._planePairs.length > 0) {
+          e.preventDefault();
+          this.togglePlanePairFlip(this._planePairs.length - 1);
+          return true;
+        }
+        if (this._pendingSrcFace) {
+          e.preventDefault();
+          this._pendingSrcFace.normalLocal.negate();
+          this._pendingSrcFace.normalWorld.negate();
+          this._rebuildPlaneHelpers();
+          this._toast(_t('transformSrcFlipToast', _isZh() ? '已翻转当前源面法向' : 'Flipped source face normal'), 1800);
+          return true;
+        }
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.exitMode(this.mode === 'rotate2pt' || this.mode === 'plane3');
+        return true;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        this.undo();
+        return true;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        this.redo();
+        return true;
+      }
+      return false;
+    }
+
+    // --- Floating Fluent 2 Acrylic HUD (#transform-mode-hud) ---
+
+    _initHud() {
+      if (typeof document === 'undefined') return;
+      if (document.getElementById('transform-mode-hud')) {
+        this._hudEl = document.getElementById('transform-mode-hud');
+        return;
+      }
+      const hud = document.createElement('div');
+      hud.id = 'transform-mode-hud';
+      hud.className = 'tfm-hud fluent-acrylic';
+      hud.style.display = 'none';
+      const parent = document.getElementById('viewport-container') || document.body;
+      parent.appendChild(hud);
+      this._hudEl = hud;
+    }
+
+    _updateHud() {
+      const hud = this._hudEl;
+      if (!hud) return;
+      if (!this.isActive()) {
+        hud.style.display = 'none';
+        hud.replaceChildren();
+        return;
+      }
+      hud.style.display = 'flex';
+      const zh = _isZh();
+
+      if (this.mode === 'gizmo') {
+        const angTxt = this.isDragging && this.gizmoMode === 'rotate'
+          ? ` · <span class="tfm-hud-val">${this._rot2CurrentDeg.toFixed(1)}°</span>`
+          : '';
+        hud.innerHTML = `
+          <span class="tfm-hud-title">${zh ? '手动变换' : 'Transform'}${angTxt}</span>
+          <div class="segmented-control tfm-hud-seg" id="tfm-hud-gizmo-seg">
+            <button type="button" class="segment-btn ${this.gizmoMode === 'move' ? 'active' : ''}" data-gm="move">${zh ? '移动' : 'Move'}</button>
+            <button type="button" class="segment-btn ${this.gizmoMode === 'rotate' ? 'active' : ''}" data-gm="rotate">${zh ? '旋转' : 'Rotate'}</button>
+          </div>
+          <button type="button" class="small-btn" id="tfm-hud-pick-base">${zh ? '重选基准点' : 'Base Point'}</button>
+          <button type="button" class="btn-primary" id="tfm-hud-done">${zh ? '完成' : 'Done'}</button>
+        `;
+        hud.querySelectorAll('[data-gm]').forEach((b) => {
+          b.onclick = () => {
+            this.gizmoMode = b.getAttribute('data-gm');
+            this._syncGizmoVisibility();
+            this._updateHud();
+            if (this.app && typeof this.app.syncSnapAvailability === 'function') this.app.syncSnapAvailability();
+          };
+        });
+        const btnBp = hud.querySelector('#tfm-hud-pick-base');
+        if (btnBp) btnBp.onclick = () => this.startMode('pickBase');
+        const btnDone = hud.querySelector('#tfm-hud-done');
+        if (btnDone) btnDone.onclick = () => this.exitMode(false);
+        return;
+      }
+
+      if (this.mode === 'pickBase') {
+        hud.innerHTML = `
+          <span class="tfm-hud-title">${zh ? '请在当前模型上点击新基准点（支持捕捉）' : 'Click a new Base Point on target object (Snap active)'}</span>
+          <button type="button" class="small-btn" id="tfm-hud-cancel">${zh ? '取消' : 'Cancel'}</button>
+        `;
+        hud.querySelector('#tfm-hud-cancel').onclick = () => this.startMode('gizmo');
+        return;
+      }
+
+      if (this.mode === 'rotate2pt') {
+        const msg = this._rot2Step === 0
+          ? (zh ? '步骤 1/2：在待旋转模型上选参考方向点 A' : 'Step 1/2: Pick ref point A on target model')
+          : (zh ? `步骤 2/2：选目标方向点 B (${this._rot2CurrentDeg.toFixed(1)}°)` : `Step 2/2: Pick target point B (${this._rot2CurrentDeg.toFixed(1)}°)`);
+        hud.innerHTML = `
+          <span class="tfm-hud-title">${msg}</span>
+          <div class="segmented-control tfm-hud-seg" id="tfm-hud-rot-mode">
+            <button type="button" class="segment-btn ${this._rot2PlanLock ? 'active' : ''}" data-rm="plan">${zh ? '水平 Z 轴' : 'Plan Z'}</button>
+            <button type="button" class="segment-btn ${!this._rot2PlanLock ? 'active' : ''}" data-rm="3d">${zh ? '3D 自由' : 'Free 3D'}</button>
+          </div>
+          <button type="button" class="small-btn" id="tfm-hud-cancel">${zh ? '取消' : 'Cancel'}</button>
+        `;
+        hud.querySelectorAll('[data-rm]').forEach((b) => {
+          b.onclick = () => {
+            this._rot2PlanLock = b.getAttribute('data-rm') === 'plan';
+            this._updateHud();
+          };
+        });
+        hud.querySelector('#tfm-hud-cancel').onclick = () => this.exitMode(true);
+        return;
+      }
+
+      if (this.mode === 'plane3') {
+        const n = this._planePairs.length;
+        const stepTxt = n >= 3
+          ? (zh ? '已选满 3 对面，确认或翻转法向' : '3/3 ready — Confirm or flip')
+          : (this._pendingSrcFace
+            ? (zh ? `第 ${n + 1} 对：选目标面` : `Pair ${n + 1}/3: Target face`)
+            : (zh ? `第 ${n + 1} 对：选源面` : `Pair ${n + 1}/3: Source face`));
+        const pairChipsHtml = this._planePairs.map((p, idx) => {
+          const isLatest = idx === n - 1;
+          const hk = isLatest ? ' (F)' : '';
+          const stateTxt = zh ? (p.flip ? '反向' : '同向') : (p.flip ? 'Opp' : 'Same');
+          const lbl = zh ? `面 ${idx + 1} ⇄ ${stateTxt}${hk}` : `Face ${idx + 1} ⇄ ${stateTxt}${hk}`;
+          const tip = zh
+            ? `点击翻转第 ${idx + 1} 对面法向（当前：${p.flip ? '反向贴合' : '同向共面'}）`
+            : `Click to flip pair ${idx + 1} normal (${p.flip ? 'Opposing / Flush' : 'Same Direction'})`;
+          return `<button type="button" class="small-btn tfm-pair-chip ${PAIR_CSS_CLASSES[idx % 3]}" data-reveal-item data-flip-pair="${idx}" data-flipped="${p.flip ? '1' : '0'}" title="${tip}">${lbl}</button>`;
+        }).join('');
+        const srcFlipHtml = (n === 0 && this._pendingSrcFace)
+          ? `<button type="button" class="small-btn tfm-pair-chip tfm-pair-0" data-reveal-item id="tfm-hud-flip-src" title="${zh ? '翻转当前源面法向 (F)' : 'Flip source face normal (F)'}">${zh ? '⇄ 翻转源面 (F)' : '⇄ Flip Src (F)'}</button>`
+          : '';
+        const chipsHtml = pairChipsHtml || srcFlipHtml;
+        hud.innerHTML = `
+          <span class="tfm-hud-title">${stepTxt}</span>
+          ${chipsHtml ? `<div class="tfm-hud-chips">${chipsHtml}</div>` : ''}
+          <button type="button" class="small-btn" id="tfm-hud-undo-pair" ${(!this._pendingSrcFace && n === 0) ? 'disabled' : ''}>${zh ? '回退' : 'Undo'}</button>
+          <button type="button" class="btn-primary" id="tfm-hud-confirm" ${n === 0 ? 'disabled' : ''}>${zh ? '确认' : 'Confirm'}</button>
+          <button type="button" class="small-btn" id="tfm-hud-cancel">${zh ? '取消' : 'Cancel'}</button>
+        `;
+        hud.querySelectorAll('[data-flip-pair]').forEach((b) => {
+          b.onclick = () => this.togglePlanePairFlip(parseInt(b.getAttribute('data-flip-pair'), 10));
+        });
+        const btnFlipSrc = hud.querySelector('#tfm-hud-flip-src');
+        if (btnFlipSrc) {
+          btnFlipSrc.onclick = () => {
+            if (!this._pendingSrcFace) return;
+            this._pendingSrcFace.normalLocal.negate();
+            this._pendingSrcFace.normalWorld.negate();
+            this._rebuildPlaneHelpers();
+            this._toast(_t('transformSrcFlipToast', zh ? '已翻转当前源面法向' : 'Flipped source face normal'), 1800);
+          };
+        }
+        const btnUndo = hud.querySelector('#tfm-hud-undo-pair');
+        if (btnUndo) btnUndo.onclick = () => this.undoLastPlanePair();
+        const btnOk = hud.querySelector('#tfm-hud-confirm');
+        if (btnOk) btnOk.onclick = () => this.confirmPlaneAlignment();
+        const btnCancel = hud.querySelector('#tfm-hud-cancel');
+        if (btnCancel) btnCancel.onclick = () => this.exitMode(true);
+      }
+    }
+
+    // --- Inspector Card Section ---
+
+    renderInspectorSection(container, desc) {
+      if (!container) return;
+      const target = this.resolveTarget(desc);
+      if (!target || !target.obj3d) return;
+      if (!this.target || this.target.obj3d !== target.obj3d) {
+        if (!this.isActive()) this.target = target;
+      }
+      this._ensureInitialSnapshot(target);
+      this._lastContainer = container;
+      this._lastTarget = target;
+
+      const zh = _isZh();
+      const bpW = this.getBasePointWorld(target);
+      const eng = BIMModelTransformManager.worldToEng(bpW);
+      const eu = BIMModelTransformManager.quatToEngEulerDeg(target.obj3d.quaternion);
+      const isTargetActive = this.isActive() && this.target && this.target.obj3d === target.obj3d;
+
+      container.innerHTML = `
+        <div class="model-info-section tfm-inspector-section ${this.cardOpen ? 'open' : ''}" id="tfm-inspector-section" data-group-name="transform">
+          <div class="model-info-sec-header" id="tfm-sec-header">
+            <div class="sec-header-left">
+              <span class="pset-arrow">&#9654;</span>
+              <span class="sec-title">${_t('transformSectionTitle', zh ? '空间配准与变换' : 'Transform & Align')}</span>
+            </div>
+            <div class="sec-header-actions">
+              <button type="button" class="small-btn tfm-hdr-btn" id="btn-tfm-undo" title="${_t('transformUndo', zh ? '撤销' : 'Undo')}" ${this._undoStack.length === 0 ? 'disabled' : ''}>↶</button>
+              <button type="button" class="small-btn tfm-hdr-btn" id="btn-tfm-redo" title="${_t('transformRedo', zh ? '重做' : 'Redo')}" ${this._redoStack.length === 0 ? 'disabled' : ''}>↷</button>
+            </div>
+          </div>
+          <div class="model-info-sec-body tfm-card-body">
+            <div class="tfm-row-hdr">
+              <span class="tfm-sub-label">${_t('transformBaseCoordLabel', zh ? '基准点世界坐标 (m)' : 'Base Point World (m)')}</span>
+              <button type="button" class="small-btn tfm-mini-btn" id="btn-tfm-paste-coords" title="${_t('transformPasteHint', zh ? '粘贴 Alt+C 坐标' : 'Paste Alt+C coords')}">${zh ? '粘贴坐标' : 'Paste'}</button>
+            </div>
+            <div class="tiles3d-offset-grid tfm-coord-grid">
+              <label>X<input type="number" step="0.1" id="tfm-pos-x" value="${eng.x.toFixed(3)}"></label>
+              <label>Y<input type="number" step="0.1" id="tfm-pos-y" value="${eng.y.toFixed(3)}"></label>
+              <label>RL<input type="number" step="0.1" id="tfm-pos-rl" value="${eng.rl.toFixed(3)}"></label>
+            </div>
+
+            <div class="tfm-row-hdr" style="margin-top:8px;">
+              <span class="tfm-sub-label">${_t('transformRotLabel', zh ? '旋转角度 (°)' : 'Rotation (°)')}</span>
+              <div class="tfm-bp-actions">
+                <button type="button" class="small-btn tfm-mini-btn ${isTargetActive && this.mode === 'pickBase' ? 'active' : ''}" id="btn-tfm-pick-base">${zh ? '选基准点' : 'Pick BP'}</button>
+                <button type="button" class="small-btn tfm-mini-btn" id="btn-tfm-reset-base">${zh ? '回原点' : 'BP [0]'}</button>
+              </div>
+            </div>
+            <div class="tiles3d-offset-grid tfm-coord-grid">
+              <label>Rx<input type="number" step="0.5" id="tfm-rot-x" value="${eu.rx.toFixed(2)}"></label>
+              <label>Ry<input type="number" step="0.5" id="tfm-rot-y" value="${eu.ry.toFixed(2)}"></label>
+              <label>Rz<input type="number" step="0.5" id="tfm-rot-z" value="${eu.rz.toFixed(2)}"></label>
+            </div>
+
+            <div class="tfm-action-grid">
+              <button type="button" class="small-btn tfm-action-btn ${isTargetActive && this.mode === 'gizmo' ? 'active' : ''}" id="btn-tfm-gizmo">
+                ${_t('transformBtnGizmo', zh ? 'Gizmo 移/转' : 'Gizmo Move/Rot')}
+              </button>
+              <button type="button" class="small-btn tfm-action-btn ${isTargetActive && this.mode === 'rotate2pt' ? 'active' : ''}" id="btn-tfm-rot2pt">
+                ${_t('transformBtnRot2Pt', zh ? '两点定向旋转' : '2-Pt Rotate')}
+              </button>
+              <button type="button" class="small-btn tfm-action-btn ${isTargetActive && this.mode === 'plane3' ? 'active' : ''}" id="btn-tfm-plane3">
+                ${_t('transformBtnPlane3', zh ? '三面对齐配准' : '3-Plane Align')}
+              </button>
+              <button type="button" class="small-btn tfm-action-btn" id="btn-tfm-reset-pose">
+                ${_t('transformBtnReset', zh ? '重置初始位姿' : 'Reset Pose')}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const sec = container.querySelector('#tfm-inspector-section');
+      const hdr = container.querySelector('#tfm-sec-header');
+      if (hdr && sec) {
+        hdr.addEventListener('click', (e) => {
+          if (e.target && e.target.closest('button')) return;
+          this.cardOpen = !sec.classList.contains('open');
+          sec.classList.toggle('open', this.cardOpen);
+        });
+      }
+
+      const btnUndo = container.querySelector('#btn-tfm-undo');
+      const btnRedo = container.querySelector('#btn-tfm-redo');
+      if (btnUndo) btnUndo.onclick = (e) => { e.stopPropagation(); this.undo(); };
+      if (btnRedo) btnRedo.onclick = (e) => { e.stopPropagation(); this.redo(); };
+
+      const inX = container.querySelector('#tfm-pos-x');
+      const inY = container.querySelector('#tfm-pos-y');
+      const inRl = container.querySelector('#tfm-pos-rl');
+      const inRx = container.querySelector('#tfm-rot-x');
+      const inRy = container.querySelector('#tfm-rot-y');
+      const inRz = container.querySelector('#tfm-rot-z');
+
+      let scrubActive = false;
+      let scrubBeforeSnap = null;
+      let scrubPivotW = null;
+
+      const isInputScrubbing = (inp) => Boolean(inp && inp.closest && inp.closest('.num-scrub-wrap.is-scrubbing'));
+      const setScrubPreviewState = (active) => {
+        this._scrubbing = Boolean(active);
+        if (active) this.target = target;
+        this._syncGizmoVisibility();
+        if (this.app) {
+          this.app.needsRender = true;
+          if (this.app._wakeRender) this.app._wakeRender(180);
+        }
+      };
+
+      const applyCoordInputs = (isLivePreview = false) => {
+        const x = parseFloat(inX && inX.value);
+        const y = parseFloat(inY && inY.value);
+        const rl = parseFloat(inRl && inRl.value);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(rl)) return;
+        const desiredW = BIMModelTransformManager.engToWorld(x, y, rl);
+        if (isLivePreview) {
+          if (!scrubActive) {
+            scrubActive = true;
+            scrubBeforeSnap = this._captureSnapshot(target);
+            scrubPivotW = this.getBasePointWorld(target).clone();
+            setScrubPreviewState(true);
+          }
+          const delta = desiredW.sub(scrubPivotW);
+          const nextPos = scrubBeforeSnap.position.clone().add(delta);
+          this.applyPose(target, nextPos, scrubBeforeSnap.quaternion.clone(), { finalize: false, skipInputSync: true });
+          return;
+        }
+        const wasScrubbing = scrubActive;
+        const before = (wasScrubbing && scrubBeforeSnap) ? scrubBeforeSnap : this._captureSnapshot(target);
+        const refPivot = (wasScrubbing && scrubPivotW) ? scrubPivotW : this.getBasePointWorld(target);
+        const refPos = before.position;
+        const refQuat = before.quaternion;
+        scrubActive = false;
+        scrubBeforeSnap = null;
+        scrubPivotW = null;
+        if (wasScrubbing) setScrubPreviewState(false);
+        const delta = desiredW.sub(refPivot);
+        if (!wasScrubbing && delta.lengthSq() < 1e-10) return;
+        this.applyPose(target, refPos.clone().add(delta), refQuat.clone(), { finalize: true });
+        this._pushUndo(target, before, this._captureSnapshot(target));
+      };
+
+      const applyRotInputs = (isLivePreview = false) => {
+        const rx = parseFloat(inRx && inRx.value);
+        const ry = parseFloat(inRy && inRy.value);
+        const rz = parseFloat(inRz && inRz.value);
+        if (!Number.isFinite(rx) || !Number.isFinite(ry) || !Number.isFinite(rz)) return;
+        const desiredQ = BIMModelTransformManager.engEulerDegToQuat(rx, ry, rz);
+        if (isLivePreview) {
+          if (!scrubActive) {
+            scrubActive = true;
+            scrubBeforeSnap = this._captureSnapshot(target);
+            scrubPivotW = this.getBasePointWorld(target).clone();
+            setScrubPreviewState(true);
+          }
+          const dq = desiredQ.clone().multiply(scrubBeforeSnap.quaternion.clone().invert()).normalize();
+          const nextPos = scrubBeforeSnap.position.clone();
+          const nextQ = scrubBeforeSnap.quaternion.clone();
+          _rotatePoseAroundPivot(nextPos, nextQ, scrubPivotW, dq);
+          this.applyPose(target, nextPos, nextQ, { finalize: false, skipInputSync: true });
+          return;
+        }
+        const wasScrubbing = scrubActive;
+        const before = (wasScrubbing && scrubBeforeSnap) ? scrubBeforeSnap : this._captureSnapshot(target);
+        const pivot = (wasScrubbing && scrubPivotW) ? scrubPivotW : this.getBasePointWorld(target);
+        scrubActive = false;
+        scrubBeforeSnap = null;
+        scrubPivotW = null;
+        if (wasScrubbing) setScrubPreviewState(false);
+        const dq = desiredQ.clone().multiply(before.quaternion.clone().invert()).normalize();
+        const nextPos = before.position.clone();
+        const nextQ = before.quaternion.clone();
+        _rotatePoseAroundPivot(nextPos, nextQ, pivot, dq);
+        this.applyPose(target, nextPos, nextQ, { finalize: true });
+        this._pushUndo(target, before, this._captureSnapshot(target));
+      };
+
+      const handlePaste = (e) => {
+        const text = (e.clipboardData || global.clipboardData)?.getData('text') || '';
+        const parsed = BIMModelTransformManager.parseClipboardCoords(text);
+        if (!parsed) return;
+        e.preventDefault();
+        if (inX) inX.value = parsed.x.toFixed(3);
+        if (inY) inY.value = parsed.y.toFixed(3);
+        if (inRl) inRl.value = parsed.rl.toFixed(3);
+        applyCoordInputs(false);
+        this._toast(_t('transformPastedCoords', zh ? `已粘贴坐标: ${parsed.x}, ${parsed.y}, ${parsed.rl}` : `Pasted coords: ${parsed.x}, ${parsed.y}, ${parsed.rl}`));
+      };
+
+      [inX, inY, inRl].forEach((inp) => {
+        if (!inp) return;
+        inp.addEventListener('input', () => { if (isInputScrubbing(inp)) applyCoordInputs(true); });
+        inp.addEventListener('change', () => applyCoordInputs(false));
+        inp.addEventListener('paste', handlePaste);
+      });
+      [inRx, inRy, inRz].forEach((inp) => {
+        if (!inp) return;
+        inp.addEventListener('input', () => { if (isInputScrubbing(inp)) applyRotInputs(true); });
+        inp.addEventListener('change', () => applyRotInputs(false));
+      });
+
+      const btnPaste = container.querySelector('#btn-tfm-paste-coords');
+      if (btnPaste) {
+        btnPaste.onclick = async () => {
+          try {
+            const text = await navigator.clipboard.readText();
+            const parsed = BIMModelTransformManager.parseClipboardCoords(text);
+            if (!parsed) {
+              this._toast(_t('transformPasteInvalid', zh ? '剪贴板不包含有效三元坐标' : 'Clipboard does not contain 3 valid coordinates'));
+              return;
+            }
+            if (inX) inX.value = parsed.x.toFixed(3);
+            if (inY) inY.value = parsed.y.toFixed(3);
+            if (inRl) inRl.value = parsed.rl.toFixed(3);
+            applyCoordInputs(false);
+            this._toast(_t('transformPastedCoords', zh ? `已粘贴坐标: ${parsed.x}, ${parsed.y}, ${parsed.rl}` : `Pasted coords: ${parsed.x}, ${parsed.y}, ${parsed.rl}`));
+          } catch (_) {
+            this._toast(_t('transformPasteManual', zh ? '请直接在 X 框按 Ctrl+V 粘贴' : 'Press Ctrl+V inside the X input to paste'));
+          }
+        };
+      }
+
+      const btnPickBase = container.querySelector('#btn-tfm-pick-base');
+      if (btnPickBase) btnPickBase.onclick = () => this.startMode('pickBase', target);
+
+      const btnResetBase = container.querySelector('#btn-tfm-reset-base');
+      if (btnResetBase) {
+        btnResetBase.onclick = () => {
+          this._basePointsLocal.set(target.obj3d, new THREE.Vector3(0, 0, 0));
+          this._syncInspectorInputs();
+          if (this.app && this.app.camera) this.update(this.app.camera);
+          if (this.app && this.app._wakeRender) this.app._wakeRender(150);
+        };
+      }
+
+      const btnGizmo = container.querySelector('#btn-tfm-gizmo');
+      if (btnGizmo) {
+        btnGizmo.onclick = () => {
+          if (this.mode === 'gizmo' && this.target && this.target.obj3d === target.obj3d) this.exitMode(false);
+          else this.startMode('gizmo', target);
+        };
+      }
+      const btnRot2 = container.querySelector('#btn-tfm-rot2pt');
+      if (btnRot2) {
+        btnRot2.onclick = () => {
+          if (this.mode === 'rotate2pt' && this.target && this.target.obj3d === target.obj3d) this.exitMode(true);
+          else this.startMode('rotate2pt', target);
+        };
+      }
+      const btnPlane3 = container.querySelector('#btn-tfm-plane3');
+      if (btnPlane3) {
+        btnPlane3.onclick = () => {
+          if (this.mode === 'plane3' && this.target && this.target.obj3d === target.obj3d) this.exitMode(true);
+          else this.startMode('plane3', target);
+        };
+      }
+      const btnReset = container.querySelector('#btn-tfm-reset-pose');
+      if (btnReset) btnReset.onclick = () => this.resetTarget(target);
+
+      if (global.BIMNumberScrubber) {
+        global.BIMNumberScrubber.enhance(sec);
+      }
+    }
+
+    _syncInspectorInputs() {
+      const target = this.target;
+      if (!target || !target.obj3d) return;
+      const inX = document.getElementById('tfm-pos-x');
+      const inY = document.getElementById('tfm-pos-y');
+      const inRl = document.getElementById('tfm-pos-rl');
+      const inRx = document.getElementById('tfm-rot-x');
+      const inRy = document.getElementById('tfm-rot-y');
+      const inRz = document.getElementById('tfm-rot-z');
+      const activeEl = document.activeElement;
+      if (inX || inY || inRl) {
+        const eng = BIMModelTransformManager.worldToEng(this.getBasePointWorld(target));
+        if (inX && activeEl !== inX) inX.value = eng.x.toFixed(3);
+        if (inY && activeEl !== inY) inY.value = eng.y.toFixed(3);
+        if (inRl && activeEl !== inRl) inRl.value = eng.rl.toFixed(3);
+      }
+      if (inRx || inRy || inRz) {
+        const eu = BIMModelTransformManager.quatToEngEulerDeg(target.obj3d.quaternion);
+        if (inRx && activeEl !== inRx) inRx.value = eu.rx.toFixed(2);
+        if (inRy && activeEl !== inRy) inRy.value = eu.ry.toFixed(2);
+        if (inRz && activeEl !== inRz) inRz.value = eu.rz.toFixed(2);
+      }
+      this._syncUndoButtons();
+    }
+
+    _syncUndoButtons() {
+      const btnU = document.getElementById('btn-tfm-undo');
+      const btnR = document.getElementById('btn-tfm-redo');
+      if (btnU) btnU.disabled = this._undoStack.length === 0;
+      if (btnR) btnR.disabled = this._redoStack.length === 0;
+    }
+
+    _syncInspectorButtons() {
+      const active = this.isActive();
+      const bg = document.getElementById('btn-tfm-gizmo');
+      const br = document.getElementById('btn-tfm-rot2pt');
+      const bp = document.getElementById('btn-tfm-plane3');
+      const bb = document.getElementById('btn-tfm-pick-base');
+      if (bg) bg.classList.toggle('active', active && this.mode === 'gizmo');
+      if (br) br.classList.toggle('active', active && this.mode === 'rotate2pt');
+      if (bp) bp.classList.toggle('active', active && this.mode === 'plane3');
+      if (bb) bb.classList.toggle('active', active && this.mode === 'pickBase');
+    }
+  }
+
+  global.BIMModelTransformManager = BIMModelTransformManager;
+})(typeof window !== 'undefined' ? window : this);
+
+  </script>
+  <script>
 /**
  * BIM Scope Point Cloud Management Engine (v2)
  * Powered by Potree 2.x Octree Streaming & potree-core
@@ -52703,12 +54854,18 @@ class BIMPointCloudManager {
   }
 
   // --- SNAPPING & RAYCASTING ---
-  raycast(raycaster, screenThreshold = 15, allowBoxFallback = false) {
+  raycast(raycaster, screenThreshold = 15, allowBoxFallback = false, filterOpts = null) {
     if (!raycaster || this.pointClouds.length === 0 || !this.app || !this.app.camera) {
       return null;
     }
 
-    const visiblePcos = this.pointClouds.filter(p => p && p.visible);
+    let visiblePcos = this.pointClouds.filter(p => p && p.visible);
+    if (filterOpts && filterOpts.onlyRoot) {
+      visiblePcos = visiblePcos.filter(p => p === filterOpts.onlyRoot);
+    }
+    if (filterOpts && filterOpts.excludeRoot) {
+      visiblePcos = visiblePcos.filter(p => p !== filterOpts.excludeRoot);
+    }
     if (visiblePcos.length === 0) return null;
 
     // 1. Try GPU octree picker first (Potree clouds only; COPC uses CPU octree raycast below)
@@ -53057,6 +55214,8 @@ class BIMPointCloudManager {
           </button>
         </div>
       </div>
+
+      <div id="pc-transform-slot"></div>
     `;
 
     // Hook events (bound to the currently active point cloud pco)
@@ -53134,6 +55293,11 @@ class BIMPointCloudManager {
         if (valOpacity) valOpacity.textContent = `${Math.round(s.opacity * 100)}%`;
         this.applyMaterialSettings(pco);
       });
+    }
+
+    if (this.app && this.app.modelTransform) {
+      const tfmSlot = card.querySelector('#pc-transform-slot');
+      if (tfmSlot) this.app.modelTransform.renderInspectorSection(tfmSlot, { kind: 'pointcloud', ref: pco });
     }
 
     const btnZoomFit = card.querySelector('#btn-pc-zoom-fit');
@@ -55968,7 +58132,11 @@ self.onmessage = function(e) {
         baseY + geoidShiftY + tileset.userOffset.y,
         baseZ + tileset.userOffset.z
       );
-      tileset.rootGroup.rotation.set(0, THREE.MathUtils.degToRad(-(tileset.headingDeg || 0)), 0);
+      if (tileset.userQuaternion) {
+        tileset.rootGroup.quaternion.copy(tileset.userQuaternion);
+      } else {
+        tileset.rootGroup.rotation.set(0, THREE.MathUtils.degToRad(-(tileset.headingDeg || 0)), 0);
+      }
       tileset.rootGroup.updateMatrixWorld(true);
     }
 
@@ -57920,6 +60088,8 @@ self.onmessage = function(e) {
             <label>${isZh ? '航向' : 'Hdg'}°<input type="number" step="0.5" id="t3d-off-hdg" value="${ts.headingDeg.toFixed(1)}"></label>
           </div>
         </div>
+
+        <div id="t3d-transform-slot"></div>
       `;
 
       // Bind Controls
@@ -57958,6 +60128,7 @@ self.onmessage = function(e) {
         btnReset.addEventListener('click', () => {
           ts.userOffset.set(0, 0, 0);
           ts.headingDeg = 0;
+          ts.userQuaternion = null;
           this.applyRootTransform(ts);
           if (this.app.updateClippingBounds) this.app.updateClippingBounds(true);
           this.renderInspectorCard();
@@ -58034,6 +60205,7 @@ self.onmessage = function(e) {
         ts.userOffset.z = -(parseFloat(offN && offN.value) || 0);
         ts.userOffset.y = parseFloat(offY && offY.value) || 0;
         ts.headingDeg = parseFloat(offHdg && offHdg.value) || 0;
+        ts.userQuaternion = null;
         this.applyRootTransform(ts);
         if (this.app.updateClippingBounds) this.app.updateClippingBounds(true);
         if (this.app._wakeRender) this.app._wakeRender(200);
@@ -58046,6 +60218,10 @@ self.onmessage = function(e) {
       });
       if (global.BIMNumberScrubber) {
         global.BIMNumberScrubber.enhance(card);
+      }
+      if (this.app && this.app.modelTransform) {
+        const tfmSlot = card.querySelector('#t3d-transform-slot');
+        if (tfmSlot) this.app.modelTransform.renderInspectorSection(tfmSlot, { kind: 'tiles3d', ref: ts });
       }
     }
 
@@ -75719,6 +77895,9 @@ class BimSnapEngine {
         this.altBypassed = false;
       }
     });
+    window.addEventListener('blur', () => {
+      this.altBypassed = false;
+    });
   }
 
   toggleFlyout() {
@@ -75776,11 +77955,29 @@ class BimSnapEngine {
     this.hideIndicator();
   }
 
+  _isDescendantOf(obj, root) {
+    if (!obj || !root) return false;
+    let cur = obj;
+    while (cur) {
+      if (cur === root) return true;
+      cur = cur.parent;
+    }
+    return false;
+  }
+
   hideIndicator() {
+    const wasVisible = Boolean(
+      (this.indicatorGroup && this.indicatorGroup.visible) ||
+      (this.arcHighlightLine && this.arcHighlightLine.visible)
+    );
     this.currentSnap = null;
     if (this.indicatorGroup) this.indicatorGroup.visible = false;
     if (this.arcHighlightLine) this.arcHighlightLine.visible = false;
     if (this.hudTooltip) this.hudTooltip.style.display = 'none';
+    if (wasVisible && this.app) {
+      this.app.needsRender = true;
+      if (this.app.requestRender) this.app.requestRender(60);
+    }
   }
 
   detectArcLoops(featureEdges, edgeAdjacency, vertexMap) {
@@ -76107,7 +78304,7 @@ class BimSnapEngine {
     return features;
   }
 
-  isPointOccluded(point, camera) {
+  isPointOccluded(point, camera, options = {}) {
     if (!this.app || !point) return false;
 
     const clippingPlanes = (this.app.clippingEngine && this.app.clippingEngine.enabled) ? 
@@ -76143,20 +78340,30 @@ class BimSnapEngine {
     this._occludeRaycaster.near = 0.05;
     this._occludeRaycaster.far = maxDist;
 
-    const searchRoots = (this.app.loadedModels && this.app.loadedModels.length > 0)
+    const excludeRoot = options && options.excludeRoot ? options.excludeRoot : null;
+    let searchRoots = (this.app.loadedModels && this.app.loadedModels.length > 0)
       ? this.app.loadedModels
       : (this.app.activeModel ? [this.app.activeModel] : this.app.scene.children);
+    if (excludeRoot) {
+      searchRoots = searchRoots.filter((r) => r && r !== excludeRoot);
+      if (searchRoots.length === 0) return false;
+    }
+    const filterFn = excludeRoot
+      ? (obj) => this.app.isPickableElement(obj) && !this._isDescendantOf(obj, excludeRoot)
+      : undefined;
     if (typeof this.app.raycastModels === 'function') {
       const hits = this.app.raycastModels(this._occludeRaycaster, searchRoots, {
         anyHit: true,
         firstHitOnly: true,
-        clippingPlanes
+        clippingPlanes,
+        filterFn
       });
       return hits.length > 0 && hits[0].distance < maxDist;
     }
     const hits = this._occludeRaycaster.intersectObjects(searchRoots, true);
     for (let i = 0; i < hits.length; i++) {
       const h = hits[i];
+      if (excludeRoot && this._isDescendantOf(h.object, excludeRoot)) continue;
       if (this.app.isPickableElement(h.object) && h.distance < maxDist) {
         if (clippingPlanes.length > 0) {
           let clipped = false;
@@ -76174,13 +78381,16 @@ class BimSnapEngine {
     return false;
   }
 
-  resolvePointCloudSnapCandidate(localX, localY, cw, ch, camera) {
+  resolvePointCloudSnapCandidate(localX, localY, cw, ch, camera, options = {}) {
     if (!this.app.pointCloudManager || !this.app.pointCloudManager.pointClouds.length) return null;
     const tol = this.pixelTolerance || 20;
     const raycaster = this.app.raycaster;
     if (!raycaster) return null;
 
-    const hit = this.app.pointCloudManager.raycast(raycaster, tol);
+    const filterOpts = (options && (options.onlyRoot || options.excludeRoot))
+      ? { onlyRoot: options.onlyRoot || null, excludeRoot: options.excludeRoot || null }
+      : null;
+    const hit = this.app.pointCloudManager.raycast(raycaster, tol, false, filterOpts);
     if (!hit || !hit.point) return null;
 
     // Check occlusion with clipping planes
@@ -76216,11 +78426,16 @@ class BimSnapEngine {
     return null;
   }
 
-  resolveSnap(clientX, clientY, camera, hit = null) {
+  resolveSnap(clientX, clientY, camera, hit = null, options = {}) {
     if (!this.enabled || this.altBypassed) {
       this.hideIndicator();
       return null;
     }
+
+    const opts = options || {};
+    const onlyRoot = opts.onlyRoot || null;
+    const excludeRoot = opts.excludeRoot || null;
+    const allow3DTiles = Boolean(opts.allow3DTiles);
 
     const container = this.app.container;
     const canvas = this.app.canvas || container;
@@ -76239,11 +78454,26 @@ class BimSnapEngine {
     // Point Cloud Snapping Candidate Check
     let pcCandidate = null;
     if (this.app.pointCloudManager && this.app.pointCloudManager.pointClouds.length > 0) {
-      pcCandidate = this.resolvePointCloudSnapCandidate(localX, localY, cw, ch, camera);
+      pcCandidate = this.resolvePointCloudSnapCandidate(localX, localY, cw, ch, camera, opts);
     }
 
-    let mesh = (hit && hit.object) ? hit.object : this.lastHoveredMesh;
-    if (!mesh || !this.app.isPickableElement(mesh)) {
+    const passesScope = (obj) => {
+      if (!obj) return false;
+      if (onlyRoot && !this._isDescendantOf(obj, onlyRoot)) return false;
+      if (excludeRoot && this._isDescendantOf(obj, excludeRoot)) return false;
+      return true;
+    };
+
+    let mesh = (hit && hit.object) ? hit.object : null;
+    if (!mesh && this.lastHoveredMesh && passesScope(this.lastHoveredMesh)) {
+      mesh = this.lastHoveredMesh;
+    }
+    const isMeshValid = Boolean(
+      mesh &&
+      passesScope(mesh) &&
+      (this.app.isPickableElement(mesh) || (allow3DTiles && mesh.isMesh && mesh.visible))
+    );
+    if (!isMeshValid) {
       if (pcCandidate) {
         this.lastHoveredMesh = pcCandidate.candidate.targetMesh;
         this.currentSnap = pcCandidate.candidate;
@@ -76527,7 +78757,7 @@ class BimSnapEngine {
     }
 
     // Final occlusion verification: ensure candidate is not occluded by a front surface
-    if (bestCandidate && bestCandidate.type !== 'pointcloud' && this.isPointOccluded(bestCandidate.point, camera)) {
+    if (bestCandidate && bestCandidate.type !== 'pointcloud' && this.isPointOccluded(bestCandidate.point, camera, opts)) {
       bestCandidate = null;
     }
 
@@ -76580,7 +78810,8 @@ class BimSnapEngine {
       this.hudTooltip.style.display = 'inline-flex';
     }
 
-    this.app.requestRender(100);
+    this.app.needsRender = true;
+    this.app.requestRender(120);
   }
 
   updateIndicatorScale(camera, container, targetPoint = null) {
@@ -78024,6 +80255,7 @@ class BIMViewerApp {
     this.ifcParser = new IFCParser();
     this.pointCloudManager = new BIMPointCloudManager(this);
     this.tiles3dManager = typeof BIMTiles3DManager === 'function' ? new BIMTiles3DManager(this) : null;
+    this.modelTransform = typeof BIMModelTransformManager === 'function' ? new BIMModelTransformManager(this) : null;
     this.basemap2dManager = (typeof window !== 'undefined' && window.ENABLE_ONLINE_TILES3D && typeof BIMBasemap2DManager === 'function')
       ? new BIMBasemap2DManager(this)
       : null;
@@ -86674,6 +88906,8 @@ class BIMViewerApp {
           </div>
         </div>
 
+        <div id="model-transform-slot"></div>
+
         ${(this.activeModel && this.activeModel.userData && this.activeModel.userData.glassMetalSepCount > 0) ? (() => {
           const sepEnabled = this.activeModel.userData.glassMetalSepEnabled !== false;
           const sepCnt = this.activeModel.userData.glassMetalSepCount;
@@ -87330,6 +89564,10 @@ class BIMViewerApp {
 
     // Attach hover copy buttons to all values and wire accordion toggles & group copy
     this.setupInspectorCopyAndAccordion(content);
+    if (this.modelTransform && this.activeModel) {
+      const tfmSlot = content.querySelector('#model-transform-slot');
+      if (tfmSlot) this.modelTransform.renderInspectorSection(tfmSlot, { kind: 'model', ref: this.activeModel });
+    }
     if (window.BIMNumberScrubber) {
       window.BIMNumberScrubber.enhance(content);
     }
@@ -92224,20 +94462,39 @@ class BIMViewerApp {
     // Mouse Move for Coordinates HUD, Measure, and Gizmo Hover (Throttled with requestAnimationFrame)
     this.canvas.addEventListener('mousemove', (e) => {
       if (isTouchSyntheticMouse(e)) return;
-      this.pendingMouseMoveEvt = { clientX: e.clientX, clientY: e.clientY, shiftKey: Boolean(e.shiftKey), ctrlKey: Boolean(e.ctrlKey) };
+      this.pendingMouseMoveEvt = { clientX: e.clientX, clientY: e.clientY, shiftKey: Boolean(e.shiftKey), ctrlKey: Boolean(e.ctrlKey), altKey: Boolean(e.altKey) };
       if (this.hoverRaf) return;
 
       this.hoverRaf = requestAnimationFrame(() => {
         this.hoverRaf = null;
         if (!this.pendingMouseMoveEvt) return;
-        const { clientX, clientY, shiftKey, ctrlKey } = this.pendingMouseMoveEvt;
+        const { clientX, clientY, shiftKey, ctrlKey, altKey } = this.pendingMouseMoveEvt;
         this.pendingMouseMoveEvt = null;
+
+        if (this.snapEngine && !altKey && this.snapEngine.altBypassed) {
+          this.snapEngine.altBypassed = false;
+        }
 
         const rect = this.canvas.getBoundingClientRect();
         this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
         this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
         
         this.raycaster.setFromCamera(this.mouse, this.camera);
+
+        // Model Transform & Registration hover (Gizmo / Base Point / 2-Pt Rotate preview / 3-Plane face disc)
+        if (this.modelTransform && this.modelTransform.isActive() && !this.isOrbiting && !this.isPanning && !this.isBoxSelecting && !this.isGizmoDragging) {
+          const tfmHit = this.modelTransform.handlePointerHover(clientX, clientY, this.raycaster, { shiftKey, ctrlKey, altKey });
+          if (this.modelTransform.mode === 'gizmo' && tfmHit) {
+            this.canvas.style.cursor = 'grab';
+            this.clearHoverOverlay();
+            return;
+          }
+          if (this.modelTransform.isPickingActive()) {
+            this.canvas.style.cursor = 'crosshair';
+            this.clearHoverOverlay();
+            return;
+          }
+        }
 
         // Section Plane & Box Hover detection (shows gizmo on plane/box hover, grab cursor on gizmo hover; Shift pierces to back faces, Ctrl triggers central box gizmo)
         if (this.clippingEngine && this.clippingEngine.enabled && !this.isOrbiting && !this.isPanning && !this.isBoxSelecting && !this.isGizmoDragging) {
@@ -92727,6 +94984,11 @@ class BIMViewerApp {
         this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         this.raycaster.setFromCamera(this.mouse, this.camera);
 
+        // Model Transform Gizmo dragging (highest priority when active)
+        if (this.modelTransform && this.modelTransform.isActive() && this.modelTransform.handlePointerDown(e, this.raycaster)) {
+          return;
+        }
+
         // Check if clicking Section Gizmo (highest priority; sync Shift/Ctrl state first so Shift+Click hits back faces and Ctrl hits central gizmo)
         if (this.clippingEngine && this.clippingEngine.enabled) {
           this.clippingEngine.updateHover(this.raycaster, Boolean(e.shiftKey), Boolean(e.ctrlKey));
@@ -92919,6 +95181,11 @@ class BIMViewerApp {
         }
       }
 
+      if (this.modelTransform && this.modelTransform.isDragging) {
+        this.modelTransform.handlePointerDrag(e);
+        return;
+      }
+
       if (this.isGizmoDragging) {
         const rect = this.canvas.getBoundingClientRect();
         this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -93061,7 +95328,7 @@ class BIMViewerApp {
         const dy = e.clientY - this.leftDownPos.y;
         if (Math.hypot(dx, dy) > 4) {
           this.leftMoved = true;
-          if (!this.isMeasureMode) {
+          if (!this.isMeasureMode && !(this.modelTransform && this.modelTransform.isPickingActive())) {
             this.isBoxSelecting = true;
             this.updateMarqueeBox(this.boxSelectStartPos.x, this.boxSelectStartPos.y, e.clientX, e.clientY);
           }
@@ -93155,6 +95422,11 @@ class BIMViewerApp {
         }
       }
       if (e && e.type === 'mouseup' && isTouchSyntheticMouse(e)) {
+        return;
+      }
+
+      if (this.modelTransform && this.modelTransform.isDragging) {
+        this.modelTransform.handlePointerUp(e);
         return;
       }
 
@@ -93611,7 +95883,7 @@ class BIMViewerApp {
 
     // Group items and file items - hide on single selection context menu
     ['menu-group-isolate', 'menu-group-hide', 'menu-group-zoom', 'menu-group-sec-box',
-     'menu-file-divider', 'menu-file-zoom', 'menu-file-isolate', 'menu-file-hide', 'menu-file-remove'].forEach(id => {
+     'menu-file-divider', 'menu-file-zoom', 'menu-file-transform', 'menu-file-isolate', 'menu-file-hide', 'menu-file-remove'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     });
@@ -93803,6 +96075,10 @@ class BIMViewerApp {
       const el = document.getElementById(id);
       if (el) el.style.display = 'flex';
     });
+    const elFileTfm = document.getElementById('menu-file-transform');
+    if (elFileTfm) {
+      elFileTfm.style.display = (fileItem.fileType === 'basemap2d') ? 'none' : 'flex';
+    }
 
     const isVis = fileItem.visible !== false;
     const hideTextEl = document.getElementById('menu-file-hide-text') || document.getElementById('menu-file-hide');
@@ -93837,7 +96113,7 @@ class BIMViewerApp {
     this.contextGroupMeshes = meshes;
 
     // Hide file actions
-    ['menu-file-divider', 'menu-file-zoom', 'menu-file-isolate', 'menu-file-hide', 'menu-file-remove'].forEach(id => {
+    ['menu-file-divider', 'menu-file-zoom', 'menu-file-transform', 'menu-file-isolate', 'menu-file-hide', 'menu-file-remove'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = 'none';
     });
@@ -94286,6 +96562,33 @@ class BIMViewerApp {
           this.basemap2dManager.fitLayerView(f.basemapLayer, false);
         } else if (f.model) {
           this.zoomToModel(f.model);
+        }
+      };
+    }
+
+    const btnFileTransform = document.getElementById('menu-file-transform');
+    if (btnFileTransform) {
+      btnFileTransform.onclick = () => {
+        this.hideContextMenu();
+        const f = this.activeContextMenuFile;
+        if (!f || !this.modelTransform) return;
+        if (f.fileType === 'pointcloud' && f.pco && this.pointCloudManager) {
+          this.pointCloudManager.selectPointCloud(f.pco);
+          this.modelTransform.startMode('gizmo', { kind: 'pointcloud', ref: f.pco });
+          this.pointCloudManager.renderInspectorCard();
+        } else if (f.fileType === 'tiles3d' && f.tileset && this.tiles3dManager) {
+          this.tiles3dManager.selectTileset(f.tileset);
+          this.modelTransform.startMode('gizmo', { kind: 'tiles3d', ref: f.tileset });
+          this.tiles3dManager.renderInspectorCard();
+        } else if (f.model) {
+          if (this.pointCloudManager) this.pointCloudManager.isPointCloudSelected = false;
+          if (this.tiles3dManager) this.tiles3dManager.isTilesetSelected = false;
+          if (this.basemap2dManager) this.basemap2dManager.isLayerSelected = false;
+          this.activeModel = f.model;
+          this.clearSelection(true);
+          this.modelTransform.startMode('gizmo', { kind: 'model', ref: f.model });
+          if (this.renderModelInfoInspector) this.renderModelInfoInspector();
+          if (this.syncTreeSelection) this.syncTreeSelection();
         }
       };
     }
@@ -94919,6 +97222,11 @@ class BIMViewerApp {
         e.preventDefault();
         if (typeof window.toggleNotifHistoryModal === 'function') window.toggleNotifHistoryModal(false);
       }
+      return;
+    }
+
+    // 1c. Model Transform & Registration shortcuts (Esc cancel / Ctrl+Z undo / Ctrl+Y redo)
+    if (this.modelTransform && this.modelTransform.isActive() && this.modelTransform.handleKeyDown(e)) {
       return;
     }
 
@@ -96090,6 +98398,12 @@ class BIMViewerApp {
     
     this.raycaster.setFromCamera(this.mouse, this.camera);
 
+    // Model Transform picking intercepts canvas clicks (base point, 2-pt rotation, 3-plane align)
+    if (this.modelTransform && this.modelTransform.isPickingActive()) {
+      this.modelTransform.handlePickClick(e);
+      return;
+    }
+
     // If clicking a gizmo, do not process selection
     if (this.clippingEngine && this.clippingEngine.enabled) {
       if (this.clippingEngine.intersectGizmos(this.raycaster).length > 0) return;
@@ -96661,8 +98975,7 @@ class BIMViewerApp {
   // 3D GEOMETRIC OBJECT SNAPPING ENGINE (ENDPOINT, MIDPOINT, CIRCLE/ARC CENTER)
   // =========================================================================
   isSnapToolActive() {
-    // Extensible hook: add future snap-requiring modes (e.g. manual model move/transform) here
-    return Boolean(this.isMeasureMode || this.isDraggingMeasurePoint);
+    return Boolean(this.isMeasureMode || this.isDraggingMeasurePoint || (this.modelTransform && this.modelTransform.isSnapNeeded()));
   }
 
   syncSnapAvailability() {
@@ -104385,7 +106698,7 @@ class BIMViewerApp {
       if (panel) this.attachPanelAmbientGlow(panel);
     });
 
-    const modalSelector = '.online-t3d-card, .las-modal-card, .modal-card, .compare-modal-card, .shortcuts-hud-card, .floating-help-dialog, #compare-status-banner, #animation-player-bar, .notif-history-card, #wayback-timeline-hud, #pwa-install-callout, .tour-callout-card, .open-file-dropdown';
+    const modalSelector = '.online-t3d-card, .las-modal-card, .modal-card, .compare-modal-card, .shortcuts-hud-card, .floating-help-dialog, #compare-status-banner, #animation-player-bar, .notif-history-card, #wayback-timeline-hud, #pwa-install-callout, .tour-callout-card, .open-file-dropdown, #transform-mode-hud';
     document.querySelectorAll(modalSelector).forEach(el => this.attachPanelAmbientGlow(el));
 
     if (!this._revealBodyObserver && typeof MutationObserver !== 'undefined') {
@@ -105495,6 +107808,9 @@ class BIMViewerApp {
         if (this.clippingEngine && this.clippingEngine.enabled && this.clippingEngine.updateGizmoScaleForCamera) {
           this.clippingEngine.updateGizmoScaleForCamera(this.camera);
         }
+        if (this.modelTransform && this.modelTransform.isActive()) {
+          this.modelTransform.update(this.camera);
+        }
 
         if ((this.measureMarkers && this.measureMarkers.length > 0) || (this.radiusMeasurements && this.radiusMeasurements.length > 0) || (this.angleMeasurements && this.angleMeasurements.length > 0) || (this.distanceMeasurements && this.distanceMeasurements.length > 0)) {
           this.updateMeasureMarkersAndCallouts();
@@ -105560,6 +107876,7 @@ class BIMViewerApp {
       this.isPanning ||
       this.isRightDragging ||
       this.isGizmoDragging ||
+      Boolean(this.modelTransform && (this.modelTransform.isDragging || this.modelTransform._scrubbing)) ||
       this.isDraggingMeasurePoint;
 
     if (this.pointCloudManager) {
@@ -105621,6 +107938,7 @@ class BIMViewerApp {
       this.isPanning ||
       this.isRightDragging ||
       this.isGizmoDragging ||
+      Boolean(this.modelTransform && (this.modelTransform.isDragging || this.modelTransform._scrubbing)) ||
       this.isDraggingMeasurePoint ||
       this._interactionBoostActive ||
       (this.touchPointers && this.touchPointers.size > 0) ||

@@ -13,6 +13,21 @@ This document records all formal version iterations and major changes of BIMScop
 
 ## [v3.270102] - 2027-01-02
 
+### 手动模型配准与空间变换系统、作用域 3D 捕捉及太阳读数卡片配色修复 / Manual Model Registration & Spatial Transform, Scoped 3D Snapping & Solar Readout Card Fix
+- **手动模型配准与空间变换系统（`model_transform.js` / `03_snap_engine.js` / `09_app_camera_nav.js` / `11_app_ui_render.js` / `point_cloud_manager.js` / `tiles3d_manager.js` / `07_app_tree_inspector.js` / `05_overlays.css` / `04_components.css` / `i18n.js`）**:
+  1. 统一适配 BIM/3D 模型、点云（Potree/COPC）与 3D Tiles/3MX；Inspector「空间配准与变换」卡片提供基准点世界坐标（`X / Y / RL`，支持 `Alt+C` 剪贴板坐标解析粘贴）与欧拉角旋转（`Rx / Ry / Rz`），内置 50 步撤销/重做与一键重置初始位姿。
+  2. **数值拖动实时预览（Scrubbing Live Preview）**：在 `.num-scrub-wrap.is-scrubbing` 拖动数值时零漂移实时预览模型平移/旋转，未开启 Gizmo 时临时显示黄色基准点十字标并实时跟随，松手提交时仅压入 1 条撤销记录，按 `Esc`/右键取消则精确回滚零新增撤销；键盘手动输入仍保持回车/失焦后生效。
+  3. **自定义基准点拾取（`pickBase`）、3D 移动/旋转 Gizmo 与两点定向旋转（`rotate2pt`）**：支持水平 Z 轴锁定 / 3D 自由旋转；修复静止相机下 `applyPose()` 移动时基准点与 Gizmo 未即时跟随的问题；为 `BimSnapEngine.resolveSnap` / `isPointOccluded` 及 `pointCloudManager.raycast` 增加 `{ onlyRoot, excludeRoot, allow3DTiles }` 作用域过滤与轮廓角点环形探测，确保 `pickBase`、`Gizmo Move` 拖动与 `rotate2pt` 两步拾取均准确吸附且不发生自捕捉或自遮挡；补充 `window.blur` 防止 `Alt` 旁路卡死。
+  4. **三面法向约束 6-DOF 刚体配准（`plane3`）**：严格保持 1:1 无缩放刚体求解（残差 `< 1e-14 m`、`det(R)=1.0`），支持点云局部 PCA 法向拟合、每配对一步即时预览与取消回滚；HUD 提供明确的逐对法向翻转按钮（`面 N ⇄ 同向/反向`、`Face N ⇄ Same/Opp`）与 `F` 键快捷翻转及翻转状态高亮色。
+  1. Unified across BIM/3D models, Point Clouds (Potree/COPC), and 3D Tiles/3MX; Inspector **Transform & Align** card provides Base Point world coordinates (`X / Y / RL`, with `Alt+C` clipboard coordinate paste) and Euler rotation (`Rx / Ry / Rz`), plus 50-step Undo/Redo and one-click Reset Pose.
+  2. **Live Drag-Scrubbing Preview**: Dragging numeric inputs (`.num-scrub-wrap.is-scrubbing`) previews translation/rotation live with zero drift, temporarily displays the yellow Base Point crosshair marker when Gizmo is closed, commits a single Undo entry on release, and rolls back cleanly on `Esc`/right-click cancel without polluting Undo; keyboard typing continues to commit on Enter/blur.
+  3. **Custom Base Point (`pickBase`), 3D Move/Rotate Gizmo & 2-Point Directional Rotation (`rotate2pt`)**: Supports Plan Z-lock and Free 3D rotation; fixed Base Point & Gizmo tracking inside `applyPose()` with a stationary camera; added `{ onlyRoot, excludeRoot, allow3DTiles }` target scoping to `BimSnapEngine.resolveSnap` / `isPointOccluded` and `pointCloudManager.raycast` plus silhouette corner ring probing so `pickBase`, `Gizmo Move` drag, and both steps of `rotate2pt` snap accurately without self-snapping or self-occlusion; added `window.blur` reset to prevent stuck `Alt` bypass.
+  4. **3-Plane 6-DOF Rigid Alignment (`plane3`)**: Scale-invariant rigid solver (`< 1e-14 m` residual, `det(R)=1.0`) with point-cloud local PCA normal estimation, live per-pair preview and cancel rollback, explicit per-pair normal flip buttons (`Face N ⇄ Same/Opp` / `面 N ⇄ 同向/反向`), `F` hotkey flip, and tinted flipped-state styling.
+
+- **Lighting & Textures 太阳方位/高度角读数卡片配色统一（`build_viewer.py` / `05_overlays.css`）**:
+  1. 将原内联不透明背景 `background: var(--bg-panel)` 替换为语义类 `.solar-readout-card`，并入 `.floating-tools-panel` 下统一的 Fluent 2 半透明内嵌卡片样式（`--surface-acrylic-card` / `--stroke-subtle` / `--radius-sm`），在深浅双主题下与 Measure 卡片完全一致。
+  1. Replaced the inline opaque `background: var(--bg-panel)` on the Solar Azimuth/Elevation readout card with `.solar-readout-card`, sharing the unified Fluent 2 translucent inner-card styling (`--surface-acrylic-card` / `--stroke-subtle` / `--radius-sm`) with Measure cards across both Dark and Light themes.
+
 ### 离线 COPC LAZ 点云流式支持、逐点八叉树 LOD 渲染与 Fluent 2 自动 Reveal 重构 / Offline COPC LAZ Streaming, Per-Point Octree LOD & Auto-Discovered Fluent 2 Reveal
 - **100% 离线 COPC LAZ (`.copc.laz`) 点云流式引擎（`copc_loader.js` / `libs/laz-perf/` / `build_viewer.py` / `point_cloud_manager.js` / `08_app_io.js` / `11_app_ui_render.js` / `i18n.js` / `help_system.js`）**:
   1. 内联打包 `laz-perf@0.0.7`（Apache 2.0）WASM 解码器至单文件产物（`window.__BIMSCOPE_OFFLINE_LAZPERF__`，零外部 CDN，增量约 `+0.41 MB`），以 2\~4 个内联 Blob Web Worker 池按需流式解码 PDRF 6/7/8 与传统 0\~3 点记录，自动识别 16-bit 字段内的 8-bit RGB 数据。
